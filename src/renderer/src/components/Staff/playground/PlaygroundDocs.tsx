@@ -52,7 +52,10 @@ export const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
 export const subtleTextColor = (theme: Theme, alpha: number) =>
-  formatColor(theme.typography.colors.primary, { alpha, format: "hexa" });
+  formatColor(theme.typography.colors.primary, {
+    alpha: alpha * 100,
+    format: "hexa"
+  });
 
 export function useKnobs<Values extends object>(initialValues: Values) {
   const [knobs, setKnobs] = useState<Values>(initialValues);
