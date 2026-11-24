@@ -3,6 +3,7 @@ import { Paper } from "@components/Paper";
 import { SupportHeader } from "@components/Support/SupportHeader";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography } from "@mutualzz/ui-web";
+import { isElectron } from "@utils/index";
 import {
   ChatsCircleIcon,
   GavelIcon,
@@ -43,6 +44,15 @@ function SupportPage() {
   const app = useAppStore();
   const navigate = useNavigate();
   const isLoggedIn = !!app.token;
+
+  const openLegalPage = (page: "privacy" | "tos") => {
+    if (isElectron) {
+      void window.api.shell.openExternal(`https://mutualzz.com/${page}`);
+      return;
+    }
+
+    navigate({ to: `/${page}` });
+  };
 
   return (
     <Stack width="100vw" height="100dvh" direction="column" overflow="hidden">
@@ -102,10 +112,10 @@ function SupportPage() {
                 {t("support.loginToContact")}
               </Button>
             )}
-            <Button variant="soft" onClick={() => navigate({ to: "/privacy" })}>
+            <Button variant="soft" onClick={() => openLegalPage("privacy")}>
               {t("support.privacyPolicy")}
             </Button>
-            <Button variant="soft" onClick={() => navigate({ to: "/tos" })}>
+            <Button variant="soft" onClick={() => openLegalPage("tos")}>
               {t("support.termsOfService")}
             </Button>
           </Stack>
