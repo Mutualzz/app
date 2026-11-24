@@ -2,13 +2,9 @@ import { Button } from "@components/Button";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { useAppStore } from "@hooks/useStores";
 import { BitField, userFlags } from "@mutualzz/bitfield";
-import type {
-  APIPrivateUser,
-  APIStaffSession,
-  HttpException
-} from "@mutualzz/types";
+import type { APIPrivateUser, HttpException } from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
