@@ -1,4 +1,4 @@
-import { AvatarEditorPage } from "@components/Avatar/AvatarEditorPage";
+import { AvatarEditorPage } from "@components/Avatar/AvatarEditor/AvatarEditorPage";
 import { isAvatarEditorMethod } from "@components/Avatar/avatarEditor.types";
 import Loading from "@components/Loader/Loading";
 import { useAppStore } from "@hooks/useStores";

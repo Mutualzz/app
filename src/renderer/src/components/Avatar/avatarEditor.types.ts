@@ -1,12 +1,9 @@
-export type AvatarEditorMethod = "upload" | "draw" | "avatars";
-export type AvatarEditorVariant = "modal" | "embedded";
-
-export interface AvatarEditorContentProps {
-  variant?: AvatarEditorVariant;
-  onSuccess?: () => void;
-}
+export type AvatarEditorMethod = "upload" | "draw" | "avatars" | "previous";
 
 export const isAvatarEditorMethod = (
   value: unknown
 ): value is AvatarEditorMethod =>
-  value === "upload" || value === "draw" || value === "avatars";
+  value === "upload" ||
+  value === "draw" ||
+  value === "avatars" ||
+  value === "previous";

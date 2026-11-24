@@ -1,8 +1,8 @@
 import { SpaceProfilesSettings } from "@components/UserSettings/pages/user/SpaceProfilesSettings";
-import { AvatarDraw } from "@components/Avatar/AvatarDraw";
+import { AvatarDraw } from "@components/Avatar/AvatarEditor/AvatarDraw";
 import type { AvatarEditorMethod } from "@components/Avatar/avatarEditor.types";
-import { AvatarUpload } from "@components/Avatar/AvatarUpload";
-import { Avatars } from "@components/Avatar/Avatars";
+import { AvatarUpload } from "@components/Avatar/AvatarEditor/AvatarUpload";
+import { Avatars } from "@components/Avatar/AvatarEditor/Avatars";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";

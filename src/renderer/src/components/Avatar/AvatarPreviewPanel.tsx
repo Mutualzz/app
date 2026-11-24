@@ -30,9 +30,8 @@ export const AvatarPreviewPanel = observer(() => {
       spacing={1.25}
       p={1.25}
       borderRadius={12}
-      variant="plain"
-      elevation={embossed ? 4 : 0}
-      boxShadow="none !important"
+      variant="elevation"
+      elevation={embossed ? 5 : 1}
     >
       <Typography level="body-sm" fontWeight={600} px={0.5}>
         {t("profile.preview")}
@@ -40,7 +39,7 @@ export const AvatarPreviewPanel = observer(() => {
       <Typography level="body-xs" px={0.5} css={{ opacity: 0.7 }}>
         {t("profile.previewDescription")}
       </Typography>
-      <Stack direction="column" spacing={1.5} flex={1}>
+      <Stack direction="column" spacing={1.5}>
         {PREVIEWS.map((preview) => (
           <Stack
             key={preview.labelKey}

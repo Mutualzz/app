@@ -201,6 +201,7 @@ export const ProfileHeaderBlockView = observer(
                 flags={user.flags}
                 settings={badgeSettings}
                 size={22}
+                max={8}
               />
               {bio && (
                 <Typography

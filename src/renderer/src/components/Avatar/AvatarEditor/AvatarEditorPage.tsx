@@ -1,11 +1,11 @@
-import { AvatarDraw } from "@components/Avatar/AvatarDraw";
-import { AvatarMethodPalette } from "@components/Avatar/AvatarMethodPalette";
+import { AvatarDrawStudio } from "@components/Avatar/AvatarEditor/AvatarDrawStudio";
+import { AvatarEditorRail } from "@components/Avatar/AvatarEditor/AvatarEditorRail";
+import { AvatarDefaultsStudio } from "@components/Avatar/AvatarEditor/AvatarDefaultsStudio";
+import { AvatarPreviousStudio } from "@components/Avatar/AvatarEditor/AvatarPreviousStudio";
+import { AvatarUploadStudio } from "@components/Avatar/AvatarEditor/AvatarUploadStudio";
 import { AvatarPreviewPanel } from "@components/Avatar/AvatarPreviewPanel";
 import type { AvatarEditorMethod } from "@components/Avatar/avatarEditor.types";
-import { AvatarUpload } from "@components/Avatar/AvatarUpload";
-import { Avatars } from "@components/Avatar/Avatars";
 import { Button } from "@components/Button";
-import { Paper } from "@components/Paper";
 import { ProfileLayout } from "@components/Profile/viewer/ProfileLayout";
 import { useAppStore } from "@hooks/useStores";
 import { Stack } from "@mutualzz/ui-web";
@@ -72,28 +72,16 @@ export const AvatarEditorPage = observer(() => {
         spacing={1}
         width="100%"
         height="100%"
-        px={1}
-        py={0.5}
+        p={1}
         minHeight={0}
         minWidth={0}
         overflow="hidden"
       >
-        <AvatarMethodPalette method={method} onMethodChange={setMethod} />
-        <Paper
-          flex={1}
-          height="100%"
-          minWidth={0}
-          minHeight={0}
-          borderRadius={12}
-          variant="plain"
-          elevation={app.settings?.preferEmbossed ? 2 : 0}
-          boxShadow="none !important"
-          overflow="hidden"
-        >
-          {method === "upload" && <AvatarUpload variant="embedded" />}
-          {method === "draw" && <AvatarDraw variant="embedded" />}
-          {method === "avatars" && <Avatars variant="embedded" />}
-        </Paper>
+        <AvatarEditorRail method={method} onMethodChange={setMethod} />
+        {method === "upload" && <AvatarUploadStudio />}
+        {method === "draw" && <AvatarDrawStudio />}
+        {method === "avatars" && <AvatarDefaultsStudio />}
+        {method === "previous" && <AvatarPreviousStudio />}
         <AvatarPreviewPanel />
       </Stack>
     </ProfileLayout>
