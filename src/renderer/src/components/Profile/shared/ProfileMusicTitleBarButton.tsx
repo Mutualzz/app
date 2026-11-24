@@ -21,6 +21,7 @@ export function ProfileMusicTitleBarButton({
   autoPlay
 }: Props) {
   const [open, setOpen] = useState(false);
+  const fromItunes = !music.audioHash && music.musicTrack?.source === "itunes";
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
@@ -81,11 +82,13 @@ export function ProfileMusicTitleBarButton({
               "opacity 0.2s ease, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
           }}
         >
-          <ProfileMusicPlayer
-            music={music}
-            profile={profile}
-            autoPlay={autoPlay}
-          />
+          {(open || !fromItunes) && (
+            <ProfileMusicPlayer
+              music={music}
+              profile={profile}
+              autoPlay={autoPlay && !fromItunes}
+            />
+          )}
         </Box>,
         document.body
       )}

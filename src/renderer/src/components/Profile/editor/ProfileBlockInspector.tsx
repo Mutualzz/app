@@ -82,6 +82,8 @@ import {
 } from "@mutualzz/ui-web";
 import { ProfileThemePicker } from "./ProfileThemePicker";
 import { ProfileNameStylePanel } from "./ProfileNameStylePanel";
+import { getOrderedBadges } from "@mutualzz/bitfield";
+import { ProfileBadgesPanel } from "./ProfileBadgesPanel";
 
 interface Props {
   mode: "page" | "block";
@@ -171,6 +173,9 @@ export const ProfileBlockInspector = observer(
     const [uploadingBlockMusic, setUploadingBlockMusic] = useState(false);
 
     const [pageTab, setPageTab] = useState<PagePanelTab>("profile");
+    const hasBadges =
+      !!app.account &&
+      getOrderedBadges(app.account.flags.toBigInt()).length > 0;
 
     const bannerPreview = profile.constructBannerUrlFrom(
       draft.banner,
@@ -419,6 +424,22 @@ export const ProfileBlockInspector = observer(
                   <FieldHint>{t("profile.inspector.bannerHint")}</FieldHint>
                 </SettingCard>
               </>
+            )}
+
+            {pageTab === "profile" && hasBadges && app.account && (
+              <SettingCard>
+                <FieldLabel>
+                  {t("profile.inspector.appearance.badges.title")}
+                </FieldLabel>
+                <FieldHint>
+                  {t("profile.inspector.appearance.badges.hint")}
+                </FieldHint>
+                <ProfileBadgesPanel
+                  flags={app.account.flags}
+                  value={draft.badgeSettings}
+                  onChange={(badgeSettings) => onDraftChange({ badgeSettings })}
+                />
+              </SettingCard>
             )}
 
             {pageTab === "background" && (

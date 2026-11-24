@@ -4,7 +4,8 @@ import type {
   APIProfileTheme,
   APIDisplayNameStyle,
   APIUserProfileSnapshot,
-  ProfileBackgroundImageFit
+  ProfileBackgroundImageFit,
+  APIBadgeSettings
 } from "@mutualzz/types";
 import { normalizeProfileBlocks } from "@components/Profile/viewer/profileLayout.utils";
 import { removeSingleMemberGroups } from "@components/Profile/editor/utils/profileBlockGroups.utils";
@@ -21,9 +22,10 @@ export interface ProfileDraftState {
   pageFontFamily: string | null;
   theme: APIProfileTheme | null;
   displayNameStyle: APIDisplayNameStyle | null;
+  badgeSettings: APIBadgeSettings | null;
   profileMusicUrl: string | null;
   profileMusicTrackId: string | null;
-  profileMusicTrackSource: "itunes" | "deezer" | null;
+  profileMusicTrackSource: "itunes" | null;
   profileMusicTrackSelection: APIProfileMusicSearchTrack | null;
   profileMusicTitle: string | null;
   profileMusicAuthorName: string | null;
@@ -56,6 +58,7 @@ export const createDraftFromProfile = (
     pageFontFamily: profile.pageFontFamily ?? null,
     theme: profile.theme ?? null,
     displayNameStyle: profile.displayNameStyle ?? null,
+    badgeSettings: profile.badgeSettings ?? null,
     profileMusicTrackId: musicTrackId,
     profileMusicTrackSource: musicTrackId
       ? (musicTrackSource ?? "itunes")
@@ -105,6 +108,7 @@ export const createEmptyDraft = (): ProfileDraftState => ({
   pageFontFamily: null,
   theme: null,
   displayNameStyle: null,
+  badgeSettings: null,
   profileMusicUrl: null,
   profileMusicTrackId: null,
   profileMusicTrackSource: null,

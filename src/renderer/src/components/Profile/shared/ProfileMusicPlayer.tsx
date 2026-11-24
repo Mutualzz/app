@@ -1,3 +1,4 @@
+import { AppleMusicAttribution } from "@components/Profile/shared/AppleMusicAttribution";
 import { Button } from "@components/Button";
 import {
   canPlayProfileMusic,
@@ -46,7 +47,9 @@ export const ProfileMusicPlayer = observer(
     const audioRef = useRef<HTMLAudioElement>(null);
     const seekingRef = useRef(false);
     const pendingSeekRef = useRef<number | null>(null);
-    const [collapsed, setCollapsed] = useState(floating);
+    const [collapsed, setCollapsed] = useState(
+      floating && (!!music.audioHash || music.musicTrack?.source !== "itunes")
+    );
     const [playing, setPlaying] = useState(false);
     const [embedSrc, setEmbedSrc] = useState<string | null>(null);
     const [duration, setDuration] = useState<number | null>(null);
@@ -63,6 +66,7 @@ export const ProfileMusicPlayer = observer(
     const playable = canPlayProfileMusic(profile, music);
     const openUrl = music.url.startsWith("http") ? music.url : null;
     const isUploaded = !!music.audioHash;
+    const fromItunes = !isUploaded && music.musicTrack?.source === "itunes";
     const showScrubber = isUploaded && !!playbackUrl;
 
     useEffect(
@@ -82,7 +86,13 @@ export const ProfileMusicPlayer = observer(
           ? profile.constructProfileMusicAudioUrl(music.audioHash)
           : (music.previewUrl ?? null)
       );
-    }, [music.audioHash, music.previewUrl, music.musicTrack?.id, music.musicTrack?.source, profile]);
+    }, [
+      music.audioHash,
+      music.previewUrl,
+      music.musicTrack?.id,
+      music.musicTrack?.source,
+      profile
+    ]);
 
     useEffect(() => {
       const audio = audioRef.current;
@@ -149,7 +159,6 @@ export const ProfileMusicPlayer = observer(
       setPlaying(false);
     };
 
-     
     useEffect(() => {
       if (autoPlay && playable) void startPlayback(true);
     }, []);
@@ -290,7 +299,7 @@ export const ProfileMusicPlayer = observer(
                 {playing ? t("media.pause") : t("media.play")}
               </Button>
 
-              {openUrl && (
+              {openUrl && !fromItunes && (
                 <Button
                   size="sm"
                   color="neutral"
@@ -303,12 +312,20 @@ export const ProfileMusicPlayer = observer(
               )}
 
               {floating && (
-                <IconButton size="sm" onClick={() => setCollapsed(true)}>
+                <IconButton
+                  size="sm"
+                  onClick={() => {
+                    if (fromItunes) pausePlayback();
+                    setCollapsed(true);
+                  }}
+                >
                   <CaretDownIcon />
                 </IconButton>
               )}
             </Stack>
           </Stack>
+
+          {fromItunes && <AppleMusicAttribution trackUrl={openUrl} />}
 
           {showScrubber && (
             <Stack direction="column" spacing={0.5}>
@@ -465,18 +482,20 @@ export const ProfileMusicPlayer = observer(
                   {label}
                 </Typography>
 
-                <IconButton
-                  size="sm"
-                  color="primary"
-                  disabled={!playable}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    togglePlayback();
-                  }}
-                  variant="solid"
-                >
-                  {playing ? <PauseIcon /> : <PlayIcon />}
-                </IconButton>
+                {!fromItunes && (
+                  <IconButton
+                    size="sm"
+                    color="primary"
+                    disabled={!playable}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      togglePlayback();
+                    }}
+                    variant="solid"
+                  >
+                    {playing ? <PauseIcon /> : <PlayIcon />}
+                  </IconButton>
+                )}
 
                 <IconButton size="sm" onClick={() => setCollapsed(false)}>
                   <CaretUpIcon />

@@ -13,16 +13,26 @@ import {
   useTheme
 } from "@mutualzz/ui-web";
 import type { ColorLike } from "@mutualzz/ui-core";
-import { MARKDOWN_COLOR_PRESETS } from "@mutualzz/validators";
+import { DISPLAY_NAME_EFFECTS, type DisplayNameEffect } from "@mutualzz/types";
+import { resolveMarkdownTextEffect } from "@mutualzz/client";
+import {
+  MARKDOWN_COLOR_PRESETS,
+  resolveMarkdownTextColor
+} from "@mutualzz/validators";
+import { TextEffect } from "@components/Markdown/components/TextEffect";
 import { isBlockActive, toggleBlockquote } from "@utils/markdownUtils";
 import { wrapSelectionWith } from "@utils/wrapSelectionWith";
-import { wrapSelectionWithColor } from "@utils/wrapSelectionWithColor";
+import {
+  type MarkdownWrapTag,
+  wrapSelectionWithTag
+} from "@utils/wrapSelectionWithTag";
 import {
   CodeIcon,
   EyeIcon,
   EyeSlashIcon,
   PaletteIcon,
   QuotesIcon,
+  SparkleIcon,
   TextBIcon,
   TextItalicIcon,
   TextStrikethroughIcon,
@@ -41,6 +51,18 @@ import { ReactEditor, useFocused, useSlate } from "slate-react";
 
 const PRESET_ENTRIES = Object.entries(MARKDOWN_COLOR_PRESETS);
 
+const COLOR_TAG: MarkdownWrapTag = {
+  name: "color",
+  resolve: resolveMarkdownTextColor
+};
+
+const EFFECT_TAG: MarkdownWrapTag = {
+  name: "effect",
+  resolve: resolveMarkdownTextEffect
+};
+
+type ToolbarPicker = "color" | "effect";
+
 export const HoverToolbar = () => {
   const { t } = useTranslation("common");
   const { theme } = useTheme();
@@ -53,11 +75,11 @@ export const HoverToolbar = () => {
   const inFocus = useFocused();
 
   const [visible, setVisible] = useState(false);
-  const [colorOpen, setColorOpen] = useState(false);
+  const [openPicker, setOpenPicker] = useState<ToolbarPicker | null>(null);
   const [interacting, setInteracting] = useState(false);
   const [customColor, setCustomColor] = useState("#ed4245");
 
-  const keepOpen = interacting || colorOpen;
+  const keepOpen = interacting || openPicker !== null;
 
   useEffect(() => {
     if (!enableHoverToolbar) return;
@@ -70,7 +92,7 @@ export const HoverToolbar = () => {
 
     if ((!hasSelection || !inFocus) && !keepOpen) {
       setVisible(false);
-      setColorOpen(false);
+      setOpenPicker(null);
       return;
     }
 
@@ -109,18 +131,18 @@ export const HoverToolbar = () => {
     inFocus,
     enableHoverToolbar,
     keepOpen,
-    colorOpen
+    openPicker
   ]);
 
   useEffect(() => {
     if (!inFocus && !keepOpen) {
       setVisible(false);
-      setColorOpen(false);
+      setOpenPicker(null);
     }
   }, [inFocus, keepOpen]);
 
   useEffect(() => {
-    if (!colorOpen) return;
+    if (!openPicker) return;
 
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
@@ -136,28 +158,44 @@ export const HoverToolbar = () => {
         node = node.parentNode;
       }
 
-      setColorOpen(false);
+      setOpenPicker(null);
     };
 
     document.addEventListener("pointerdown", onPointerDown, true);
     return () =>
       document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [colorOpen]);
+  }, [openPicker]);
 
-  const textFormat = (e: ReactMouseEvent<HTMLButtonElement>, syntax: string) => {
+  const textFormat = (
+    e: ReactMouseEvent<HTMLButtonElement>,
+    syntax: string
+  ) => {
     e.preventDefault();
     wrapSelectionWith(editor, syntax, activeFormats);
   };
 
-  const applyColor = (color: string, keepPopoverOpen = false) => {
-    wrapSelectionWithColor(editor, color);
-    if (!keepPopoverOpen) setColorOpen(false);
+  const applyTag = (
+    tag: MarkdownWrapTag,
+    value: string,
+    keepPopoverOpen = false
+  ) => {
+    wrapSelectionWithTag(editor, tag, value);
+    if (!keepPopoverOpen) setOpenPicker(null);
     try {
       ReactEditor.focus(editor);
     } catch {
-    // ignore
-}
+      return;
+    }
   };
+
+  const applyColor = (color: string, keepPopoverOpen = false) =>
+    applyTag(COLOR_TAG, color, keepPopoverOpen);
+
+  const applyEffect = (effect: DisplayNameEffect) =>
+    applyTag(EFFECT_TAG, effect);
+
+  const togglePicker = (picker: ToolbarPicker) =>
+    setOpenPicker((current) => (current === picker ? null : picker));
 
   return (
     <Portal>
@@ -257,7 +295,7 @@ export const HoverToolbar = () => {
               )}
             </Button>
             <Popover
-              isOpen={colorOpen}
+              isOpen={openPicker === "color"}
               closeOnClickOutside={false}
               closeOnInteract={false}
               placement="top"
@@ -267,12 +305,12 @@ export const HoverToolbar = () => {
                 <Button
                   title={t("markdown.color")}
                   shape="rounded"
-                  color={colorOpen ? "success" : undefined}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setColorOpen((open) => !open);
+                  color={openPicker === "color" ? "success" : undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    togglePicker("color");
                   }}
                 >
                   <PaletteIcon weight="bold" />
@@ -314,6 +352,53 @@ export const HoverToolbar = () => {
                     applyColor(next, true);
                   }}
                 />
+              </Stack>
+            </Popover>
+            <Popover
+              isOpen={openPicker === "effect"}
+              closeOnClickOutside={false}
+              closeOnInteract={false}
+              placement="top"
+              elevation={app.settings?.preferEmbossed ? 3 : 2}
+              p={2}
+              trigger={
+                <Button
+                  title={t("markdown.effect")}
+                  shape="rounded"
+                  color={openPicker === "effect" ? "success" : undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    togglePicker("effect");
+                  }}
+                >
+                  <SparkleIcon weight="bold" />
+                </Button>
+              }
+            >
+              <Stack
+                direction="row"
+                spacing={1}
+                flexWrap="wrap"
+                maxWidth={240}
+                onMouseDown={(event) => event.preventDefault()}
+                onPointerEnter={() => setInteracting(true)}
+                onPointerLeave={() => setInteracting(false)}
+              >
+                {DISPLAY_NAME_EFFECTS.map((effect) => (
+                  <Button
+                    key={effect}
+                    variant="plain"
+                    shape="rounded"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => applyEffect(effect)}
+                  >
+                    <TextEffect effect={effect}>
+                      {t(`markdown.effects.${effect}`)}
+                    </TextEffect>
+                  </Button>
+                ))}
               </Stack>
             </Popover>
           </ButtonGroup>

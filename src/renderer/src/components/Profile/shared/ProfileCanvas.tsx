@@ -8,6 +8,7 @@ import { Box, useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { forwardRef, type PropsWithChildren, type Ref } from "react";
 import type {
+  APIBadgeSettings,
   APIDisplayNameStyle,
   APIProfileTheme,
   ProfileBackgroundImageFit
@@ -17,6 +18,7 @@ import {
   ProfileThemeScope,
   useProfileScopedTheme
 } from "./ProfileThemeScope";
+import { ProfileBadgeSettingsContext } from "./profileTheme.utils";
 
 interface Props extends PropsWithChildren {
   profile: UserProfile;
@@ -28,6 +30,7 @@ interface Props extends PropsWithChildren {
   pageFontFamilyOverride?: string | null;
   themeOverride?: APIProfileTheme | null;
   displayNameStyleOverride?: APIDisplayNameStyle | null;
+  badgeSettingsOverride?: APIBadgeSettings | null;
 }
 
 export const ProfileCanvas = observer(
@@ -42,7 +45,8 @@ export const ProfileCanvas = observer(
       backgroundImageFitOverride,
       pageFontFamilyOverride,
       themeOverride,
-      displayNameStyleOverride
+      displayNameStyleOverride,
+      badgeSettingsOverride
     }: Props,
     ref: Ref<HTMLDivElement>
   ) {
@@ -154,7 +158,9 @@ export const ProfileCanvas = observer(
           scopedTheme={scopedTheme}
           displayNameStyle={displayNameStyle}
         >
-          {children}
+          <ProfileBadgeSettingsContext.Provider value={badgeSettingsOverride}>
+            {children}
+          </ProfileBadgeSettingsContext.Provider>
         </ProfileThemeScope>
       </Box>
     );

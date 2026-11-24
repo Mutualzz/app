@@ -63,7 +63,7 @@ export const getProfileMusicPlaybackUrl = (
 
 export const resolveFreshTrackPreviewUrl = async (
   app: AppStore,
-  source: "itunes" | "deezer",
+  source: "itunes",
   id: string
 ) => {
   const data = await app.rest.get<{ previewUrl: string }>(

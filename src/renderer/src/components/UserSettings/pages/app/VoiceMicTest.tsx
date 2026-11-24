@@ -7,7 +7,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-const BAR_COUNT = 40;
+const LEVEL_DECAY = 0.9;
 
 export const VoiceMicTest = observer(() => {
   const { t } = useTranslation("settings");
@@ -21,6 +21,7 @@ export const VoiceMicTest = observer(() => {
   const rafRef = useRef<number | null>(null);
   const testingRef = useRef(false);
   const monitorGainRef = useRef<GainNode | null>(null);
+  const smoothedLevelRef = useRef(0);
 
   const stop = () => {
     if (rafRef.current != null) {
@@ -31,6 +32,7 @@ export const VoiceMicTest = observer(() => {
     cleanupRef.current = null;
     monitorGainRef.current = null;
     testingRef.current = false;
+    smoothedLevelRef.current = 0;
     setLevel(0);
     setTesting(false);
     voice.endMicTestIsolation();
@@ -73,7 +75,7 @@ export const VoiceMicTest = observer(() => {
       });
       const [rawTrack] = stream.getAudioTracks();
       if (!rawTrack) {
-        stream.getTracks().forEach((t) => t.stop());
+        stream.getTracks().forEach((track) => track.stop());
         testingRef.current = false;
         setTesting(false);
         voice.endMicTestIsolation();
@@ -88,8 +90,10 @@ export const VoiceMicTest = observer(() => {
 
       if (!testingRef.current) {
         handle.dispose();
-        stream.getTracks().forEach((t) => t.stop());
-        void audioContext.close().catch(() => { return; });
+        stream.getTracks().forEach((track) => track.stop());
+        void audioContext.close().catch(() => {
+          return;
+        });
         return;
       }
 
@@ -100,8 +104,8 @@ export const VoiceMicTest = observer(() => {
             autoGainControl: true
           });
         } catch {
-    // ignore
-}
+          // ignore
+        }
       }
 
       monitorGainRef.current = handle.micGainNode;
@@ -121,19 +125,25 @@ export const VoiceMicTest = observer(() => {
             }
           ).setSinkId(voice.currentOutputDeviceId);
         } catch {
-    // ignore
-}
+          // ignore
+        }
       }
 
       const tick = () => {
         analyser.getByteTimeDomainData(data);
         let sum = 0;
         for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
+          const sample = (data[i] - 128) / 128;
+          sum += sample * sample;
         }
         const rms = Math.sqrt(sum / data.length);
-        setLevel(Math.min(1, rms * 4));
+        const targetLevel = Math.min(1, rms * 4);
+        const previousLevel = smoothedLevelRef.current;
+        smoothedLevelRef.current =
+          targetLevel > previousLevel
+            ? targetLevel
+            : previousLevel * LEVEL_DECAY + targetLevel * (1 - LEVEL_DECAY);
+        setLevel(smoothedLevelRef.current);
         rafRef.current = requestAnimationFrame(tick);
       };
       rafRef.current = requestAnimationFrame(tick);
@@ -142,11 +152,13 @@ export const VoiceMicTest = observer(() => {
         try {
           source.disconnect();
         } catch {
-    // ignore
-}
+          // ignore
+        }
         handle.dispose();
-        stream.getTracks().forEach((t) => t.stop());
-        void audioContext.close().catch(() => { return; });
+        stream.getTracks().forEach((track) => track.stop());
+        void audioContext.close().catch(() => {
+          return;
+        });
       };
     } catch {
       testingRef.current = false;
@@ -174,37 +186,26 @@ export const VoiceMicTest = observer(() => {
         >
           {testing ? t("voice.micTestStop") : t("voice.micTestStart")}
         </Button>
-        <Stack
-          direction="row"
-          spacing={0.75}
-          alignItems="flex-end"
-          height={72}
-          flex={1}
-          minWidth={0}
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            height: 10,
+            borderRadius: 999,
+            backgroundColor: `${theme.typography.colors.muted}33`,
+            overflow: "hidden"
+          }}
         >
-          {Array.from({ length: BAR_COUNT }, (_, i) => {
-            const threshold = (i + 1) / BAR_COUNT;
-            const active = testing && level >= threshold * 0.75;
-            const hot = active && threshold > 0.85;
-            return (
-              <div
-                key={i}
-                style={{
-                  flex: 1,
-                  minWidth: 3,
-                  height: `${28 + (i / (BAR_COUNT - 1)) * 44}px`,
-                  borderRadius: 2,
-                  backgroundColor: hot
-                    ? theme.colors.warning
-                    : active
-                      ? theme.colors.success
-                      : `${theme.typography.colors.muted}44`,
-                  transition: "background-color 60ms linear"
-                }}
-              />
-            );
-          })}
-        </Stack>
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              borderRadius: 999,
+              background: `linear-gradient(90deg, ${theme.colors.success} 0%, ${theme.colors.success} 65%, ${theme.colors.warning} 100%)`,
+              clipPath: `inset(0 ${(1 - (testing ? level : 0)) * 100}% 0 0 round 999px)`
+            }}
+          />
+        </div>
       </Stack>
       <Typography level="body-xs" textColor="muted">
         {testing ? t("voice.micTestListeningHint") : t("voice.micTestHint")}

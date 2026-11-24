@@ -10,7 +10,11 @@ import { useAppStore } from "@hooks/useStores";
 import type { User } from "@stores/objects/User";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import { buildProfileBackgroundCss } from "@mutualzz/ui-core";
-import type { APIDisplayNameStyle, APIProfileTheme } from "@mutualzz/types";
+import type {
+  APIBadgeSettings,
+  APIDisplayNameStyle,
+  APIProfileTheme
+} from "@mutualzz/types";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -34,6 +38,7 @@ import {
   ProfileThemeScope,
   useProfileScopedTheme
 } from "../shared/ProfileThemeScope";
+import { UserBadges } from "@renderer/components/User/UserBadges";
 
 export interface ProfilePopoutPreview {
   bio: string;
@@ -44,6 +49,7 @@ export interface ProfilePopoutPreview {
   pageFontFamily: string | null;
   theme: APIProfileTheme | null;
   displayNameStyle: APIDisplayNameStyle | null;
+  badgeSettings?: APIBadgeSettings | null;
 }
 
 interface Props {
@@ -146,7 +152,8 @@ export const UserProfilePopout = observer(
       ? undefined
       : preview
         ? displayProfile?.constructBannerUrlFrom(preview.banner)
-        : (member?.constructBannerUrl() ?? displayProfile?.constructBannerUrl());
+        : (member?.constructBannerUrl() ??
+          displayProfile?.constructBannerUrl());
 
     const { data: userConnections } = useQuery({
       queryKey: ["user-connections-public", user.id],
@@ -204,7 +211,7 @@ export const UserProfilePopout = observer(
     return (
       <ProfileThemeScope scopedTheme={scopedTheme}>
         <Paper
-          width={320}
+          width={360}
           direction="column"
           borderRadius={12}
           elevation={app.settings?.preferEmbossed ? 5 : 2}
@@ -225,7 +232,7 @@ export const UserProfilePopout = observer(
             position="relative"
             css={{ zIndex: 1, ...(fontFamily ? { fontFamily } : {}) }}
           >
-            <Box position="relative" css={{ marginBottom: 36 }}>
+            <Box position="relative" css={{ marginBottom: 40 }}>
               <Box
                 height={96}
                 css={{
@@ -247,7 +254,7 @@ export const UserProfilePopout = observer(
                 <UserAvatar
                   user={user}
                   member={member}
-                  size={72}
+                  size={80}
                   badge
                   disableContextMenu
                   css={{
@@ -302,6 +309,15 @@ export const UserProfilePopout = observer(
                   <Typography level="body-sm" css={{ opacity: 0.7 }}>
                     @{user.username}
                   </Typography>
+                  <UserBadges
+                    flags={user.flags}
+                    settings={
+                      preview
+                        ? (preview.badgeSettings ?? null)
+                        : user.badgeSettings
+                    }
+                    size={20}
+                  />
                   {!profileRestricted && presence && (
                     <SmallActivityStatus
                       userId={user.id}

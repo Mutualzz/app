@@ -97,7 +97,10 @@ function RouteComponent() {
 
   return (
     <Stack width="100%" height="100%" direction="row">
-      <Stack
+      <Paper
+        surfaceRole="chrome"
+        variant="plain"
+        elevation={app.settings?.preferEmbossed ? 1 : 0}
         position="relative"
         width={app.dmChannelListWidth}
         minWidth={MIN_WIDTH}
@@ -177,7 +180,7 @@ function RouteComponent() {
           </Paper>
         </Stack>
         <UserBar />
-      </Stack>
+      </Paper>
       <Stack height="100%" width="100%">
         <Outlet />
       </Stack>

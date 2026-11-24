@@ -7,7 +7,8 @@ import type {
   APIUserProfile,
   AvatarFormat,
   ProfileBackgroundImageFit,
-  Sizes
+  Sizes,
+  APIBadgeSettings
 } from "@mutualzz/types";
 import { CDNRoutes, ImageFormat } from "@mutualzz/types";
 import { REST } from "@stores/REST.store";
@@ -25,6 +26,7 @@ export class UserProfile {
   pageFontFamily?: string | null;
   theme?: APIProfileTheme | null;
   displayNameStyle?: APIDisplayNameStyle | null;
+  badgeSettings?: APIBadgeSettings | null;
   profileMusic?: APIProfileMusic | null;
   blocks: APIProfileBlock[];
   mobileBlocks: APIMobileProfileBlock[];
@@ -42,6 +44,7 @@ export class UserProfile {
     this.pageFontFamily = profile.pageFontFamily ?? null;
     this.theme = profile.theme ?? null;
     this.displayNameStyle = profile.displayNameStyle ?? null;
+    this.badgeSettings = profile.badgeSettings ?? null;
     this.profileMusic = profile.profileMusic ?? null;
     this.blocks = profile.blocks ?? [];
     this.mobileBlocks = profile.mobileBlocks ?? [];
@@ -61,6 +64,7 @@ export class UserProfile {
     this.pageFontFamily = profile.pageFontFamily ?? null;
     this.theme = profile.theme ?? null;
     this.displayNameStyle = profile.displayNameStyle ?? null;
+    this.badgeSettings = profile.badgeSettings ?? null;
     this.profileMusic = profile.profileMusic ?? null;
     this.blocks = profile.blocks ?? [];
     this.mobileBlocks = profile.mobileBlocks ?? [];

@@ -63,6 +63,7 @@ export const MarkdownRenderer = ({
     instance.disable("table");
     instance.disable("hr");
     instance.disable("escape");
+    instance.disable("image");
 
     instance.renderer.rules.hardbreak = () => "<br>";
     instance.renderer.rules.softbreak = () =>

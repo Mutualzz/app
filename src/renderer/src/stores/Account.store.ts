@@ -1,5 +1,5 @@
 import { Logger } from "@mutualzz/logger";
-import type { Snowflake } from "@mutualzz/types";
+import type { APIBadgeSettings, Snowflake } from "@mutualzz/types";
 import {
   type APIPrivateUser,
   type AvatarFormat,
@@ -29,6 +29,7 @@ export class AccountStore {
   updatedAt: Date;
   flags: BitField<UserFlags>;
   discordId?: string | null = null;
+  badgeSettings?: APIBadgeSettings | null = null;
 
   raw: APIPrivateUser;
 
@@ -53,6 +54,7 @@ export class AccountStore {
     this.updatedAt = new Date(user.updatedAt);
     this.flags = BitField.fromString(userFlags, user.flags.toString());
     this.discordId = user.discordId ?? null;
+    this.badgeSettings = user.badgeSettings ?? null;
 
     this.raw = user;
 

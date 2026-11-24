@@ -15,8 +15,12 @@ import { observer } from "mobx-react-lite";
 import { Paper } from "@renderer/components/Paper";
 import { useAppStore } from "@renderer/hooks/useStores";
 import { useContext } from "react";
-import { ProfileNameStyleContext } from "../shared/profileTheme.utils";
+import {
+  ProfileBadgeSettingsContext,
+  ProfileNameStyleContext
+} from "../shared/profileTheme.utils";
 import { ProfileDisplayName } from "../shared/ProfileDisplayName";
+import { UserBadges } from "@renderer/components/User/UserBadges";
 
 const AVATAR_SIZE = 72;
 const AVATAR_OVERLAP = AVATAR_SIZE / 2;
@@ -42,6 +46,11 @@ export const ProfileHeaderBlockView = observer(
     bannerOverride
   }: Props) => {
     const displayNameStyle = useContext(ProfileNameStyleContext);
+    const badgeSettingsOverride = useContext(ProfileBadgeSettingsContext);
+    const badgeSettings =
+      badgeSettingsOverride !== undefined
+        ? badgeSettingsOverride
+        : profile.badgeSettings;
     const app = useAppStore();
 
     const bannerSource =
@@ -188,6 +197,11 @@ export const ProfileHeaderBlockView = observer(
                   </>
                 ) : null}
               </Stack>
+              <UserBadges
+                flags={user.flags}
+                settings={badgeSettings}
+                size={22}
+              />
               {bio && (
                 <Typography
                   flex={1}

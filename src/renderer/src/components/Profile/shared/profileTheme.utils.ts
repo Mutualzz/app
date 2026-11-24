@@ -1,5 +1,6 @@
 import type { Theme as MzTheme } from "@emotion/react";
 import type {
+  APIBadgeSettings,
   APIDisplayNameStyle,
   APIProfileTheme,
   APITheme
@@ -9,6 +10,10 @@ import { createContext } from "react";
 
 export const ProfileNameStyleContext =
   createContext<APIDisplayNameStyle | null>(null);
+
+export const ProfileBadgeSettingsContext = createContext<
+  APIBadgeSettings | null | undefined
+>(undefined);
 
 export const toProfileEmotionTheme = (profileTheme: APIProfileTheme): MzTheme =>
   Theme.toEmotion({

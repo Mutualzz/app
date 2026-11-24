@@ -9,7 +9,7 @@ import {
   type PostComposerHandle
 } from "@components/Post/PostComposer";
 import { useAppStore } from "@hooks/useStores";
-import { Stack, useTheme } from "@mutualzz/ui-web";
+import { useTheme } from "@mutualzz/ui-web";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useCallback, useRef } from "react";
@@ -25,8 +25,6 @@ const LIMIT = 25;
 
 interface PostListContext {
   composer: ReactNode;
-  isEmpty: boolean;
-  emptyLabel: string;
   isLoading: boolean;
   isFetchingMore: boolean;
   loadingLabel: string;
@@ -68,13 +66,7 @@ const PostListFooter = ({ context }: { context: PostListContext }) => {
       </div>
     );
 
-  if (!context.isEmpty) return null;
-
-  return (
-    <Stack alignItems="center" justifyContent="center" p={6}>
-      {context.emptyLabel}
-    </Stack>
-  );
+  return null;
 };
 
 export const PostList = observer(({ variant, showComposer }: Props) => {
@@ -155,9 +147,6 @@ export const PostList = observer(({ variant, showComposer }: Props) => {
         composer: showComposer ? (
           <PostComposer ref={composerRef} onPosted={handlePosted} />
         ) : null,
-        isEmpty: !isLoading && !isFetchingNextPage && posts.length === 0,
-        emptyLabel:
-          variant === "saved" ? t("feed.empty.saved") : t("feed.empty.posts"),
         isLoading,
         isFetchingMore: isFetchingNextPage,
         loadingLabel: t("loading")

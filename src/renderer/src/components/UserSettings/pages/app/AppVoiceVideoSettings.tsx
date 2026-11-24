@@ -1,6 +1,5 @@
 import { observer } from "mobx-react-lite";
 import {
-  Divider,
   Option,
   Radio,
   RadioGroup,
@@ -10,6 +9,7 @@ import {
 } from "@mutualzz/ui-web";
 import { Tooltip } from "@components/Tooltip";
 import {
+  SettingsSection,
   SettingsSelectField,
   SettingsSliderField,
   SettingsToggleRow
@@ -124,16 +124,9 @@ export const AppVoiceVideoSettings = observer(() => {
 
   return (
     <Stack spacing={7.5} pt={2.5} pb={5} direction="column">
-      <Stack spacing={2.5} direction="column">
-        <Typography fontSize={20}>{t("voice.title")}</Typography>
-        <Divider
-          textColor="muted"
-          css={{
-            opacity: 0.5
-          }}
-        />
-        <Stack direction="row" justifyContent="center" spacing={7.5}>
-          <Stack direction="column" flex={1}>
+      <SettingsSection title={t("voice.title")}>
+        <Stack direction="row" spacing={7.5}>
+          <Stack direction="column" flex={1} minWidth={0}>
             <SettingsSelectField
               title={t("voice.microphone")}
               value={inputValue}
@@ -144,7 +137,7 @@ export const AppVoiceVideoSettings = observer(() => {
               }))}
             />
           </Stack>
-          <Stack direction="column" flex={1}>
+          <Stack direction="column" flex={1} minWidth={0}>
             <SettingsSelectField
               title={t("voice.speaker")}
               value={outputValue}
@@ -157,32 +150,37 @@ export const AppVoiceVideoSettings = observer(() => {
           </Stack>
         </Stack>
 
-        <Stack direction="row" spacing={3} mt={2} width="100%">
-          <Stack direction="column" spacing={1.5} flex={1}>
-            <SettingsSliderField
-              title={t("voice.microphoneVolume")}
-              min={0}
-              max={200}
-              step={1}
-              value={settings.microphoneVolume}
-              formatValueLabel={(value) => `${value}%`}
-              onChange={(value) => settings.setMicrophoneVolume(value)}
-            />
+        <Stack direction="column" spacing={1.5}>
+          <Stack direction="row" spacing={7.5}>
+            <Stack direction="column" flex={1} minWidth={0}>
+              <SettingsSliderField
+                title={t("voice.microphoneVolume")}
+                min={0}
+                max={200}
+                step={1}
+                value={settings.microphoneVolume}
+                formatValueLabel={(value) => `${value}%`}
+                onChange={(value) => settings.setMicrophoneVolume(value)}
+              />
+            </Stack>
+            <Stack direction="column" flex={1} minWidth={0}>
+              <SettingsSliderField
+                title={t("voice.speakerVolume")}
+                min={0}
+                max={200}
+                step={1}
+                value={settings.speakerVolume}
+                formatValueLabel={(value) => `${value}%`}
+                onChange={(value) => settings.setSpeakerVolume(value)}
+              />
+            </Stack>
           </Stack>
-          <Stack direction="column" spacing={1.5} flex={1}>
-            <SettingsSliderField
-              title={t("voice.speakerVolume")}
-              min={0}
-              max={200}
-              step={1}
-              value={settings.speakerVolume}
-              formatValueLabel={(value) => `${value}%`}
-              onChange={(value) => settings.setSpeakerVolume(value)}
-            />
-          </Stack>
+          <Typography level="body-xs" textColor="muted">
+            {t("voice.perUserVolumeDescription")}
+          </Typography>
         </Stack>
 
-        <Stack mt={2}>
+        <Stack direction="column" spacing={1}>
           <SettingsToggleRow
             title={t("voice.noiseSuppression")}
             description={t("voice.noiseSuppressionDescription")}
@@ -190,20 +188,16 @@ export const AppVoiceVideoSettings = observer(() => {
             disabled={voice.noiseSuppressionPending}
             onChange={(checked) => settings.setNoiseSuppression(checked)}
           />
+          {voice.noiseSuppressionPending && (
+            <Typography level="body-xs" textColor="muted">
+              {t("voice.noiseSuppressionApplying")}
+            </Typography>
+          )}
         </Stack>
-        {voice.noiseSuppressionPending && (
-          <Typography level="body-xs" textColor="muted">
-            {t("voice.noiseSuppressionApplying")}
-          </Typography>
-        )}
-
-        <Typography level="body-xs" textColor="muted">
-          {t("voice.perUserVolumeDescription")}
-        </Typography>
 
         <VoiceMicTest />
 
-        <Stack direction="column" spacing={2} mt={2}>
+        <Stack direction="column" spacing={2}>
           <Typography level="body-sm" textColor="muted">
             {t("voice.inputMode")}
           </Typography>
@@ -261,33 +255,29 @@ export const AppVoiceVideoSettings = observer(() => {
           </Stack>
         )}
 
-        <SettingsToggleRow
-          title={t("voice.autoSensitivity")}
-          description={t("voice.autoSensitivityDescription")}
-          checked={settings.voiceInputSensitivityAuto}
-          onChange={(checked) => settings.setVoiceInputSensitivityAuto(checked)}
-        />
-
-        {!settings.voiceInputSensitivityAuto && (
-          <SettingsSliderField
-            title={t("voice.inputSensitivity")}
-            min={0}
-            max={100}
-            step={1}
-            value={settings.voiceInputSensitivity}
-            onChange={(value) => settings.setVoiceInputSensitivity(value)}
+        <Stack direction="column" spacing={2}>
+          <SettingsToggleRow
+            title={t("voice.autoSensitivity")}
+            description={t("voice.autoSensitivityDescription")}
+            checked={settings.voiceInputSensitivityAuto}
+            onChange={(checked) =>
+              settings.setVoiceInputSensitivityAuto(checked)
+            }
           />
-        )}
-      </Stack>
+          {!settings.voiceInputSensitivityAuto && (
+            <SettingsSliderField
+              title={t("voice.inputSensitivity")}
+              min={0}
+              max={100}
+              step={1}
+              value={settings.voiceInputSensitivity}
+              onChange={(value) => settings.setVoiceInputSensitivity(value)}
+            />
+          )}
+        </Stack>
+      </SettingsSection>
 
-      <Stack direction="column" spacing={2.5}>
-        <Typography fontSize={20}>{t("voice.camera")}</Typography>
-        <Divider
-          textColor="muted"
-          css={{
-            opacity: 0.5
-          }}
-        />
+      <SettingsSection title={t("voice.camera")}>
         <Stack direction="column" justifyContent="center" alignItems="center">
           <Paper
             justifyContent="center"
@@ -372,7 +362,7 @@ export const AppVoiceVideoSettings = observer(() => {
             )}
           </Paper>
         </Stack>
-      </Stack>
+      </SettingsSection>
     </Stack>
   );
 });

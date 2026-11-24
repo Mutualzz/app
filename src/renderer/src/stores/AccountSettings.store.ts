@@ -91,7 +91,6 @@ export class AccountSettingsStore {
   shareRpcPresence = true;
   shareMusicActivity = true;
   disabledMusicApps: string[] = [];
-  autoCheckUpdates = true;
 
   private syncEngine: AccountSettingsSyncEngine;
   private syncIntervalId?: ReturnType<typeof setInterval>;
@@ -137,8 +136,7 @@ export class AccountSettingsStore {
         "idleThresholdMs",
         "shareRpcPresence",
         "shareMusicActivity",
-        "disabledMusicApps",
-        "autoCheckUpdates"
+        "disabledMusicApps"
       ],
       storage: localStorage
     });
@@ -318,10 +316,6 @@ export class AccountSettingsStore {
     if (this.shareRpcPresence === value) return;
     this.shareRpcPresence = value;
     this.app.gateway?.refreshPresenceActivities?.();
-  }
-
-  setAutoCheckUpdates(value: boolean) {
-    this.autoCheckUpdates = value;
   }
 
   setCurrentIcon(icon?: string | null) {

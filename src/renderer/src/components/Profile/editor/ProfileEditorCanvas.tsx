@@ -23,7 +23,8 @@ import type {
   APIProfileTheme,
   APIDisplayNameStyle,
   ProfileBackgroundImageFit,
-  ProfileBlockType
+  ProfileBlockType,
+  APIBadgeSettings
 } from "@mutualzz/types";
 import type { AccountStore } from "@stores/Account.store";
 import type { User } from "@stores/objects/User";
@@ -89,6 +90,7 @@ interface Props {
   pageFontFamilyOverride?: string | null;
   themeOverride?: APIProfileTheme | null;
   displayNameStyleOverride?: APIDisplayNameStyle | null;
+  badgeSettingsOverride?: APIBadgeSettings | null;
   bioOverride?: string | null;
   pronounsOverride?: string | null;
   bannerOverride?: string | null;
@@ -114,6 +116,7 @@ const ProfileEditorCanvasInner = observer(
     pageFontFamilyOverride,
     themeOverride,
     displayNameStyleOverride,
+    badgeSettingsOverride,
     bioOverride,
     pronounsOverride,
     bannerOverride,
@@ -538,6 +541,7 @@ const ProfileEditorCanvasInner = observer(
         pageFontFamilyOverride={pageFontFamilyOverride}
         themeOverride={themeOverride}
         displayNameStyleOverride={displayNameStyleOverride}
+        badgeSettingsOverride={badgeSettingsOverride}
       >
         <ProfileCanvasRectReporter
           onCanvasRectChange={onCanvasRectChange}

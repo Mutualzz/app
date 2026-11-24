@@ -2,6 +2,7 @@ import { CustomStatusDisplay } from "@components/CustomStatus/CustomStatusDispla
 import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
+import { UserBadges } from "@components/User/UserBadges";
 import type { AccountStore } from "@stores/Account.store";
 import { useAppStore } from "@hooks/useStores";
 import {
@@ -37,6 +38,7 @@ interface Props {
   text?: string;
   emoji?: PresenceActivityEmoji | null;
   showName?: boolean;
+  showBadges?: boolean;
   interactive?: boolean;
   onEdit?: () => void;
   onClear?: () => void;
@@ -48,6 +50,7 @@ export const CustomStatusCard = observer(
     text = "",
     emoji = null,
     showName = false,
+    showBadges = false,
     interactive = false,
     onEdit,
     onClear
@@ -263,6 +266,13 @@ export const CustomStatusCard = observer(
             >
               {account.username}
             </Typography>
+            {showBadges && (
+              <UserBadges
+                flags={account.flags}
+                settings={account.badgeSettings}
+                size={20}
+              />
+            )}
           </Stack>
         )}
       </Paper>

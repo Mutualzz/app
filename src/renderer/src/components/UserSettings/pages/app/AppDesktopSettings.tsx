@@ -27,11 +27,6 @@ export const AppDesktopSettings = observer(() => {
     void window.api.desktop.getAutostart().then(setLaunchAtLogin);
   }, []);
 
-  useEffect(() => {
-    if (!settings?.autoCheckUpdates) return;
-    void app.updater?.startAutoChecker();
-  }, [app, settings?.autoCheckUpdates]);
-
   if (!settings || !isElectron) return null;
 
   const enabledMusicAppCount = MEDIA_APPS.filter(
@@ -44,15 +39,6 @@ export const AppDesktopSettings = observer(() => {
     void window.api?.desktop?.setAutostart?.(checked).catch(() => {
       setLaunchAtLogin(!checked);
     });
-  };
-
-  const handleAutoCheckUpdates = (checked: boolean) => {
-    settings.setAutoCheckUpdates(checked);
-    if (checked) {
-      void app.updater?.startAutoChecker();
-    } else {
-      app.updater?.stopAutoChecker();
-    }
   };
 
   const screenShareLabel = (value: string) => {
@@ -138,13 +124,6 @@ export const AppDesktopSettings = observer(() => {
             value: option.value,
             label: screenShareLabel(option.value)
           }))}
-        />
-
-        <SettingsToggleRow
-          title={t("desktop.autoCheckUpdates")}
-          description={t("desktop.autoCheckUpdatesDescription")}
-          checked={settings.autoCheckUpdates}
-          onChange={handleAutoCheckUpdates}
         />
 
         <SettingsToggleRow

@@ -262,6 +262,7 @@ export const ProfileEditorPage = observer(() => {
         pageFontFamily: draft.pageFontFamily,
         theme: draft.theme,
         displayNameStyle: draft.displayNameStyle,
+        badgeSettings: draft.badgeSettings,
         profileMusicUrl: draft.profileMusicTrackId
           ? null
           : draft.profileMusicUrl,
@@ -699,8 +700,21 @@ export const ProfileEditorPage = observer(() => {
       setSelectedBlockIds(blockId ? [blockId] : [])
   };
 
+  const openPreview = () => {
+    if (!account || !draft) return;
+    app.profiles.setPreviewDraft(account.id, draft);
+    navigate({
+      to: "/users/$username",
+      params: { username: account.username.toLowerCase() },
+      state: { profilePreview: true }
+    });
+  };
+
   const titleBarActions = (
     <Stack direction="row" spacing={1}>
+      <Button color="neutral" size="sm" onClick={openPreview}>
+        {t("profile.preview")}
+      </Button>
       <Button
         color="neutral"
         size="sm"
@@ -867,6 +881,7 @@ export const ProfileEditorPage = observer(() => {
                   pageFontFamilyOverride={draft.pageFontFamily}
                   themeOverride={draft.theme}
                   displayNameStyleOverride={draft.displayNameStyle}
+                  badgeSettingsOverride={draft.badgeSettings}
                   bioOverride={draft.bio}
                   pronounsOverride={draft.pronouns}
                   bannerOverride={draft.banner}

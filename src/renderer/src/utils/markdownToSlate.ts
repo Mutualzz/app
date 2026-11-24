@@ -28,7 +28,7 @@ export function markdownToSlate(markdown: string): Descendant[] {
       result.push({
         type: "heading",
         level,
-        children: parseInlineMarkdown(trimmed.slice(level + 1))
+        children: parseInlineMarkdown(trimmed)
       });
       continue;
     }

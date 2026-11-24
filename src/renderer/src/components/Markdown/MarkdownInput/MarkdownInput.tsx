@@ -43,6 +43,7 @@ import { loadCodeLanguage } from "@utils/loadHighlighter";
 import { Leaf } from "./Leaf";
 import { MarkdownInputContext } from "./MarkdownInput.context";
 import {
+  parseHeadingMarkerRanges,
   parseMarkdownToRanges,
   parseColorRanges,
   parseSpoilerRanges,
@@ -61,6 +62,19 @@ import {
 import { MentionPicker } from "@components/MentionPicker";
 import { ExpressionPickerTrigger } from "@components/Expression/ExpressionPickerTrigger";
 import { useAppStore } from "@hooks/useStores";
+import { TagPicker } from "@components/Markdown/TagPicker/TagPicker";
+import {
+  getTagSuggestionQuery,
+  isSameTagQuery,
+  type MarkdownTagName,
+  type TagSuggestionQuery
+} from "@components/Markdown/TagPicker/TagPicker.helpers";
+
+interface MentionQueryKey {
+  path: string;
+  start: number;
+  search: string;
+}
 
 export interface MarkdownInputHandle {
   focus: (opts?: { at?: "start" | "end" | "selectAll" }) => void;
@@ -125,6 +139,10 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
 
     const [mentionSearch, setMentionSearch] = useState<string | null>(null);
     const [mentionAnchor, setMentionAnchor] = useState<DOMRect | null>(null);
+    const [tagQuery, setTagQuery] = useState<TagSuggestionQuery | null>(null);
+    const dismissedTagQueryRef = useRef<TagSuggestionQuery | null>(null);
+    const openMentionRef = useRef<MentionQueryKey | null>(null);
+    const dismissedMentionRef = useRef<MentionQueryKey | null>(null);
 
     const setMarkdown = useCallback(
       (markdown: string, options?: { focus?: boolean }) => {
@@ -190,35 +208,43 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       []
     );
 
-    const decorate = useCallback(([node, path]: [Node, number[]]): Range[] => {
-      if (path.length === 0) {
-        return getCodeBlockRanges(editor.children, codeThemeType, (language) => {
-          if (requestedCodeLanguagesRef.current.has(language)) return;
-          requestedCodeLanguagesRef.current.add(language);
-          void loadCodeLanguage(language).then(() =>
-            setCodeHighlightVersion((version) => version + 1)
+    const decorate = useCallback(
+      ([node, path]: [Node, number[]]): Range[] => {
+        if (path.length === 0) {
+          return getCodeBlockRanges(
+            editor.children,
+            codeThemeType,
+            (language) => {
+              if (requestedCodeLanguagesRef.current.has(language)) return;
+              requestedCodeLanguagesRef.current.add(language);
+              void loadCodeLanguage(language).then(() =>
+                setCodeHighlightVersion((version) => version + 1)
+              );
+            }
           );
-        });
-      }
+        }
 
-      if (
-        Text.isText(node) &&
-        getInputCodeBlocks(editor.children).lineKinds.has(path[0])
-      ) {
-        return [];
-      }
+        if (
+          Text.isText(node) &&
+          getInputCodeBlocks(editor.children).lineKinds.has(path[0])
+        ) {
+          return [];
+        }
 
-      if (Text.isText(node)) {
-        return [
-          ...parseMarkdownToRanges(node.text, path),
-          ...parseColorRanges(node.text, path),
-          ...parseEffectRanges(node.text, path)
-        ];
-      }
+        if (Text.isText(node)) {
+          return [
+            ...parseHeadingMarkerRanges(editor.children, node.text, path),
+            ...parseMarkdownToRanges(node.text, path),
+            ...parseColorRanges(node.text, path),
+            ...parseEffectRanges(node.text, path)
+          ];
+        }
 
-      return parseSpoilerRanges([node, path]);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [editor, codeThemeType, codeHighlightVersion]);
+        return parseSpoilerRanges([node, path]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      },
+      [editor, codeThemeType, codeHighlightVersion]
+    );
 
     const handleShiftEnter = (e: KeyboardEvent) => {
       const { selection } = editor;
@@ -401,6 +427,58 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       [onPasteFiles]
     );
 
+    const findTagQuery = useCallback((): TagSuggestionQuery | null => {
+      const { selection } = editor;
+      if (!selection || !Range.isCollapsed(selection)) return null;
+      if (isLineInsideCodeBlock(editor.children, selection.anchor.path[0])) {
+        return null;
+      }
+
+      const [node] = editor.node(selection.anchor.path);
+      if (!Text.isText(node)) return null;
+
+      return getTagSuggestionQuery(node.text, selection.anchor.offset);
+    }, [editor]);
+
+    const replaceTagQuery = useCallback(
+      (query: TagSuggestionQuery, replacement: string) => {
+        const { selection } = editor;
+        if (!selection) return false;
+
+        editor.select({
+          anchor: { path: selection.anchor.path, offset: query.start },
+          focus: selection.anchor
+        });
+        editor.insertText(replacement);
+        return true;
+      },
+      [editor]
+    );
+
+    const selectTagName = useCallback(
+      (tagName: MarkdownTagName) => {
+        if (!tagQuery) return;
+        replaceTagQuery(tagQuery, `[${tagName}=`);
+      },
+      [tagQuery, replaceTagQuery]
+    );
+
+    const selectTagValue = useCallback(
+      (tagName: MarkdownTagName, value: string) => {
+        if (!tagQuery) return;
+        const closeTag = `[/${tagName}]`;
+        if (!replaceTagQuery(tagQuery, `[${tagName}=${value}]${closeTag}`)) {
+          return;
+        }
+        editor.move({
+          distance: closeTag.length,
+          unit: "offset",
+          reverse: true
+        });
+      },
+      [editor, tagQuery, replaceTagQuery]
+    );
+
     const handleChange = useCallback(
       (newValue: Descendant[]) => {
         if (onChange) {
@@ -428,12 +506,29 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
             }
           }
 
-          if (
+          const mentionQuery =
             beforeIndex >= 0 &&
             Text.isText(node) &&
             node.text[beforeIndex] === "@"
-          ) {
-            setMentionSearch(textBefore);
+              ? {
+                  path: start.path.join(","),
+                  start: beforeIndex,
+                  search: textBefore
+                }
+              : null;
+
+          const dismissedMention = dismissedMentionRef.current;
+          const isDismissed =
+            !!dismissedMention &&
+            !!mentionQuery &&
+            dismissedMention.path === mentionQuery.path &&
+            dismissedMention.start === mentionQuery.start &&
+            dismissedMention.search === mentionQuery.search;
+          if (!isDismissed) dismissedMentionRef.current = null;
+
+          if (mentionQuery && !isDismissed) {
+            openMentionRef.current = mentionQuery;
+            setMentionSearch(mentionQuery.search);
             const domSelection = window.getSelection();
             if (domSelection && domSelection.rangeCount > 0) {
               setMentionAnchor(
@@ -441,12 +536,23 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
               );
             }
           } else {
+            openMentionRef.current = null;
             setMentionSearch(null);
             setMentionAnchor(null);
           }
         }
+
+        const nextTagQuery = hoverToolbar ? findTagQuery() : null;
+        if (dismissedTagQueryRef.current) {
+          if (isSameTagQuery(dismissedTagQueryRef.current, nextTagQuery)) {
+            setTagQuery(null);
+            return;
+          }
+          dismissedTagQueryRef.current = null;
+        }
+        setTagQuery(nextTagQuery);
       },
-      [editor, mentions, onChange]
+      [editor, mentions, hoverToolbar, onChange, findTagQuery]
     );
 
     useEffect(() => {
@@ -584,8 +690,21 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
                   setMentionAnchor(null);
                 }}
                 onClose={() => {
+                  dismissedMentionRef.current = openMentionRef.current;
                   setMentionSearch(null);
                   setMentionAnchor(null);
+                }}
+              />
+            )}
+
+            {tagQuery && mentionSearch === null && (
+              <TagPicker
+                query={tagQuery}
+                onSelectName={selectTagName}
+                onSelectValue={selectTagValue}
+                onClose={() => {
+                  dismissedTagQueryRef.current = tagQuery;
+                  setTagQuery(null);
                 }}
               />
             )}

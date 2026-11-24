@@ -101,7 +101,7 @@ export class ProfileStore {
     payload: Omit<APIUserProfile, "userId" | "configured" | "updatedAt"> & {
       profileMusicUrl?: string | null;
       profileMusicTrackId?: string | null;
-      profileMusicTrackSource?: "itunes" | "deezer" | null;
+      profileMusicTrackSource?: "itunes" | null;
       profileMusicTitle?: string | null;
       profileMusicAuthorName?: string | null;
     }

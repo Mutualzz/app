@@ -1,5 +1,7 @@
 import type { Descendant, Text } from "slate";
 
+const HEADING_PREFIX = /^#{1,3} /;
+
 export function slateToMarkdown(value: Descendant[]): string {
   return value.map(serializeNode).join("\n");
 }
@@ -12,7 +14,9 @@ function serializeNode(node: Descendant): string {
 
   switch (element.type) {
     case "heading":
-      return `${"#".repeat(element.level)} ${children}`;
+      return HEADING_PREFIX.test(children)
+        ? children
+        : `${"#".repeat(element.level)} ${children}`;
     case "blockquote":
       return children
         .split("\n")

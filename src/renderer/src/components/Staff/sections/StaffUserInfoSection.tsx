@@ -2,9 +2,13 @@ import { Button } from "@components/Button";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { useAppStore } from "@hooks/useStores";
 import { BitField, userFlags } from "@mutualzz/bitfield";
-import type { APIPrivateUser, HttpException } from "@mutualzz/types";
+import type {
+  APIPrivateUser,
+  APIStaffSession,
+  HttpException
+} from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,9 +64,7 @@ export const StaffUserInfoSection = ({ user, onUpdated }: Props) => {
     mutationFn: () =>
       app.rest.patch<APIPrivateUser>(`/staff/users/${user.id}/profile`, {
         ...(usernameChanged ? { username: trimmedUsername } : {}),
-        ...(globalNameChanged
-          ? { globalName: trimmedGlobalName || null }
-          : {})
+        ...(globalNameChanged ? { globalName: trimmedGlobalName || null } : {})
       }),
     onSuccess: (updated) => {
       setErrors({});
@@ -132,7 +134,11 @@ export const StaffUserInfoSection = ({ user, onUpdated }: Props) => {
           {t("user.info.accountDetails")}
         </Typography>
         <DetailRow label={t("user.info.email")} value={user.email} />
-        <Stack direction="row" justifyContent="space-between" alignItems="center">
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+        >
           <Typography level="body-sm" textColor="muted">
             {t("user.info.emailVerified")}
           </Typography>
@@ -159,13 +165,19 @@ export const StaffUserInfoSection = ({ user, onUpdated }: Props) => {
           label={t("user.info.created")}
           value={dayjs(user.createdAt).format("MMM D, YYYY h:mm A")}
         />
+        <DetailRow
+          label={t("user.info.lastSeen")}
+          value={
+            user.lastSeenAt
+              ? dayjs(user.lastSeenAt).format("MMM D, YYYY h:mm A")
+              : t("user.info.never")
+          }
+        />
         {user.restrictedUntil &&
           new Date(user.restrictedUntil) > new Date() && (
             <DetailRow
               label={t("user.info.restrictedUntil")}
-              value={dayjs(user.restrictedUntil).format(
-                "MMM D, YYYY h:mm A"
-              )}
+              value={dayjs(user.restrictedUntil).format("MMM D, YYYY h:mm A")}
             />
           )}
       </Stack>

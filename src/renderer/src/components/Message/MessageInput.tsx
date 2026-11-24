@@ -1071,7 +1071,6 @@ export const MessageInput = observer(
                   <IconButton
                     variant="plain"
                     onClick={openPlusMenu}
-                    title={t("scheduledMessages.plusMenu")}
                     shape="rounded"
                   >
                     <PlusIcon />

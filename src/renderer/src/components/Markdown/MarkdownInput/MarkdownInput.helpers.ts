@@ -83,6 +83,35 @@ export const parseMarkdownToRanges = (
   return ranges;
 };
 
+const HEADING_MARKER = /^#{1,3} /;
+
+export const parseHeadingMarkerRanges = (
+  children: Node[],
+  text: string,
+  path: number[]
+): Range[] => {
+  const block = children[path[0]];
+  if (
+    path[path.length - 1] !== 0 ||
+    !block ||
+    !("type" in block) ||
+    block.type !== "heading"
+  ) {
+    return [];
+  }
+
+  const match = HEADING_MARKER.exec(text);
+  if (!match) return [];
+
+  return [
+    {
+      isMarker: true,
+      anchor: { path, offset: 0 },
+      focus: { path, offset: match[0].length }
+    }
+  ];
+};
+
 type DecoratedRange = Range & {
   spoiler?: boolean;
   isMarker?: boolean;

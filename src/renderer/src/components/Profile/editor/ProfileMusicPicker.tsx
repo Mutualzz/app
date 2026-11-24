@@ -1,10 +1,11 @@
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
+import { AppleMusicAttribution } from "@components/Profile/shared/AppleMusicAttribution";
 import type { ProfileDraftState } from "@components/Profile/editor/utils/profileEditor.utils";
 import type { APIProfileMusicSearchTrack } from "@mutualzz/types";
 import { useAppStore } from "@hooks/useStores";
 import { formatColor } from "@mutualzz/ui-core";
-import { Input, Option, Select, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Input, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   MagnifyingGlassIcon,
   MusicNotesIcon,
@@ -127,7 +128,6 @@ export const ProfileMusicPicker = observer(
     const app = useAppStore();
     const [query, setQuery] = useState("");
     const [debouncedQuery, setDebouncedQuery] = useState("");
-    const [source, setSource] = useState<"itunes" | "deezer" | "all">("all");
 
     useEffect(() => {
       const trimmed = query.trim();
@@ -149,13 +149,13 @@ export const ProfileMusicPicker = observer(
       trimmedQuery !== debouncedQuery;
 
     const { data, isFetching } = useQuery({
-      queryKey: ["profile-music-search", source, debouncedQuery],
+      queryKey: ["profile-music-search", debouncedQuery],
       enabled: debouncedQuery.length >= MIN_SEARCH_LENGTH,
       staleTime: 60_000,
       queryFn: () =>
         app.rest.get<{ tracks: APIProfileMusicSearchTrack[] }>(
           "/@me/profile/music/search",
-          { q: debouncedQuery, limit: 8, source }
+          { q: debouncedQuery, limit: 8 }
         )
     });
 
@@ -196,7 +196,12 @@ export const ProfileMusicPicker = observer(
             spacing={1.25}
             width="100%"
           >
-            <Stack direction="column" spacing={1} alignItems="center" width="100%">
+            <Stack
+              direction="column"
+              spacing={1}
+              alignItems="center"
+              width="100%"
+            >
               <TrackArtwork
                 image={draft.profileMusicTrackSelection.image}
                 size={72}
@@ -220,6 +225,9 @@ export const ProfileMusicPicker = observer(
                   {tSettings("profile.music.preview30s")}
                 </Typography>
               </Stack>
+              <AppleMusicAttribution
+                trackUrl={draft.profileMusicTrackSelection.trackUrl}
+              />
             </Stack>
             <Button size="sm" color="neutral" fullWidth onClick={clearMusic}>
               {t("remove")}
@@ -227,18 +235,6 @@ export const ProfileMusicPicker = observer(
           </Paper>
         ) : (
           <>
-            <Select
-              value={source}
-              onValueChange={(value) =>
-                setSource((value ?? "all") as "itunes" | "deezer" | "all")
-              }
-              size="sm"
-              placeholder={tSettings("profile.music.source")}
-            >
-              <Option value="all">{tSettings("profile.blocks.musicSourceAll")}</Option>
-              <Option value="itunes">{tSettings("profile.blocks.musicSourceApple")}</Option>
-              <Option value="deezer">{tSettings("profile.blocks.musicSourceDeezer")}</Option>
-            </Select>
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -335,6 +331,9 @@ export const ProfileMusicPicker = observer(
                   >
                     {tSettings("profile.music.noTracksFound")}
                   </Typography>
+                )}
+                {!isDebouncing && !isFetching && !!data?.tracks?.length && (
+                  <AppleMusicAttribution showBadge={false} />
                 )}
               </Paper>
             )}

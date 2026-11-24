@@ -12,10 +12,7 @@ import { Paper } from "@components/Paper";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { IconButton } from "@components/IconButton";
 import { cropImage } from "@utils/cropImage";
-import {
-  sanitizeEmojiName,
-  sanitizeStickerName
-} from "@mutualzz/validators";
+import { sanitizeEmojiName, sanitizeStickerName } from "@mutualzz/validators";
 import {
   ArrowClockwiseIcon,
   MagnifyingGlassMinusIcon,
@@ -59,7 +56,7 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
   const [rotation, setRotation] = useState(0);
 
   // TODO: add error handling here, and start using toasts
-  const [, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<Errors>({});
 
   const [croppedAreaPixels, setCroppedAreaPixels] =
     useState<Partial<Area> | null>(null);
@@ -170,7 +167,7 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
 
   return (
     <Paper
-          surfaceRole="modal"
+      surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={8}
       minWidth={{ xs: "90vw", sm: 150, md: 200, lg: 800 }}
@@ -300,6 +297,7 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
               : tSettings("expressions.expressionNamePlaceholder")
           }
           value={name}
+          apiError={errors.name}
           onChange={(e) => setName(sanitizeName(e.target.value))}
           endDecorator={
             name.trim().length > 0 && (

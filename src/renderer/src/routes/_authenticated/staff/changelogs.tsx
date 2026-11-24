@@ -20,6 +20,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
+import { Virtuoso } from "react-virtuoso";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
@@ -69,12 +70,10 @@ function StaffChangelogsRoute() {
   const [imageUrl, setImageUrl] = useState("");
   const [desktopVersion, setDesktopVersion] = useState("");
   const [mobileVersion, setMobileVersion] = useState("");
+  const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
 
   const previewChangelog = (changelog: APIChangelog) => {
-    openModal(
-      WHATS_NEW_MODAL_ID,
-      <WhatsNewModal changelog={changelog} />
-    );
+    openModal(WHATS_NEW_MODAL_ID, <WhatsNewModal changelog={changelog} />);
   };
 
   const { data, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
@@ -153,6 +152,7 @@ function StaffChangelogsRoute() {
       />
 
       <Paper
+        ref={setScrollParent}
         flex={1}
         height="100%"
         overflow="auto"
@@ -256,62 +256,82 @@ function StaffChangelogsRoute() {
           </Stack>
         </Stack>
 
-        <Stack direction="column" spacing={1} maxWidth={720} width="100%" mt={1}>
+        <Stack
+          direction="column"
+          spacing={1}
+          maxWidth={720}
+          width="100%"
+          mt={1}
+        >
           {changelogs.length === 0 && !isFetching ? (
             <Typography textColor="muted">{t("changelogs.empty")}</Typography>
           ) : null}
 
-          {changelogs.map((entry) => (
-            <Paper
-              key={entry.id}
-              p={1.5}
-              variant="soft"
-              borderRadius={10}
-              direction="column"
-              spacing={0.75}
-            >
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="flex-start"
-                spacing={1}
-              >
-                <Stack direction="column" spacing={0.25} minWidth={0}>
-                  <Typography fontWeight={600}>{entry.title}</Typography>
-                  <Typography level="body-xs" textColor="muted">
-                    {dayjs(entry.publishedAt).format("MMM D, YYYY h:mm A")}
-                    {entry.desktopVersion
-                      ? ` · ${t("changelogs.desktop", { version: entry.desktopVersion })}`
-                      : ""}
-                    {entry.mobileVersion
-                      ? ` · ${t("changelogs.mobile", { version: entry.mobileVersion })}`
-                      : ""}
-                  </Typography>
-                </Stack>
-                <Stack direction="row" spacing={0.75} flexShrink={0}>
-                  <Button
-                    size="sm"
+          {scrollParent && (
+            <Virtuoso
+              customScrollParent={scrollParent}
+              data={changelogs}
+              computeItemKey={(_, entry) => entry.id}
+              increaseViewportBy={400}
+              itemContent={(index, entry) => (
+                <Stack
+                  direction="column"
+                  pb={index < changelogs.length - 1 ? 1 : 0}
+                >
+                  <Paper
+                    p={1.5}
                     variant="soft"
-                    color="neutral"
-                    onClick={() => previewChangelog(entry)}
+                    borderRadius={10}
+                    direction="column"
+                    spacing={0.75}
                   >
-                    {t("changelogs.preview")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    color="danger"
-                    startDecorator={<TrashIcon />}
-                    disabled={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(entry.id)}
-                  >
-                    {t("changelogs.delete")}
-                  </Button>
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="flex-start"
+                      spacing={1}
+                    >
+                      <Stack direction="column" spacing={0.25} minWidth={0}>
+                        <Typography fontWeight={600}>{entry.title}</Typography>
+                        <Typography level="body-xs" textColor="muted">
+                          {dayjs(entry.publishedAt).format(
+                            "MMM D, YYYY h:mm A"
+                          )}
+                          {entry.desktopVersion
+                            ? ` · ${t("changelogs.desktop", { version: entry.desktopVersion })}`
+                            : ""}
+                          {entry.mobileVersion
+                            ? ` · ${t("changelogs.mobile", { version: entry.mobileVersion })}`
+                            : ""}
+                        </Typography>
+                      </Stack>
+                      <Stack direction="row" spacing={0.75} flexShrink={0}>
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          color="neutral"
+                          onClick={() => previewChangelog(entry)}
+                        >
+                          {t("changelogs.preview")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          color="danger"
+                          startDecorator={<TrashIcon />}
+                          disabled={deleteMutation.isPending}
+                          onClick={() => deleteMutation.mutate(entry.id)}
+                        >
+                          {t("changelogs.delete")}
+                        </Button>
+                      </Stack>
+                    </Stack>
+                    <MarkdownRenderer value={entry.body} />
+                  </Paper>
                 </Stack>
-              </Stack>
-              <MarkdownRenderer value={entry.body} />
-            </Paper>
-          ))}
+              )}
+            />
+          )}
 
           {hasNextPage ? (
             <Button

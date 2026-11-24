@@ -358,6 +358,23 @@ export const UserSettingsSidebar = observer(
             >
               {t("termsOfService")}
             </Link>
+            <Link
+              href={!isElectron ? "https://mutualzz.com/credits" : undefined}
+              target={!isElectron ? "_blank" : undefined}
+              level="body-xs"
+              onClick={async (event) => {
+                if (isElectron) {
+                  event.preventDefault();
+                  await window.api.shell.openExternal(
+                    "https://mutualzz.com/credits"
+                  );
+                }
+              }}
+              variant="plain"
+              color="info"
+            >
+              {t("credits")}
+            </Link>
           </Stack>
         </Box>
       </Paper>

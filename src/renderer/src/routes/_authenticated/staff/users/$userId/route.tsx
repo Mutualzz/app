@@ -49,10 +49,12 @@ function StaffUserRoute() {
   });
 
   const handleUpdated = (updated: APIPrivateUser) => {
-    queryClient.setQueryData(userQueryKey, updated);
+    queryClient.setQueryData<APIPrivateUser>(userQueryKey, (previous) => ({
+      ...updated,
+      lastSeenAt: previous?.lastSeenAt ?? null
+    }));
     queryClient.invalidateQueries({ queryKey: ["staff-actions", userId] });
   };
-
   const handleForcedLogout = () => {
     queryClient.invalidateQueries({ queryKey: ["staff-actions", userId] });
     queryClient.invalidateQueries({ queryKey: ["staff-sessions", userId] });

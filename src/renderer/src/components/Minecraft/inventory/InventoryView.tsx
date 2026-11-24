@@ -71,9 +71,6 @@ export const InventoryView = observer(
             <PlayerModel uuid={minecraftUuid} armor={armorOf(inventories[0])} />
           )}
         </Stack>
-        <Typography level="body-xs" textColor="muted">
-          {t("minecraftBridge.inventoryDisclaimer")}
-        </Typography>
       </Paper>
     );
   }

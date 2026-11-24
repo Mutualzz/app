@@ -3,6 +3,7 @@ import { SpaceLockdownGuard } from "@components/Space/SpaceLockdownGuard";
 import { SpaceLockdownOverlay } from "@components/Space/SpaceLockdownOverlay";
 import { SpacesSidebar } from "@components/Space/SpacesSidebar";
 import { UserBar } from "@components/User/UserBar";
+import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, useTheme } from "@mutualzz/ui-web";
 import {
@@ -60,7 +61,10 @@ function RouteComponent() {
 
   return (
     <Stack width="100%" height="100%" direction="row">
-      <Stack
+      <Paper
+        surfaceRole="chrome"
+        variant="plain"
+        elevation={app.settings?.preferEmbossed ? 1 : 0}
         position="relative"
         width={app.channelListWidth}
         minWidth={MIN_WIDTH}
@@ -131,7 +135,7 @@ function RouteComponent() {
         </Stack>
 
         <UserBar />
-      </Stack>
+      </Paper>
 
       <Stack height="100%" width="100%" position="relative">
         <Outlet />

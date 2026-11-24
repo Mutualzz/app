@@ -1,4 +1,5 @@
 import { Button } from "@components/Button";
+import { AppleMusicAttribution } from "@components/Profile/shared/AppleMusicAttribution";
 import {
   ProfileBlockBackgroundFill,
   profileBlockSurfaceCss
@@ -10,7 +11,10 @@ import {
 } from "@components/Profile/shared/profileMusicPlayback.utils";
 import { resolveFreshTrackPreviewUrl } from "@components/Profile/shared/profileMusicPlayer.utils";
 import type { ProfileMusicBlock } from "@mutualzz/types";
-import { dynamicElevation, resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
+import {
+  dynamicElevation,
+  resolveProfileBlockCornerRadius
+} from "@mutualzz/ui-core";
 import { Box, Slider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   ArrowSquareOutIcon,
@@ -29,8 +33,11 @@ function extractYoutubeVideoId(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.hostname.includes("youtube.com")) return u.searchParams.get("v");
-    if (u.hostname === "youtu.be") return u.pathname.slice(1).split("?")[0] || null;
-  } catch { /* not a URL */ }
+    if (u.hostname === "youtu.be")
+      return u.pathname.slice(1).split("?")[0] || null;
+  } catch {
+    /* not a URL */
+  }
   return null;
 }
 
@@ -70,15 +77,13 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
   const initialAudioSrc = audioHash
     ? profile.constructProfileMusicAudioUrl(audioHash)
     : (block.track?.previewUrl ?? block.previewUrl ?? null);
-  const youtubeVideoId = block.youtubeUrl ? extractYoutubeVideoId(block.youtubeUrl) : null;
+  const youtubeVideoId = block.youtubeUrl
+    ? extractYoutubeVideoId(block.youtubeUrl)
+    : null;
   const [audioSrc, setAudioSrc] = useState<string | null>(initialAudioSrc);
 
   const playbackMode: "audio" | "youtube" | null =
-    audioSrc || block.track
-      ? "audio"
-      : youtubeVideoId
-        ? "youtube"
-        : null;
+    audioSrc || block.track ? "audio" : youtubeVideoId ? "youtube" : null;
 
   const isFullSong = !!audioHash;
   const isPlaying = playbackMode === "youtube" ? youtubeActive : playing;
@@ -92,7 +97,12 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
         : null;
   const cornerRadius = resolveProfileBlockCornerRadius(block, "desktop");
 
-  useEffect(() => () => { audioRef.current?.pause(); }, []);
+  useEffect(
+    () => () => {
+      audioRef.current?.pause();
+    },
+    []
+  );
 
   useEffect(() => {
     seekingRef.current = false;
@@ -217,16 +227,26 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
           onLoadedMetadata={() => {
             const audio = audioRef.current;
             if (!audio) return;
-            setDuration(Number.isFinite(audio.duration) ? audio.duration : null);
+            setDuration(
+              Number.isFinite(audio.duration) ? audio.duration : null
+            );
           }}
-          onSeeked={() => { seekingRef.current = false; }}
+          onSeeked={() => {
+            seekingRef.current = false;
+          }}
           onTimeUpdate={() => {
             if (seekingRef.current) return;
             const audio = audioRef.current;
             if (!audio) return;
             setCurrentTime(audio.currentTime || 0);
           }}
-          css={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
+          css={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            opacity: 0,
+            pointerEvents: "none"
+          }}
         />
       )}
 
@@ -293,7 +313,9 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
               border: "1px solid rgba(255,255,255,0.14)"
             }}
           >
-            {!image && <MusicNotesIcon size={22} color="rgba(255,255,255,0.85)" />}
+            {!image && (
+              <MusicNotesIcon size={22} color="rgba(255,255,255,0.85)" />
+            )}
           </Stack>
 
           <Stack direction="column" spacing={0.25} minWidth={0} flex={1}>
@@ -342,22 +364,13 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
                   {sourceBadge}
                 </Typography>
               )}
-              {source && (
+              {source === "itunes" && (
                 <Typography
                   level="body-xs"
-                  textColor="secondary"
-                  px={0.75}
-                  py={0.2}
-                  borderRadius={999}
-                  css={{
-                    border: "1px solid rgba(255,255,255,0.14)",
-                    background: "rgba(255,255,255,0.06)",
-                    fontSize: "var(--pcf-xs)"
-                  }}
+                  textColor="muted"
+                  css={{ fontSize: "var(--pcf-xs)" }}
                 >
-                  {source === "itunes"
-                    ? tSettings("profile.blocks.musicSourceApple")
-                    : tSettings("profile.blocks.musicSourceDeezer")}
+                  {tSettings("profile.music.courtesyOfItunes")}
                 </Typography>
               )}
             </Stack>
@@ -381,11 +394,16 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
                 max={Math.max(0, duration ?? (isFullSong ? 0 : 30))}
                 step={0.25}
                 value={Math.min(currentTime, duration ?? currentTime)}
-                onChange={(_, value) => { seekingRef.current = true; pendingSeekRef.current = value as number; setCurrentTime(value as number); }}
+                onChange={(_, value) => {
+                  seekingRef.current = true;
+                  pendingSeekRef.current = value as number;
+                  setCurrentTime(value as number);
+                }}
                 onChangeCommitted={() => {
                   const seek = pendingSeekRef.current;
                   pendingSeekRef.current = null;
-                  if (seek !== null && audioRef.current) audioRef.current.currentTime = seek;
+                  if (seek !== null && audioRef.current)
+                    audioRef.current.currentTime = seek;
                 }}
                 css={{ width: "100%" }}
               />
@@ -393,13 +411,19 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
             <Stack direction="row" justifyContent="space-between">
               <Typography
                 level="body-xs"
-                css={{ color: "rgba(255,255,255,0.65)", fontSize: "var(--pcf-xs)" }}
+                css={{
+                  color: "rgba(255,255,255,0.65)",
+                  fontSize: "var(--pcf-xs)"
+                }}
               >
                 {formatTime(currentTime)}
               </Typography>
               <Typography
                 level="body-xs"
-                css={{ color: "rgba(255,255,255,0.65)", fontSize: "var(--pcf-xs)" }}
+                css={{
+                  color: "rgba(255,255,255,0.65)",
+                  fontSize: "var(--pcf-xs)"
+                }}
               >
                 {duration != null
                   ? formatTime(duration)
@@ -425,13 +449,19 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
               >
                 <Typography
                   level="body-xs"
-                  css={{ color: "rgba(255,255,255,0.65)", fontSize: "var(--pcf-xs)" }}
+                  css={{
+                    color: "rgba(255,255,255,0.65)",
+                    fontSize: "var(--pcf-xs)"
+                  }}
                 >
                   {t("media.volume")}
                 </Typography>
                 <Typography
                   level="body-xs"
-                  css={{ color: "rgba(255,255,255,0.65)", fontSize: "var(--pcf-xs)" }}
+                  css={{
+                    color: "rgba(255,255,255,0.65)",
+                    fontSize: "var(--pcf-xs)"
+                  }}
                 >
                   {volume}%
                 </Typography>
@@ -450,7 +480,9 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
                   max={100}
                   value={volume}
                   onChange={(_, value) => {
-                    const next = writeProfileMusicVolumePercent(value as number);
+                    const next = writeProfileMusicVolumePercent(
+                      value as number
+                    );
                     setVolume(next);
                   }}
                   css={{ width: "100%" }}
@@ -460,7 +492,12 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
           </Stack>
         )}
 
-        <Stack direction="row" spacing={0.75} flexWrap="wrap">
+        <Stack
+          direction="row"
+          spacing={0.75}
+          flexWrap="wrap"
+          alignItems="center"
+        >
           {playbackMode && (
             <Button
               size="sm"
@@ -471,16 +508,22 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
               {isPlaying ? t("media.pause") : t("media.play")}
             </Button>
           )}
-          {openUrl && (
-            <Button
-              size="sm"
-              color="neutral"
-              variant="plain"
-              onClick={() => window.open(openUrl, "_blank", "noreferrer")}
-              startDecorator={<ArrowSquareOutIcon />}
-            >
-              {t("open")}
-            </Button>
+          {source === "itunes" ? (
+            <Box css={{ marginLeft: "auto" }}>
+              <AppleMusicAttribution trackUrl={openUrl} showText={false} />
+            </Box>
+          ) : (
+            openUrl && (
+              <Button
+                size="sm"
+                color="neutral"
+                variant="plain"
+                onClick={() => window.open(openUrl, "_blank", "noreferrer")}
+                startDecorator={<ArrowSquareOutIcon />}
+              >
+                {t("open")}
+              </Button>
+            )
           )}
         </Stack>
       </Stack>

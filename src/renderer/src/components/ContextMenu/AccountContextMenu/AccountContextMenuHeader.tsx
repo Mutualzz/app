@@ -29,6 +29,7 @@ export const AccountContextMenuHeader = observer(({ account }: Props) => {
         text={customText}
         emoji={customEmoji}
         showName
+        showBadges
         interactive
         onEdit={() => {
           clearMenu();

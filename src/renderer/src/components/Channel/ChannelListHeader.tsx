@@ -98,7 +98,8 @@ export const ChannelListHeader = observer(({ space }: Props) => {
           whiteSpace="nowrap"
           textOverflow="ellipsis"
           overflow="hidden"
-          maxWidth={150}
+          flex={1}
+          minWidth={0}
         >
           {space.name}
         </Typography>
@@ -107,7 +108,7 @@ export const ChannelListHeader = observer(({ space }: Props) => {
           direction="row"
           alignItems="center"
           spacing={0.25}
-          minWidth={0}
+          flexShrink={0}
           justifyContent="flex-end"
           flexWrap="nowrap"
         >

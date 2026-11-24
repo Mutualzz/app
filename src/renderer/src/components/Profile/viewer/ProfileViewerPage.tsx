@@ -298,6 +298,7 @@ export const ProfileViewerPage = observer(
                 pageFontFamilyOverride={previewDraft?.pageFontFamily}
                 themeOverride={previewDraft?.theme}
                 displayNameStyleOverride={previewDraft?.displayNameStyle}
+                badgeSettingsOverride={previewDraft?.badgeSettings}
               >
                 <ProfileCanvasBlocksLayer>
                   {({ canvasRect }) =>

@@ -320,10 +320,10 @@ const AddOverwritePicker = observer(
       space.members.search(search);
     }, [space, search]);
 
-    const roles = space.roles.assignable.filter(
-      (r) =>
-        !existing.has(`r:${r.id}`) &&
-        (q === "" || r.name.toLowerCase().includes(q))
+    const roles = space.roles.sorted.filter(
+      (role) =>
+        !existing.has(`r:${role.id}`) &&
+        (q === "" || role.name.toLowerCase().includes(q))
     );
 
     const members = space.members.all.filter(

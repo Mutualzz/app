@@ -16,6 +16,7 @@ import { Route as RegisterRouteImport } from "./routes/register"
 import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as LoginRouteImport } from "./routes/login"
 import { Route as DownloadRouteImport } from "./routes/download"
+import { Route as CreditsRouteImport } from "./routes/credits"
 import { Route as AppealRouteImport } from "./routes/appeal"
 import { Route as AppRouteImport } from "./routes/app"
 import { Route as AuthenticatedRouteRouteImport } from "./routes/_authenticated/route"
@@ -25,6 +26,7 @@ import { Route as InviteCodeRouteImport } from "./routes/invite/$code"
 import { Route as ConnectionsCallbackRouteImport } from "./routes/connections/callback"
 import { Route as AuthenticatedOnboardingRouteImport } from "./routes/_authenticated/onboarding"
 import { Route as UsersUsernameRouteRouteImport } from "./routes/users/$username/route"
+import { Route as AuthenticatedThemeCreatorRouteRouteImport } from "./routes/_authenticated/theme-creator/route"
 import { Route as AuthenticatedStaffRouteRouteImport } from "./routes/_authenticated/staff/route"
 import { Route as AuthenticatedSpacesRouteRouteImport } from "./routes/_authenticated/spaces/route"
 import { Route as AuthenticatedProfileRouteRouteImport } from "./routes/_authenticated/profile/route"
@@ -90,6 +92,11 @@ const DownloadRoute = DownloadRouteImport.update({
   path: "/download",
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreditsRoute = CreditsRouteImport.update({
+  id: "/credits",
+  path: "/credits",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppealRoute = AppealRouteImport.update({
   id: "/appeal",
   path: "/appeal",
@@ -134,6 +141,12 @@ const UsersUsernameRouteRoute = UsersUsernameRouteRouteImport.update({
   path: "/users/$username",
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedThemeCreatorRouteRoute =
+  AuthenticatedThemeCreatorRouteRouteImport.update({
+    id: "/theme-creator",
+    path: "/theme-creator",
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStaffRouteRoute = AuthenticatedStaffRouteRouteImport.update({
   id: "/staff",
   path: "/staff",
@@ -306,6 +319,7 @@ export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
   "/app": typeof AppRoute
   "/appeal": typeof AppealRoute
+  "/credits": typeof CreditsRoute
   "/download": typeof DownloadRoute
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
@@ -319,6 +333,7 @@ export interface FileRoutesByFullPath {
   "/profile": typeof AuthenticatedProfileRouteRoute
   "/spaces": typeof AuthenticatedSpacesRouteRouteWithChildren
   "/staff": typeof AuthenticatedStaffRouteRouteWithChildren
+  "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/onboarding": typeof AuthenticatedOnboardingRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
@@ -352,6 +367,7 @@ export interface FileRoutesByTo {
   "/": typeof IndexRoute
   "/app": typeof AppRoute
   "/appeal": typeof AppealRoute
+  "/credits": typeof CreditsRoute
   "/download": typeof DownloadRoute
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
@@ -363,6 +379,7 @@ export interface FileRoutesByTo {
   "/avatar": typeof AuthenticatedAvatarRouteRoute
   "/profile": typeof AuthenticatedProfileRouteRoute
   "/spaces": typeof AuthenticatedSpacesRouteRouteWithChildren
+  "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/onboarding": typeof AuthenticatedOnboardingRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
@@ -398,6 +415,7 @@ export interface FileRoutesById {
   "/_authenticated": typeof AuthenticatedRouteRouteWithChildren
   "/app": typeof AppRoute
   "/appeal": typeof AppealRoute
+  "/credits": typeof CreditsRoute
   "/download": typeof DownloadRoute
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
@@ -411,6 +429,7 @@ export interface FileRoutesById {
   "/_authenticated/profile": typeof AuthenticatedProfileRouteRoute
   "/_authenticated/spaces": typeof AuthenticatedSpacesRouteRouteWithChildren
   "/_authenticated/staff": typeof AuthenticatedStaffRouteRouteWithChildren
+  "/_authenticated/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/_authenticated/onboarding": typeof AuthenticatedOnboardingRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
@@ -446,6 +465,7 @@ export interface FileRouteTypes {
     | "/"
     | "/app"
     | "/appeal"
+    | "/credits"
     | "/download"
     | "/login"
     | "/privacy"
@@ -459,6 +479,7 @@ export interface FileRouteTypes {
     | "/profile"
     | "/spaces"
     | "/staff"
+    | "/theme-creator"
     | "/users/$username"
     | "/onboarding"
     | "/connections/callback"
@@ -492,6 +513,7 @@ export interface FileRouteTypes {
     | "/"
     | "/app"
     | "/appeal"
+    | "/credits"
     | "/download"
     | "/login"
     | "/privacy"
@@ -503,6 +525,7 @@ export interface FileRouteTypes {
     | "/avatar"
     | "/profile"
     | "/spaces"
+    | "/theme-creator"
     | "/users/$username"
     | "/onboarding"
     | "/connections/callback"
@@ -537,6 +560,7 @@ export interface FileRouteTypes {
     | "/_authenticated"
     | "/app"
     | "/appeal"
+    | "/credits"
     | "/download"
     | "/login"
     | "/privacy"
@@ -550,6 +574,7 @@ export interface FileRouteTypes {
     | "/_authenticated/profile"
     | "/_authenticated/spaces"
     | "/_authenticated/staff"
+    | "/_authenticated/theme-creator"
     | "/users/$username"
     | "/_authenticated/onboarding"
     | "/connections/callback"
@@ -585,6 +610,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AppRoute: typeof AppRoute
   AppealRoute: typeof AppealRoute
+  CreditsRoute: typeof CreditsRoute
   DownloadRoute: typeof DownloadRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -649,6 +675,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/credits": {
+      id: "/credits"
+      path: "/credits"
+      fullPath: "/credits"
+      preLoaderRoute: typeof CreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/appeal": {
       id: "/appeal"
       path: "/appeal"
@@ -711,6 +744,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/users/$username"
       preLoaderRoute: typeof UsersUsernameRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    "/_authenticated/theme-creator": {
+      id: "/_authenticated/theme-creator"
+      path: "/theme-creator"
+      fullPath: "/theme-creator"
+      preLoaderRoute: typeof AuthenticatedThemeCreatorRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     "/_authenticated/staff": {
       id: "/_authenticated/staff"
@@ -1031,6 +1071,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRouteRoute: typeof AuthenticatedProfileRouteRoute
   AuthenticatedSpacesRouteRoute: typeof AuthenticatedSpacesRouteRouteWithChildren
   AuthenticatedStaffRouteRoute: typeof AuthenticatedStaffRouteRouteWithChildren
+  AuthenticatedThemeCreatorRouteRoute: typeof AuthenticatedThemeCreatorRouteRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedSupportTicketsTicketIdRoute: typeof AuthenticatedSupportTicketsTicketIdRoute
   AuthenticatedSupportTicketsIndexRoute: typeof AuthenticatedSupportTicketsIndexRoute
@@ -1043,6 +1084,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRouteRoute: AuthenticatedProfileRouteRoute,
   AuthenticatedSpacesRouteRoute: AuthenticatedSpacesRouteRouteWithChildren,
   AuthenticatedStaffRouteRoute: AuthenticatedStaffRouteRouteWithChildren,
+  AuthenticatedThemeCreatorRouteRoute: AuthenticatedThemeCreatorRouteRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedSupportTicketsTicketIdRoute:
     AuthenticatedSupportTicketsTicketIdRoute,
@@ -1069,6 +1111,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AppRoute: AppRoute,
   AppealRoute: AppealRoute,
+  CreditsRoute: CreditsRoute,
   DownloadRoute: DownloadRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,

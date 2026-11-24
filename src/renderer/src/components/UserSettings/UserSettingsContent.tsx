@@ -51,14 +51,11 @@ export const UserSettingsContent = observer(
       setCurrentPage(redirectTo);
     }, [redirectTo, setCurrentPage]);
 
-    const title =
-      currentPage === "voice_and_video"
-        ? t("pages.voiceAndVideoWip")
-        : t(
-            settingsPageTitleKeys[
-              currentPage as keyof typeof settingsPageTitleKeys
-            ] ?? "title"
-          );
+    const title = t(
+      settingsPageTitleKeys[
+        currentPage as keyof typeof settingsPageTitleKeys
+      ] ?? "title"
+    );
 
     return (
       <Stack

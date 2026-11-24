@@ -7,7 +7,7 @@
     "src/preload/*.d.ts"
   ],
   "compilerOptions": {
-      "types": ["node"],
+    "types": ["node"],
     "composite": true,
     "jsx": "react-jsx",
       "jsxImportSource": "@emotion/react",
