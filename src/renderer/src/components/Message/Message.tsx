@@ -57,6 +57,20 @@ function formatBytes(bytes: number) {
 const GIF_URL_PATTERN =
   /^https?:\/\/(klipy\.com\/gifs\/|tenor\.com\/|c\.tenor\.com\/|media\.tenor\.com\/|giphy\.com\/|media\.giphy\.com\/|i\.giphy\.com\/|imgur\.com\/|i\.imgur\.com\/|redgifs\.com\/|.*\.gif(\?\S*)?$)\S*$/i;
 
+const isPointOverText = (x: number, y: number) => {
+  const caret = document.caretPositionFromPoint(x, y);
+  if (!caret || caret.offsetNode.nodeType !== Node.TEXT_NODE) return false;
+  const length = caret.offsetNode.textContent?.length ?? 0;
+  const start = Math.max(0, Math.min(caret.offset, length) - 1);
+  const range = document.createRange();
+  range.setStart(caret.offsetNode, start);
+  range.setEnd(caret.offsetNode, Math.min(length, start + 2));
+  return Array.from(range.getClientRects()).some(
+    (rect) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+  );
+};
+
 const PendingAttachments = observer(
   ({
     attachments,
@@ -282,7 +296,9 @@ export const Message = observer(
       <MessageBase
         onMouseEnter={hideSwitcher}
         onMouseLeave={showSwitcher}
-        onDoubleClick={() => {
+        onDoubleClick={(event) => {
+          if (isPointOverText(event.clientX, event.clientY)) return;
+          window.getSelection()?.removeAllRanges();
           if (isSent && !message.editing) {
             if (message.authorId !== app.account?.id)
               app.setReplyingTo(message);
