@@ -11,6 +11,7 @@ export interface WindowTitleBarConfig {
   title: string;
   onBack?: () => void;
   backLabel?: string;
+  backDanger?: boolean;
   end?: ReactNode;
   centerExtra?: ReactNode;
   hideModeLabel?: boolean;

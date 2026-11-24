@@ -13,4 +13,4 @@ export const adaptColors = (input: AdaptInput) =>
   adaptColorsBase({ ...input, prefersDark: prefersDark() });
 
 export const applyAdaptiveThemeValues = (values: APITheme) =>
-  applyAdaptiveThemeValuesBase(values, prefersDark());
+  applyAdaptiveThemeValuesBase(values);

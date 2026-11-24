@@ -1,37 +1,51 @@
 import {
-  extractPrimaryFontFamily,
   baseDarkTheme,
   baseLightTheme,
   type ThemeStyle,
-  type ThemeType
+  type ThemeType,
+  type ColorLike,
+  isValidGradient,
+  extractColors,
+  createColor,
+  type ThemeWallpaper
 } from "@mutualzz/ui-core";
 import type { APITheme } from "@mutualzz/types";
-import type { Theme as MzTheme } from "@emotion/react";
 import { type IObservableArray, makeAutoObservable, observable } from "mobx";
 import { Theme } from "@stores/objects/Theme";
 import { applyAdaptiveThemeValues } from "@utils/adaptation";
-import { ensureAppFont } from "@utils/fonts/appFontLoader";
+import {
+  baseTypographyLevels,
+  type TypographyGroup,
+  typographyGroups
+} from "@renderer/components/ThemeCreator/typographyGroups";
 
 type ApiErrors = Record<string, string>;
 
-export type ThemeCreatorCategory = "general" | "colors";
+const HISTORY_LIMIT = 100;
+const HISTORY_COALESCE_MS = 400;
+
 export type ThemeCreatorPage =
+  | "library"
   | "details"
   | "base"
   | "feedback"
   | "typography"
+  | "wallpaper"
   | "adaptive";
 
 export type ThemeCreatorLoadedType = "default" | "draft" | "custom";
 
 export type ThemeCreatorFilter = ThemeType | ThemeStyle | "adaptive";
 
+type ThemeColorKey = Exclude<keyof APITheme["colors"], "common">;
+type ThemeCommonColorKey = keyof APITheme["colors"]["common"];
+type ThemeTextColorKey = keyof APITheme["typography"]["colors"];
+
 export class ThemeCreatorStore {
-  currentCategory: ThemeCreatorCategory = "general";
   currentPage: ThemeCreatorPage = "details";
+  panelOpen = false;
+  baseline = "";
   values: APITheme;
-  inPreview = false;
-  themeBeforePreview: APITheme | null = null;
   filters: IObservableArray<ThemeCreatorFilter> = observable.array([]);
   loadedType: ThemeCreatorLoadedType = "default";
   errors: ApiErrors = {};
@@ -39,8 +53,12 @@ export class ThemeCreatorStore {
   spaceId: string | null = null;
   pendingBackgroundFile: File | null = null;
   pendingBackgroundPreviewUrl: string | null = null;
+  pendingBackgroundVideoUrl: string | null = null;
+  pendingBackgroundVideoLoading = false;
   clearBackgroundImage = false;
-  previewChangeTheme: ((theme: MzTheme) => void) | null = null;
+  past: APITheme[] = [];
+  future: APITheme[] = [];
+  lastChangeAt = 0;
   private readonly prefersDark: boolean;
 
   constructor(prefersDark: boolean) {
@@ -55,10 +73,14 @@ export class ThemeCreatorStore {
       description: ""
     });
 
+    this.baseline = JSON.stringify(this.values);
+
     makeAutoObservable(
       this,
       {
-        previewChangeTheme: false
+        past: observable.ref,
+        future: observable.ref,
+        lastChangeAt: false
       },
       {
         autoBind: true
@@ -68,6 +90,22 @@ export class ThemeCreatorStore {
 
   get nameEmpty() {
     return this.values.name.trim() === "";
+  }
+
+  get isDirty() {
+    return (
+      JSON.stringify(this.values) !== this.baseline ||
+      !!this.pendingBackgroundFile ||
+      this.clearBackgroundImage
+    );
+  }
+
+  get canUndo() {
+    return this.past.length > 0;
+  }
+
+  get canRedo() {
+    return this.future.length > 0;
   }
 
   get previewBackgroundImageUrl() {
@@ -95,17 +133,13 @@ export class ThemeCreatorStore {
       backgroundImage: this.clearBackgroundImage
         ? null
         : emotion.backgroundImage,
-      backgroundImageUrl
+      backgroundImageUrl,
+      backgroundVideoUrl: this.clearBackgroundImage
+        ? null
+        : this.pendingBackgroundPreviewUrl
+          ? this.pendingBackgroundVideoUrl
+          : emotion.backgroundVideoUrl
     };
-  }
-
-  applyPreview() {
-    if (!this.inPreview || !this.previewChangeTheme) return;
-    this.previewChangeTheme(this.buildPreviewEmotion());
-  }
-
-  setCurrentCategory(category: ThemeCreatorCategory) {
-    this.currentCategory = category;
   }
 
   setCurrentPage(page: ThemeCreatorPage) {
@@ -117,16 +151,137 @@ export class ThemeCreatorStore {
   }
 
   setValues(newValues: Partial<APITheme>) {
+    this.recordHistory();
     this.values = Theme.serialize({ ...this.values, ...newValues });
 
     if (!this.userInteracted) this.userInteracted = true;
     if (this.loadedType === "default") this.loadedType = "custom";
     this.errors = {};
-    this.applyPreview();
+  }
+
+  private recordHistory() {
+    const now = Date.now();
+    if (now - this.lastChangeAt >= HISTORY_COALESCE_MS) {
+      this.past = [...this.past, this.values].slice(-HISTORY_LIMIT);
+    }
+    this.future = [];
+    this.lastChangeAt = now;
+  }
+
+  undo() {
+    const previousValues = this.past.at(-1);
+    if (!previousValues) return;
+    this.past = this.past.slice(0, -1);
+    this.future = [this.values, ...this.future];
+    this.restoreValues(previousValues);
+  }
+
+  redo() {
+    const [nextValues, ...remainingFuture] = this.future;
+    if (!nextValues) return;
+    this.future = remainingFuture;
+    this.past = [...this.past, this.values];
+    this.restoreValues(nextValues);
+  }
+
+  private restoreValues(restoredValues: APITheme) {
+    this.values = restoredValues;
+    this.lastChangeAt = 0;
+    this.errors = {};
+  }
+
+  clearHistory() {
+    this.past = [];
+    this.future = [];
+    this.lastChangeAt = 0;
+  }
+
+  togglePage(page: ThemeCreatorPage) {
+    if (this.panelOpen && this.currentPage === page) {
+      this.panelOpen = false;
+      return;
+    }
+
+    this.currentPage = page;
+    this.panelOpen = true;
+  }
+
+  closePanel() {
+    this.panelOpen = false;
+  }
+
+  setColor(key: ThemeColorKey, color: ColorLike) {
+    this.setValues({ colors: { ...this.values.colors, [key]: color } });
+  }
+
+  setCommonColor(key: ThemeCommonColorKey, color: ColorLike) {
+    this.setValues({
+      colors: {
+        ...this.values.colors,
+        common: { ...this.values.colors.common, [key]: color }
+      }
+    });
+  }
+
+  setTextColor(key: ThemeTextColorKey, color: ColorLike) {
+    this.setValues({
+      typography: {
+        ...this.values.typography,
+        colors: { ...this.values.typography.colors, [key]: color }
+      }
+    });
+  }
+
+  setFontFamily(family: string | null | undefined) {
+    if (!family) return;
+    this.setValues({
+      typography: { ...this.values.typography, fontFamily: family }
+    });
+  }
+
+  setBackground(color: ColorLike) {
+    const gradientStops = isValidGradient(color)
+      ? (extractColors(color) ?? [])
+      : [];
+    const isGradient = gradientStops.length > 0;
+    const isDark = createColor(gradientStops[0] ?? color).isDark();
+
+    this.setValues({
+      type: isDark ? "dark" : "light",
+      style: isGradient ? "gradient" : "normal",
+      colors: { ...this.values.colors, background: color }
+    });
+  }
+
+  setWallpaperValue(key: keyof ThemeWallpaper, value: number) {
+    this.setValues({ wallpaper: { ...this.values.wallpaper, [key]: value } });
+  }
+
+  resetWallpaperValue(key: keyof ThemeWallpaper) {
+    const { [key]: _removed, ...remainingValues } = this.values.wallpaper ?? {};
+    this.setValues({
+      wallpaper:
+        Object.keys(remainingValues).length > 0 ? remainingValues : null
+    });
+  }
+
+  setTextScale(group: TypographyGroup, scalePercent: number) {
+    const levels = { ...this.values.typography.levels };
+    for (const level of typographyGroups[group]) {
+      levels[level] = {
+        ...baseTypographyLevels[level],
+        ...levels[level],
+        fontSize: Math.round(
+          (baseTypographyLevels[level].fontSize * scalePercent) / 100
+        )
+      };
+    }
+    this.setValues({ typography: { ...this.values.typography, levels } });
   }
 
   resetToBaseTheme() {
     const base = this.prefersDark ? baseDarkTheme : baseLightTheme;
+    this.clearHistory();
 
     this.values = Theme.serialize({
       ...base,
@@ -139,12 +294,13 @@ export class ThemeCreatorStore {
     this.userInteracted = false;
     this.errors = {};
     this.currentPage = "details";
-    this.currentCategory = "general";
     this.clearPendingBackground();
+    this.markSaved();
   }
 
   loadValues(theme: APITheme) {
     this.clearPendingBackground();
+    this.clearHistory();
     if (this.loadedType === "default") {
       this.values = Theme.serialize({
         ...this.values,
@@ -154,18 +310,13 @@ export class ThemeCreatorStore {
         description: ""
       });
       if (this.userInteracted) this.userInteracted = false;
+      this.markSaved();
       return;
     }
 
     this.values = Theme.serialize(theme);
     if (!this.userInteracted) this.userInteracted = true;
-  }
-
-  resetValues() {
-    this.resetToBaseTheme();
-    this.themeBeforePreview = null;
-    this.inPreview = false;
-    this.previewChangeTheme = null;
+    this.markSaved();
   }
 
   addFilter(filter: ThemeCreatorFilter) {
@@ -202,73 +353,69 @@ export class ThemeCreatorStore {
     this.loadedType = type;
   }
 
+  markSaved() {
+    this.baseline = JSON.stringify(this.values);
+  }
+
+  openTheme(theme: APITheme, source: ThemeCreatorLoadedType) {
+    this.loadedType = source;
+    this.loadValues(theme);
+  }
+
   setSpaceId(spaceId: string | null) {
+    if (this.spaceId === spaceId) return;
     this.spaceId = spaceId;
+    this.resetToBaseTheme();
   }
 
   setPendingBackgroundFile(file: File | null) {
     if (this.pendingBackgroundPreviewUrl) {
       URL.revokeObjectURL(this.pendingBackgroundPreviewUrl);
     }
+    this.releasePendingBackgroundVideo();
     this.pendingBackgroundFile = file;
     this.pendingBackgroundPreviewUrl = file ? URL.createObjectURL(file) : null;
     this.clearBackgroundImage = false;
     if (!this.userInteracted) this.userInteracted = true;
-    this.applyPreview();
   }
 
   markClearBackgroundImage() {
     if (this.pendingBackgroundPreviewUrl) {
       URL.revokeObjectURL(this.pendingBackgroundPreviewUrl);
     }
+    this.releasePendingBackgroundVideo();
     this.pendingBackgroundFile = null;
     this.pendingBackgroundPreviewUrl = null;
     this.clearBackgroundImage = true;
     if (!this.userInteracted) this.userInteracted = true;
-    this.applyPreview();
+  }
+
+  setPendingBackgroundVideoLoading(file: File, loading: boolean) {
+    if (this.pendingBackgroundFile !== file) return;
+    this.pendingBackgroundVideoLoading = loading;
+  }
+
+  setPendingBackgroundVideo(file: File, video: Blob) {
+    if (this.pendingBackgroundFile !== file) return;
+    this.releasePendingBackgroundVideo();
+    this.pendingBackgroundVideoUrl = URL.createObjectURL(video);
+  }
+
+  private releasePendingBackgroundVideo() {
+    if (this.pendingBackgroundVideoUrl) {
+      URL.revokeObjectURL(this.pendingBackgroundVideoUrl);
+    }
+    this.pendingBackgroundVideoUrl = null;
+    this.pendingBackgroundVideoLoading = false;
   }
 
   clearPendingBackground() {
     if (this.pendingBackgroundPreviewUrl) {
       URL.revokeObjectURL(this.pendingBackgroundPreviewUrl);
     }
+    this.releasePendingBackgroundVideo();
     this.pendingBackgroundFile = null;
     this.pendingBackgroundPreviewUrl = null;
     this.clearBackgroundImage = false;
-  }
-
-  startPreview(
-    changeTheme: (theme: MzTheme) => void,
-    currentThemeValues?: APITheme,
-    ownerUserId?: string | null
-  ) {
-    if (this.inPreview) return;
-
-    if (!this.themeBeforePreview && currentThemeValues)
-      this.themeBeforePreview = Theme.serialize(currentThemeValues);
-
-    this.previewChangeTheme = this.spaceId ? null : changeTheme;
-    this.inPreview = true;
-
-    const fontFamily =
-      extractPrimaryFontFamily(this.values.typography.fontFamily) ??
-      this.values.typography.fontFamily;
-
-    void ensureAppFont(fontFamily, ownerUserId ?? this.values.authorId)
-      .catch(() => { return; })
-      .finally(() => {
-        this.applyPreview();
-      });
-  }
-
-  stopPreview(changeTheme: (theme: MzTheme) => void) {
-    if (!this.inPreview) return;
-
-    if (this.themeBeforePreview && !this.spaceId)
-      changeTheme(Theme.toEmotion(this.themeBeforePreview));
-
-    this.themeBeforePreview = null;
-    this.inPreview = false;
-    this.previewChangeTheme = null;
   }
 }

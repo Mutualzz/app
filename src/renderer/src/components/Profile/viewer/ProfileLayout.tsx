@@ -11,6 +11,7 @@ interface Props extends PropsWithChildren {
   actions?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
+  backDanger?: boolean;
   music?: APIProfileMusic | null;
   musicProfile?: UserProfile;
   musicAutoPlay?: boolean;
@@ -22,6 +23,7 @@ export const ProfileLayout = observer(
     actions,
     onBack,
     backLabel,
+    backDanger,
     music,
     musicProfile,
     musicAutoPlay,
@@ -42,6 +44,7 @@ export const ProfileLayout = observer(
         title,
         onBack,
         backLabel,
+        backDanger,
         end: actions,
         centerExtra,
         hideModeLabel: true
@@ -51,6 +54,7 @@ export const ProfileLayout = observer(
       title,
       onBack,
       backLabel,
+      backDanger,
       actions,
       music,
       musicProfile,

@@ -1,7 +1,6 @@
 import { WINDOW_TITLEBAR_ZINDEX } from "@renderer/types";
 import { Paper } from "@components/Paper";
 import { useDesktopShell } from "@contexts/DesktopShell.context";
-import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Box, Divider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
@@ -15,7 +14,6 @@ import {
   SquareIcon,
   XIcon
 } from "@phosphor-icons/react";
-import { ThemeCreatorModal } from "./ThemeCreator/ThemeCreatorModal";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { IconButton } from "./IconButton";
 import { DownloadButton } from "./DownloadButton";
@@ -32,14 +30,11 @@ interface WindowTitleBarProps {
 }
 
 const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
-  const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
   const app = useAppStore();
   const navigate = useNavigate();
   const { location } = useRouterState();
-  const { inPreview, stopPreview, values } = app.themeCreator;
-  const { openModal } = useModal();
-  const { theme, changeTheme } = useTheme();
+  const { theme } = useTheme();
   const { os } = useDesktopShell();
   const networkState = useNetworkState();
   const { config: pageTitleBar } = useWindowTitleBar();
@@ -260,6 +255,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
                 <Button
                   size="sm"
                   color={
+                    pageTitleBar.backDanger ||
                     pageTitleBar.backLabel === tCommon("close")
                       ? "danger"
                       : "neutral"
@@ -303,37 +299,6 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
                       <ArrowRightIcon weight="fill" />
                     </IconButton>
                   </Tooltip>
-                </Stack>
-              )}
-              {inPreview && (
-                <Stack spacing={5} alignItems="center">
-                  <Typography
-                    css={{
-                      userSelect: "none"
-                    }}
-                    fontWeight="bold"
-                    ml={2}
-                  >
-                    {values.name
-                      ? t("themeCreator.preview.bannerNamed", {
-                          name: values.name
-                        })
-                      : t("themeCreator.preview.banner")}
-                  </Typography>
-                  <Button
-                    onClick={() => {
-                      openModal("theme-creator", <ThemeCreatorModal />);
-                      stopPreview(changeTheme);
-                    }}
-                    variant="solid"
-                    color="danger"
-                    css={{
-                      WebkitAppRegion: "no-drag",
-                      userSelect: "auto"
-                    }}
-                  >
-                    {t("themeCreator.preview.stop")}
-                  </Button>
                 </Stack>
               )}
             </Stack>

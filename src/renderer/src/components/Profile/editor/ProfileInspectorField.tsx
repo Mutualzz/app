@@ -42,7 +42,12 @@ export const ProfileInspectorField = ({
         {hint && (
           <Tooltip content={hint} placement="top">
             <span
-              css={{ display: "inline-flex", opacity: 0.5, cursor: "help" }}
+              css={{
+                display: "inline-flex",
+                opacity: 0.5,
+                cursor: "help",
+                transform: "translateY(-1px)"
+              }}
             >
               <InfoIcon size={13} />
             </span>

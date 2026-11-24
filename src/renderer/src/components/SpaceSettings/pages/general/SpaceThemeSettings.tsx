@@ -1,4 +1,3 @@
-import { ThemeCreatorModal } from "@components/ThemeCreator/ThemeCreatorModal";
 import { Tooltip } from "@components/Tooltip";
 import { useModal } from "@contexts/Modal.context";
 import type { Theme as MzTheme } from "@emotion/react";
@@ -25,6 +24,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "@tanstack/react-router";
 
 const ImageBlob = styled("img")<{
   current: boolean;
@@ -82,7 +82,8 @@ export const SpaceThemeSettings = observer(
     const { t: tSettings } = useTranslation("settings");
     const app = useAppStore();
     const { theme: uiTheme } = useTheme();
-    const { openModal } = useModal();
+    const { closeAllModals } = useModal();
+    const navigate = useNavigate();
 
     const { data: spaceThemes = [], refetch } = useQuery({
       queryKey: ["space-themes", space.id],
@@ -204,7 +205,8 @@ export const SpaceThemeSettings = observer(
                 onClick={() => {
                   app.themeCreator.setSpaceId(space.id);
                   app.themeCreator.resetToBaseTheme();
-                  openModal("theme-creator", <ThemeCreatorModal />);
+                  closeAllModals();
+                  navigate({ to: "/theme-creator" });
                 }}
               >
                 <PaletteIcon weight="fill" />

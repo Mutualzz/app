@@ -1,4 +1,3 @@
-import { ThemeCreatorModal } from "@components/ThemeCreator/ThemeCreatorModal";
 import { useModal } from "@contexts/Modal.context";
 import type { Theme as MzTheme } from "@emotion/react";
 import { usePrefersDark } from "@hooks/usePrefersDark";
@@ -44,6 +43,7 @@ import { VirtuosoGrid } from "react-virtuoso";
 import { Tooltip } from "@components/Tooltip";
 import { AppAppearanceExtrasSettings } from "@components/UserSettings/pages/app/AppAppearanceExtrasSettings";
 import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
+import { useNavigate } from "@tanstack/react-router";
 
 const ImageBlob = styled("img")<{
   current: boolean;
@@ -113,7 +113,8 @@ const VirtuosoGridItem = (props: BoxProps) => <Box {...props} py={1} />;
 export const AppAppearanceSettings = observer(() => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
-  const { openModal } = useModal();
+  const { closeAllModals } = useModal();
+  const navigate = useNavigate();
   const { theme: currentTheme, changeTheme, type: currentType } = useTheme();
   const prefersDark = usePrefersDark();
 
@@ -370,15 +371,13 @@ export const AppAppearanceSettings = observer(() => {
           <Typography fontWeight="bold" level="body-lg">
             {t("appearance.themes")}
           </Typography>
-          <Tooltip
-            content={t("appearance.createCustomTheme")}
-            placement="top"
-          >
+          <Tooltip content={t("appearance.createCustomTheme")} placement="top">
             <IconButton
               variant="soft"
               onClick={() => {
                 app.themeCreator.setSpaceId(null);
-                openModal("theme-creator", <ThemeCreatorModal />);
+                closeAllModals();
+                navigate({ to: "/theme-creator" });
               }}
               size="sm"
             >

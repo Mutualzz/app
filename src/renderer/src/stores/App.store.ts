@@ -578,7 +578,7 @@ export class AppStore {
       this.relationships.clear();
       this.queue.clear();
       this.themes.clear();
-      this.themeCreator.resetValues();
+      this.themeCreator.resetToBaseTheme();
       this.themeCreator.setSpaceId(null);
       this.users.clear();
       this.posts.clear();
@@ -603,7 +603,7 @@ export class AppStore {
   }
 
   async loadSettings() {
-    if (this.updater && this.settings?.autoCheckUpdates !== false) {
+    if (this.updater) {
       void this.updater.startAutoChecker();
     }
     if (this.settings) this.settings.startSyncing();

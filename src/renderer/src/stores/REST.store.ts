@@ -267,6 +267,23 @@ export class REST extends EventEmitter {
     return this.handleFetchResponse<Data>(path, res);
   }
 
+  public async postFormDataBlob(path: string, body: FormData): Promise<Blob> {
+    const url = REST.makeAPIUrl(path);
+    const response = await fetch(url, {
+      method: "POST",
+      headers: this.headers,
+      body
+    });
+    if (response.status === HttpStatusCode.RateLimit) this.emit("rateLimited");
+    this.handleUnauthorized(path, response.status);
+    if (!response.ok)
+      throw toHttpException(
+        await parseResponse<unknown>(response),
+        response.status
+      );
+    return response.blob();
+  }
+
   public async postFormData<Data>(
     path: string,
     body: FormData,

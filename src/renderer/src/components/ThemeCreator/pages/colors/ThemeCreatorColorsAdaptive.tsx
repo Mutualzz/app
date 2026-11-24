@@ -1,148 +1,72 @@
-import { InputWithLabel } from "@components/InputWithLabel";
-import { GoogleFontPicker } from "@components/FontPicker/GoogleFontPicker";
-import {
-  type ColorLike,
-  createColor,
-  extractColors,
-  extractPrimaryFontFamily,
-  isValidGradient
-} from "@mutualzz/ui-core";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { ProfileInspectorGroup } from "@components/Profile/editor/ProfileInspectorField";
+import { useAppStore } from "@hooks/useStores";
+import { Stack } from "@mutualzz/ui-web";
+import { applyAdaptiveThemeValues } from "@utils/adaptation";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
-import { useAppStore } from "@hooks/useStores";
-import { InfoIcon } from "@phosphor-icons/react";
+import { findWorstContrastIssue } from "../../contrast";
+import { ThemeCreatorColorField } from "../../ThemeCreatorColorField";
+import { ThemeCreatorFontField } from "../../ThemeCreatorFontField";
+import { ThemeCreatorTextSizes } from "../../ThemeCreatorTextSizes";
 
 export const ThemeCreatorColorsAdaptive = observer(() => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
-  const { values, setValues } = app.themeCreator;
+  const { values, setBackground, setColor, setTextColor } = app.themeCreator;
+
+  const generatedIssue = findWorstContrastIssue(
+    applyAdaptiveThemeValues(values)
+  );
+  const baseColorWarning = generatedIssue
+    ? t("themeCreator.contrast.adaptiveLow", {
+        textColor: t(
+          `themeCreator.colors.${generatedIssue.textColor}TextShort`
+        ),
+        ratio: generatedIssue.ratio.toFixed(1),
+        target: generatedIssue.target
+      })
+    : null;
 
   return (
-    <Stack direction="column" p={4} spacing={5}>
-      <GoogleFontPicker
-        label={t("themeCreator.colors.appFont")}
-        description={t("themeCreator.colors.appFontDescription")}
-        allowClear={false}
-        fontOwnerId={app.account?.id}
-        value={
-          extractPrimaryFontFamily(values.typography.fontFamily) ??
-          values.typography.fontFamily
-        }
-        onChange={(family) =>
-          setValues({
-            ...values,
-            typography: {
-              ...values.typography,
-              fontFamily: family ?? values.typography.fontFamily
-            }
-          })
-        }
-      />
-      <InputWithLabel
-        type="color"
-        label={t("themeCreator.colors.baseColor")}
-        name="baseColor"
-        description={t("themeCreator.colors.baseColorDescription")}
-        required
-        value={values.colors.background}
-        allowGradient
-        // apiError={errors.backgroundColor}
-        onChange={(color: ColorLike) => {
-          let isDark: boolean;
-          let isGradient: boolean;
-          if (
-            isValidGradient(color) &&
-            extractColors(color) &&
-            extractColors(color)!.length > 0
-          ) {
-            isDark = createColor(extractColors(color)![0]).isDark();
-            isGradient = true;
-          } else {
-            isDark = createColor(color).isDark();
-            isGradient = false;
-          }
+    <Stack direction="column" spacing={4}>
+      <ThemeCreatorFontField />
 
-          setValues({
-            ...values,
-            type: isDark ? "dark" : "light",
-            style: isGradient ? "gradient" : "normal",
-            colors: {
-              ...values.colors,
-              background: color
-            }
-          });
-        }}
-        fullWidth
-      />
-      <InputWithLabel
-        type="color"
-        label={t("themeCreator.colors.primary")}
-        name="primaryColor"
-        description={
-          <>
-            {t("themeCreator.colors.primaryDescription")}{" "}
-            <Typography
-              level="body-sm"
-              display="inline-flex"
-              variant="plain"
-              color="info"
-              spacing={1}
-              alignItems="center"
-            >
-              <InfoIcon weight="fill" />
+      <ProfileInspectorGroup title={t("themeCreator.categories.colors")}>
+        <ThemeCreatorColorField
+          label={t("themeCreator.colors.baseColor")}
+          hint={t("themeCreator.colors.baseColorDescription")}
+          value={values.colors.background}
+          allowGradient
+          warning={baseColorWarning}
+          onChange={setBackground}
+        />
+        <ThemeCreatorColorField
+          label={t("themeCreator.colors.primary")}
+          hint={
+            <>
+              {t("themeCreator.colors.primaryDescription")}
+              <br />
               {t("themeCreator.colors.primaryIconsHint")}
-            </Typography>
-          </>
-        }
-        required
-        value={values.colors.primary}
-        onChange={(color: ColorLike) =>
-          setValues({
-            ...values,
-            colors: {
-              ...values.colors,
-              primary: color
-            }
-          })
-        }
-        fullWidth
-      />
-      <InputWithLabel
-        type="color"
-        label={t("themeCreator.colors.baseText")}
-        name="typographyBaseColor"
-        description={
-          <Stack direction="column" justifyContent="center">
-            {t("themeCreator.colors.primaryTextDescription")}{" "}
-            <Typography
-              level="body-sm"
-              display="inline-flex"
-              variant="plain"
-              color="info"
-              spacing={1}
-            >
-              <InfoIcon weight="fill" />
+            </>
+          }
+          value={values.colors.primary}
+          onChange={(color) => setColor("primary", color)}
+        />
+        <ThemeCreatorColorField
+          label={t("themeCreator.colors.baseText")}
+          hint={
+            <>
+              {t("themeCreator.colors.primaryTextDescription")}
+              <br />
               {t("themeCreator.colors.primaryTextHint")}
-            </Typography>
-          </Stack>
-        }
-        required
-        value={values.typography.colors.primary}
-        onChange={(color: ColorLike) =>
-          setValues({
-            ...values,
-            typography: {
-              ...values.typography,
-              colors: {
-                ...values.typography.colors,
-                primary: color
-              }
-            }
-          })
-        }
-        fullWidth
-      />
+            </>
+          }
+          value={values.typography.colors.primary}
+          onChange={(color) => setTextColor("primary", color)}
+        />
+      </ProfileInspectorGroup>
+
+      <ThemeCreatorTextSizes />
     </Stack>
   );
 });

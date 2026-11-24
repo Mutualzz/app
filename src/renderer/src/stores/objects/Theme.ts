@@ -15,6 +15,7 @@ import {
   resolveFontFamilyCss,
   resolveWallpaperSettings,
   type ColorLike,
+  type ThemeCollection,
   type TypographyLevel,
   type TypographyLevelObj
 } from "@mutualzz/ui-core";
@@ -30,6 +31,7 @@ export class Theme implements Partial<MzTheme> {
   adaptive: boolean;
   type: ThemeType;
   style: ThemeStyle;
+  collection?: ThemeCollection;
   colors: {
     common: {
       white: ColorLike;
@@ -74,6 +76,7 @@ export class Theme implements Partial<MzTheme> {
     this.adaptive = theme.adaptive;
     this.type = theme.type;
     this.style = theme.style;
+    this.collection = "collection" in theme ? theme.collection : undefined;
     this.colors = theme.colors;
     this.typography = {
       ...theme.typography,
@@ -120,6 +123,15 @@ export class Theme implements Partial<MzTheme> {
     );
   }
 
+  static resolveBackgroundVideoUrl(
+    theme: APITheme | MzTheme | Theme
+  ): string | null {
+    const hash =
+      "backgroundImage" in theme ? theme.backgroundImage : null;
+    if (!hash || !hash.startsWith("a_") || !theme.id) return null;
+    return REST.makeCDNUrl(CDNRoutes.themeBackgroundVideo(theme.id, hash));
+  }
+
   static resolveBackgroundImageUrl(
     theme: APITheme | MzTheme | Theme
   ): string | null {
@@ -154,6 +166,7 @@ export class Theme implements Partial<MzTheme> {
           ? themeToUse.backgroundImage
           : null,
       backgroundImageUrl: Theme.resolveBackgroundImageUrl(theme),
+      backgroundVideoUrl: Theme.resolveBackgroundVideoUrl(theme),
       wallpaper: resolveWallpaperSettings({
         ...toMergeWith,
         ...themeToUse,
