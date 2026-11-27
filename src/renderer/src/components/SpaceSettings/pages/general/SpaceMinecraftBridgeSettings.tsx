@@ -146,7 +146,7 @@ export const SpaceMinecraftBridgeSettings = observer(
     const goToSetup = () => setCurrentTab("bridges");
 
     return (
-      <Stack direction="column" width="100%" height="100%">
+      <Stack direction="column" width="100%" overflowY="auto" height="100%">
         <Typography level="body-md" textColor="muted" mb={2}>
           {t("minecraftBridge.intro")}
         </Typography>
