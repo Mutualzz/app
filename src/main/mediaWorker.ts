@@ -12,6 +12,8 @@ const REPORT_DEBOUNCE_MS = 250;
 const MAX_THUMBNAIL_BYTES = 8 * 1024 * 1024; // 8 MB
 
 let lastThumbnailKey: string | null = null;
+let currentAppId: string | null = null;
+const timelineUpdatedAt = new Map<string, number>();
 
 const trackKeyOf = (session: MediaInfo) =>
   [
@@ -40,7 +42,10 @@ const toSnapshot = (session: MediaInfo | null) => {
     durationMs,
     isPlaying,
     startedAt: isPlaying
-      ? Math.round(session.lastUpdatedTime - positionMs)
+      ? Math.round(
+          (timelineUpdatedAt.get(session.sourceAppId) ??
+            session.lastUpdatedTime) - positionMs
+        )
       : null
   };
 };
@@ -89,8 +94,15 @@ const reportThumbnail = (session: MediaInfo | null) => {
   ]);
 };
 
+const resolveCurrentAppId = () => {
+  currentAppId = SMTCMonitor.getCurrentMediaSession()?.sourceAppId ?? null;
+};
+
 const report = () => {
-  const session = SMTCMonitor.getCurrentMediaSession();
+  const session =
+    monitor.sessions.find(
+      (candidate) => candidate.sourceAppId === currentAppId
+    ) ?? null;
   reportThumbnail(session);
 
   const snapshot = toSnapshot(session);
@@ -107,11 +119,23 @@ const scheduleReport = () => {
   reportTimer = setTimeout(report, REPORT_DEBOUNCE_MS);
 };
 
+const resolveAndScheduleReport = () => {
+  resolveCurrentAppId();
+  scheduleReport();
+};
+
 monitor.on("session-media-changed", scheduleReport);
 monitor.on("session-playback-changed", scheduleReport);
-monitor.on("session-timeline-changed", scheduleReport);
-monitor.on("current-session-changed", scheduleReport);
-monitor.on("session-added", scheduleReport);
-monitor.on("session-removed", scheduleReport);
+monitor.on("session-timeline-changed", (sourceAppId) => {
+  timelineUpdatedAt.set(sourceAppId, Date.now());
+  scheduleReport();
+});
+monitor.on("current-session-changed", resolveAndScheduleReport);
+monitor.on("session-added", resolveAndScheduleReport);
+monitor.on("session-removed", (sourceAppId) => {
+  timelineUpdatedAt.delete(sourceAppId);
+  resolveAndScheduleReport();
+});
 
+resolveCurrentAppId();
 report();
