@@ -17,6 +17,7 @@ import {
   Typography
 } from "@mutualzz/ui-web";
 import { LifebuoyIcon } from "@phosphor-icons/react";
+import { isElectron } from "@utils/index";
 import {
   useInfiniteQuery,
   useMutation,
@@ -108,7 +109,8 @@ function SupportTicketsRoute() {
         category,
         subject: subject.trim(),
         message: message.trim(),
-        platform: "web"
+        platform: isElectron ? "desktop" : "web",
+        appVersion: app.versions.app ?? undefined
       }),
     onSuccess: (ticket) => {
       setSubject("");

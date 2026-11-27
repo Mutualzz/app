@@ -8,6 +8,7 @@ import { trayManager } from "./tray";
 import { setupCodecIPC } from "./codec";
 import { initUpdaterHandlers } from "./updater";
 import { setupDisplayMedia } from "./displayMedia";
+import { setupUserAgent } from "./userAgent";
 import { stopProcessCache } from "./processCache";
 import { stopRpc } from "./rpc";
 import { stopMediaWatcher } from "./media";
@@ -36,6 +37,7 @@ app.on("second-instance", (_, argv) => {
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId("com.mutualzz.app");
+  setupUserAgent();
   setupDisplayMedia();
 
   app.on("browser-window-created", (_, window) => {
