@@ -72,7 +72,7 @@
     "archiver": "^7.0.1",
     "chroma-js": "^3.2.0",
     "dayjs": "^1.11.21",
-    "electron": "42.11.18",
+    "electron": "45.5.0",
     "electron-builder": "25.1.8",
     "electron-vite": "^5.0.0",
     "emoji-datasource-twitter": "^16.0.0",
@@ -135,5 +135,5 @@
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false"
   },
-  "version": "6.37.0"
+  "version": "6.38.0"
 }

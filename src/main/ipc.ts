@@ -196,7 +196,7 @@ export function setupIPC(): void {
   // Clipboard
   ipcMain.handle("clipboard:write", async (_, text: string) => {
     try {
-      clipboard.writeText(text);
+      await clipboard.writeText(text);
     } catch (err) {
       console.error("Failed to write to clipboard:", err);
       throw err;
@@ -205,7 +205,7 @@ export function setupIPC(): void {
 
   ipcMain.handle("clipboard:read", async () => {
     try {
-      return clipboard.readText();
+      return await clipboard.readText();
     } catch (err) {
       console.error("Failed to read from clipboard:", err);
       return "";
