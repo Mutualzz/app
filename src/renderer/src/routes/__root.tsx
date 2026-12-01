@@ -57,6 +57,7 @@ import {
   rememberOAuthVerifier,
   takeOAuthVerifier
 } from "@renderer/utils/oauthVerifier";
+import { UpdateRequiredScreen } from "@renderer/components/UpdateRequired/UpdateRequiredScreen";
 
 dayjs.extend(relativeTime);
 dayjs.extend(calendar, calendarStrings);
@@ -335,39 +336,45 @@ function RootComponent() {
                   <WindowTitleBar onHeightChange={setTitleBarHeight} />
                   <DesktopShell>
                     <ContextMenuProvider>
-                      <ModalRoot />
-                      <ToastHost />
-                      <SettingsReturnHandler />
-                      <IncomingCallCard />
-                      <FloatingCallPlayer />
-                      <ChangelogPrompt />
-                      <ScreenSharePicker />
-                      <NavigationTracker />
-                      <AppHotkeys />
-                      <GlobalKeyboardShortcuts />
-                      <LiveAnnouncer />
                       <InjectGlobal />
-                      <Loader>
-                        <Stack
-                          direction="column"
-                          height="100%"
-                          width="100%"
-                          flex={1}
-                          minHeight={0}
-                          css={{
-                            paddingTop: titleBarHeight
-                          }}
-                        >
-                          <Stack
-                            width="100%"
-                            flex={1}
-                            minHeight={0}
-                            overflow="hidden"
-                          >
-                            <Outlet />
-                          </Stack>
-                        </Stack>
-                      </Loader>
+                      {app.updateRequired ? (
+                        <UpdateRequiredScreen />
+                      ) : (
+                        <>
+                          <ModalRoot />
+                          <ToastHost />
+                          <SettingsReturnHandler />
+                          <IncomingCallCard />
+                          <FloatingCallPlayer />
+                          <ChangelogPrompt />
+                          <ScreenSharePicker />
+                          <NavigationTracker />
+                          <AppHotkeys />
+                          <GlobalKeyboardShortcuts />
+                          <LiveAnnouncer />
+                          <Loader>
+                            <Stack
+                              direction="column"
+                              height="100%"
+                              width="100%"
+                              flex={1}
+                              minHeight={0}
+                              css={{
+                                paddingTop: titleBarHeight
+                              }}
+                            >
+                              <Stack
+                                width="100%"
+                                flex={1}
+                                minHeight={0}
+                                overflow="hidden"
+                              >
+                                <Outlet />
+                              </Stack>
+                            </Stack>
+                          </Loader>
+                        </>
+                      )}
                     </ContextMenuProvider>
                   </DesktopShell>
                 </WindowTitleBarProvider>

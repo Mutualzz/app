@@ -1,5 +1,6 @@
 import { Logger } from "@mutualzz/logger";
 import i18n from "@renderer/i18n";
+import { isNewerVersion } from "@renderer/utils/isNewerVersion";
 import { makeAutoObservable, runInAction } from "mobx";
 
 type UpdaterStage =
@@ -130,7 +131,7 @@ export class UpdaterStore {
       const currentVersion = await window.api.updater.getVersion();
       const asset = await this.getAssetForPlatform(latest);
 
-      if (!this.isNewerVersion(latest.version, currentVersion)) {
+      if (!isNewerVersion(latest.version, currentVersion)) {
         if (asset && (await this.isUpdaterStale(asset))) {
           this.logger.info(
             "App version current but updater version outdated — forcing full package"
@@ -255,7 +256,11 @@ export class UpdaterStore {
     const linuxFlavor =
       platform === "linux" ? await window.api.updater.getLinuxPackage() : "";
 
-    const target = await this.resolveDownloadTarget(asset, platform, linuxFlavor);
+    const target = await this.resolveDownloadTarget(
+      asset,
+      platform,
+      linuxFlavor
+    );
     if (!target) {
       throw new Error(
         "Full update requires the AppImage build. Download from mutualzz.com."
@@ -315,31 +320,6 @@ export class UpdaterStore {
     }
 
     return null;
-  }
-
-  private isNewerVersion(remote: string, current: string): boolean {
-    const normalize = (v: string) => v.trim().replace(/^v/i, "");
-    const parse = (v: string) => {
-      const [core, ...preParts] = normalize(v).split("-");
-      const nums = core.split(".").map((part) => {
-        const n = parseInt(part, 10);
-        return Number.isFinite(n) ? n : 0;
-      });
-      while (nums.length < 3) nums.push(0);
-      return { nums: nums.slice(0, 3), pre: preParts.join("-") };
-    };
-
-    const r = parse(remote);
-    const c = parse(current);
-
-    for (let i = 0; i < 3; i++) {
-      if (r.nums[i] !== c.nums[i]) return r.nums[i] > c.nums[i];
-    }
-
-    if (r.pre && !c.pre) return false;
-    if (!r.pre && c.pre) return true;
-    if (r.pre && c.pre) return r.pre > c.pre;
-    return false;
   }
 
   private setStage(stage: UpdaterStage) {

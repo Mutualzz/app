@@ -638,6 +638,8 @@ export class GatewayStore {
   }
 
   async connect(url: string = import.meta.env.VITE_WS_URL) {
+    if (this.app.updateRequired) return;
+
     if (!this.url) {
       const newUrl = new URL(url);
       newUrl.searchParams.set("encoding", this.encoding);
@@ -2012,6 +2014,7 @@ export class GatewayStore {
     this.readyState = GatewayStatus.OPEN;
     this.reconnectTimeout = 0;
     this.clearReconnect();
+    void this.app.checkClientVersion();
 
     if (this.sessionId && this.app.account) {
       this.logger.info("[Gateway] Resuming session");

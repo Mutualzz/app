@@ -1,6 +1,8 @@
 import { LinkResolverStore } from "./LinkResolver.store";
 import { Logger } from "@mutualzz/logger";
 import {
+  GatewayCloseCodes,
+  type APIClientVersions,
   type APIPrivateUser,
   type APISpacePartial,
   type APIUserSettings,
@@ -65,6 +67,7 @@ import { toast } from "react-toastify";
 import type { InboxTab } from "@components/NotificationCenter/InboxParts";
 import { DesktopNotificationStore } from "./DesktopNotification.store";
 import type { FetchedSpaceMember } from "./SpaceMember.store";
+import { isNewerVersion } from "@renderer/utils/isNewerVersion";
 
 const MEMBER_SWEEP_INTERVAL_MS = 5 * 60_000;
 const MUTUAL_SEARCH_DEBOUNCE_MS = 250;
@@ -108,6 +111,7 @@ export class AppStore {
   desktopNotifications = new DesktopNotificationStore(this);
   bridgeChat = new BridgeChatStore();
   updater: UpdaterStore | null = null;
+  updateRequired = false;
   settings: AccountSettingsStore | null = null;
   mode: AppMode | null = null;
   readStates = new ReadStateStore(this);
@@ -615,6 +619,36 @@ export class AppStore {
     localStorage.removeItem("SpaceStore");
     localStorage.removeItem("PresenceStore");
     localStorage.removeItem("NavigationStore");
+  }
+
+  async checkClientVersion() {
+    try {
+      const { desktop } =
+        await this.rest.get<APIClientVersions>("client-versions");
+      const updateRequired =
+        desktop.minimum !== null &&
+        isNewerVersion(desktop.minimum, packageVersion);
+
+      if (!updateRequired) {
+        if (this.updateRequired) window.location.reload();
+        return;
+      }
+
+      runInAction(() => {
+        this.updateRequired = true;
+      });
+
+      const stage = this.updater?.stage;
+      if (stage === "idle" || stage === "error")
+        void this.updater?.checkForUpdates();
+
+      await this.gateway.disconnect(
+        GatewayCloseCodes.NotAuthenticated,
+        "update required"
+      );
+    } catch (error) {
+      this.logger.debug("Failed to check the minimum version", error);
+    }
   }
 
   async loadSettings() {
