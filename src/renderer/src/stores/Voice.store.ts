@@ -38,7 +38,8 @@ import {
   acquireScreenCaptureStream,
   isScreenCaptureSource,
   openScreenCaptureSettings,
-  type ScreenCaptureSource
+  type ScreenCaptureSource,
+  usesDesktopCapturePicker
 } from "@utils/screenCapture.utils";
 import {
   createMicAudioContext,
@@ -3528,7 +3529,7 @@ export class VoiceStore {
     const quality = settings?.screenShareQuality ?? "1080p30";
 
     let sources: ScreenCaptureSource[] = [];
-    if (window.api?.desktop?.listCaptureSources) {
+    if (usesDesktopCapturePicker()) {
       try {
         sources = await window.api.desktop.listCaptureSources();
       } catch (err) {
@@ -3561,8 +3562,7 @@ export class VoiceStore {
   }
 
   confirmScreenSharePicker() {
-    const isDesktopPicker = Boolean(window.api?.desktop?.listCaptureSources);
-    if (isDesktopPicker && !this.screenSharePickerSelectedId) return;
+    if (usesDesktopCapturePicker() && !this.screenSharePickerSelectedId) return;
 
     const config: ScreenShareCaptureConfig = {
       sourceId: this.screenSharePickerSelectedId,

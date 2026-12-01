@@ -12,9 +12,10 @@ import { Paper } from "@components/Paper";
 import { Button } from "@components/Button";
 import {
   isScreenCaptureSource,
-  openScreenCaptureSettings
+  openScreenCaptureSettings,
+  usesDesktopCapturePicker,
+  usesSystemCapturePicker
 } from "@utils/screenCapture.utils";
-import { isElectron } from "@utils/index";
 import {
   SCREEN_SHARE_QUALITY_OPTIONS,
   type ScreenShareQuality
@@ -40,8 +41,8 @@ export const ScreenSharePicker = observer(() => {
     (source) => source.id === voice.screenSharePickerSelectedId
   );
 
-  const usesDesktopPicker =
-    isElectron && Boolean(window.api?.desktop?.listCaptureSources);
+  const usesDesktopPicker = usesDesktopCapturePicker();
+  const usesSystemPicker = usesSystemCapturePicker();
   const canGoLive =
     !usesDesktopPicker || Boolean(voice.screenSharePickerSelectedId);
 
@@ -85,7 +86,9 @@ export const ScreenSharePicker = observer(() => {
                   color="neutral"
                   onClick={() => setTab("screen")}
                 >
-                  {t("voice.screenShare.entireScreen", { count: screens.length })}
+                  {t("voice.screenShare.entireScreen", {
+                    count: screens.length
+                  })}
                 </Button>
                 <Button
                   variant={tab === "window" ? "solid" : "soft"}
@@ -113,11 +116,16 @@ export const ScreenSharePicker = observer(() => {
                       ? t("voice.screenShare.noScreens")
                       : t("voice.screenShare.noWindows")}
                   </Typography>
-                  <Typography level="body-sm" textColor="muted" textAlign="center">
+                  <Typography
+                    level="body-sm"
+                    textColor="muted"
+                    textAlign="center"
+                  >
                     {t("voice.screenShare.permissionHint", {
                       appName: permissionAppName
                     })}
-                    {!packaged && ` ${t("voice.screenShare.permissionDevHint")}`}
+                    {!packaged &&
+                      ` ${t("voice.screenShare.permissionDevHint")}`}
                   </Typography>
                   <Button
                     variant="soft"
@@ -131,7 +139,8 @@ export const ScreenSharePicker = observer(() => {
                 <Paper
                   display="grid"
                   css={{
-                    gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                    gridTemplateColumns:
+                      "repeat(auto-fill, minmax(180px, 1fr))",
                     gap: 12,
                     maxHeight: 420,
                     overflowY: "auto"
@@ -201,7 +210,9 @@ export const ScreenSharePicker = observer(() => {
             >
               <DesktopIcon size={48} weight="fill" />
               <Typography textAlign="center" textColor="muted">
-                {t("voice.screenShare.browserPickerHint")}
+                {usesSystemPicker
+                  ? t("voice.screenShare.systemPickerHint")
+                  : t("voice.screenShare.browserPickerHint")}
               </Typography>
             </Stack>
           )}
@@ -253,7 +264,9 @@ export const ScreenSharePicker = observer(() => {
                 color="neutral"
                 onValueChange={(value) => {
                   if (typeof value !== "string") return;
-                  voice.setScreenSharePickerQuality(value as ScreenShareQuality);
+                  voice.setScreenSharePickerQuality(
+                    value as ScreenShareQuality
+                  );
                 }}
               >
                 {SCREEN_SHARE_QUALITY_OPTIONS.map((option) => (
@@ -264,29 +277,31 @@ export const ScreenSharePicker = observer(() => {
               </Select>
             </Stack>
 
-            <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="space-between"
-              spacing={2}
-            >
-              <Stack direction="column" spacing={0.5} flex={1}>
-                <Typography level="body-sm" fontWeight="bold">
-                  {t("voice.screenShare.shareAudio")}
-                </Typography>
-                <Typography level="body-xs" textColor="muted">
-                  {t("voice.screenShare.shareAudioDescription")}
-                </Typography>
+            {!usesSystemPicker && (
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                spacing={2}
+              >
+                <Stack direction="column" spacing={0.5} flex={1}>
+                  <Typography level="body-sm" fontWeight="bold">
+                    {t("voice.screenShare.shareAudio")}
+                  </Typography>
+                  <Typography level="body-xs" textColor="muted">
+                    {t("voice.screenShare.shareAudioDescription")}
+                  </Typography>
+                </Stack>
+                <Switch
+                  checked={voice.screenSharePickerIncludeAudio}
+                  onChange={(event) =>
+                    voice.setScreenSharePickerIncludeAudio(event.target.checked)
+                  }
+                />
               </Stack>
-              <Switch
-                checked={voice.screenSharePickerIncludeAudio}
-                onChange={(event) =>
-                  voice.setScreenSharePickerIncludeAudio(event.target.checked)
-                }
-              />
-            </Stack>
+            )}
 
-            {!packaged && (
+            {!packaged && !usesSystemPicker && (
               <Typography level="body-xs" textColor="muted">
                 {t("voice.screenShare.devBuildHint", {
                   appName: permissionAppName

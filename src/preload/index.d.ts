@@ -88,6 +88,7 @@ export interface MutualzzAPI {
   desktop: {
     setAutostart(enabled: boolean): Promise<void>;
     getAutostart(): Promise<boolean>;
+    usesSystemCapturePicker: boolean;
     listCaptureSources(): Promise<
       {
         id: string;

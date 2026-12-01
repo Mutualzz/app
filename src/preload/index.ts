@@ -73,6 +73,10 @@ const api = {
     setAutostart: (enabled: boolean) =>
       ipcRenderer.invoke("desktop:set-autostart", enabled),
     getAutostart: () => ipcRenderer.invoke("desktop:get-autostart"),
+    usesSystemCapturePicker:
+      process.platform === "linux" &&
+      Boolean(process.env.WAYLAND_DISPLAY) &&
+      (process.env.XDG_SESSION_TYPE ?? "").startsWith("wayland"),
     listCaptureSources: () =>
       ipcRenderer.invoke("desktop:list-capture-sources"),
     getScreenCaptureAccess: () =>

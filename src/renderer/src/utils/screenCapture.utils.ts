@@ -11,6 +11,18 @@ export interface ScreenCaptureSource {
   appIcon: string | null;
 }
 
+export function usesSystemCapturePicker() {
+  return isElectron && Boolean(window.api?.desktop?.usesSystemCapturePicker);
+}
+
+export function usesDesktopCapturePicker() {
+  return (
+    isElectron &&
+    Boolean(window.api?.desktop?.listCaptureSources) &&
+    !usesSystemCapturePicker()
+  );
+}
+
 export function isScreenCaptureSource(source: ScreenCaptureSource) {
   return source.id.startsWith("screen:");
 }
@@ -107,7 +119,7 @@ async function captureViaDisplayMedia(
           }
         : {})
     },
-    audio: config.includeAudio
+    audio: config.includeAudio && !usesSystemCapturePicker()
   });
 
   if (signal.aborted) {

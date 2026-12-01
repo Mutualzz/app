@@ -14,16 +14,18 @@ export function setupDisplayMedia() {
           sources[0];
 
         if (!screen) {
-          callback({});
+          callback(null);
           return;
         }
 
         callback({
           video: screen,
-          ...(request.audioRequested ? { audio: "loopback" } : {})
+          ...(request.audioRequested && process.platform !== "linux"
+            ? { audio: "loopback" }
+            : {})
         });
       } catch {
-        callback({});
+        callback(null);
       }
     },
     { useSystemPicker: true }
