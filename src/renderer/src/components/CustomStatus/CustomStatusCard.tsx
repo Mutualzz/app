@@ -4,6 +4,7 @@ import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { UserBadges } from "@components/User/UserBadges";
 import type { AccountStore } from "@stores/Account.store";
+import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { useAppStore } from "@hooks/useStores";
 import {
   dynamicElevation,
@@ -12,7 +13,7 @@ import {
 } from "@mutualzz/ui-core";
 import { Box, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { hasCustomStatusContent } from "@mutualzz/client";
-import type { PresenceActivityEmoji } from "@mutualzz/types";
+import { ImageFormat, type PresenceActivityEmoji } from "@mutualzz/types";
 import { PencilIcon, TrashIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -57,11 +58,16 @@ export const CustomStatusCard = observer(
   }: Props) => {
     const { t } = useTranslation("common");
     const app = useAppStore();
+    const prefersReducedMotion = usePrefersReducedMotion();
     const { theme } = useTheme();
     const [hovered, setHovered] = useState(false);
 
     const profile = app.profiles.get(account.id);
-    const bannerUrl = profile?.constructBannerUrl();
+    const bannerUrl = profile?.constructBannerUrl(
+      ImageFormat.WebP,
+      512,
+      !prefersReducedMotion && profile.banner?.startsWith("a_")
+    );
     const dims = DIMS;
     const previewText = text.trim();
     const hasStatus = hasCustomStatusContent(previewText, emoji);

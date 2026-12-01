@@ -3,7 +3,10 @@ import { type IObservableArray, makeAutoObservable, observable } from "mobx";
 import { isResumeRoutePath } from "@mutualzz/client";
 import type { AppStore } from "./App.store";
 
-interface Entry { href: string; timestamp: number }
+interface Entry {
+  href: string;
+  timestamp: number;
+}
 
 export type AppNavigate = (opts: {
   to: string;
@@ -147,6 +150,10 @@ export class NavigationStore {
       this.entries.splice(0, overflow);
       this.index = Math.max(0, this.index - overflow);
     }
+  }
+
+  replaceNextRecord() {
+    this.suppressRecord = true;
   }
 
   back(navigate: AppNavigate) {

@@ -2,9 +2,9 @@ import { Paper } from "@components/Paper";
 import { MessageListSkeleton } from "@components/Skeletons";
 import { Logger } from "@mutualzz/logger";
 import { Avatar, Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import type { MessageGroup as MessageGroupType } from "@stores/Message.store";
+import type { MessageRow } from "@stores/Message.store";
 import type { Channel } from "@stores/objects/Channel";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import {
   createContext,
@@ -15,16 +15,18 @@ import {
   useMemo
 } from "react";
 import useResizeObserver from "use-resize-observer";
-import { MessageDateSeparator } from "@components/Message/MessageDateSeparator";
-import { MessageGroup } from "@components/Message/MessageGroup";
+import { MessageListRow } from "@components/Message/MessageListRow";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType } from "@mutualzz/types";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
-import { HashIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, HashIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { jumpToChannelMessage } from "@utils/jumpToChannelMessage";
+import { IconButton } from "@components/IconButton";
+import { Tooltip } from "@components/Tooltip";
 import { useMenu } from "@renderer/contexts/ContextMenu.context";
+import { toast } from "react-toastify";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 
 interface Props {
@@ -34,7 +36,7 @@ interface Props {
 export const MessageAreaWidthContext = createContext(0);
 export const MESSAGE_AREA_PADDING = 82;
 
-const LIMIT = 50;
+const LOAD_MORE_DISTANCE = 400;
 
 // Arbitrary large number for infinite scroll to start from the bottom of the list
 const START_INDEX = 1_000_000;
@@ -45,12 +47,6 @@ const MAX_SAVED_SCROLL_ANCHORS = 10;
 interface ScrollAnchor {
   rowKey: string;
   hiddenPixels: number;
-}
-
-interface MessageRow {
-  key: string;
-  group: MessageGroupType;
-  showDateSeparator: boolean;
 }
 
 interface MessageListContext {
@@ -161,13 +157,17 @@ const MessageListHeader = ({ context }: { context: MessageListContext }) => {
 
   if (!context.channel) return null;
 
-  return context.isDM ? (
-    <DMEndMessage channel={context.channel} isGroupDM={context.isGroupDM} />
-  ) : (
-    <SpaceEndMessage
-      channel={context.channel}
-      canReadHistory={context.canReadHistory}
-    />
+  return (
+    <div style={{ display: "flow-root" }}>
+      {context.isDM ? (
+        <DMEndMessage channel={context.channel} isGroupDM={context.isGroupDM} />
+      ) : (
+        <SpaceEndMessage
+          channel={context.channel}
+          canReadHistory={context.canReadHistory}
+        />
+      )}
+    </div>
   );
 };
 
@@ -189,7 +189,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   const rowsRef = useRef<MessageRow[]>([]);
 
   const firstItemIndexRef = useRef(START_INDEX);
-  const oldestMessageIdRef = useRef<string | null>(null);
+  const prependAnchorRef = useRef<{ key: string; index: number } | null>(null);
 
   const channel = channelProp ?? app.channels.active;
 
@@ -204,76 +204,73 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
         return me?.hasPermission("ReadMessageHistory", channel) ?? false;
       })();
 
-  const rawGroups = channel?.messages.groups;
-
-  const messageGroups = useMemo(() => {
-    if (!rawGroups) return undefined;
-
-    if (isDM || canReadHistory) return rawGroups;
-
-    const lastGroup = rawGroups[rawGroups.length - 1];
-    const lastId = lastGroup?.messages[lastGroup.messages.length - 1]?.id;
-    if (!lastId) return rawGroups;
-
-    return rawGroups
-      .map((group) => ({
-        ...group,
-        messages: group.messages.filter((message) => message.id !== lastId)
-      }))
-      .filter((group) => group.messages.length > 0);
-  }, [rawGroups, isDM, canReadHistory]);
+  const messages = channel?.messages;
+  const isWaiting = canReadHistory && !messages?.hasLoaded;
+  const storeRows = messages?.rows;
+  const viewKey = `${channel?.id}-${messages?.viewVersion}`;
 
   const rows = useMemo<MessageRow[]>(() => {
-    if (!messageGroups) return [];
-
-    return [...messageGroups].reverse().map((group, index, groups) => {
-      const olderGroup = groups[index - 1];
-      return {
-        key: `messageGroup-${group.messages[group.messages.length - 1].id}`,
-        group,
-        showDateSeparator:
-          !olderGroup ||
-          group.createdAt.toDateString() !== olderGroup.createdAt.toDateString()
-      };
-    });
-  }, [messageGroups]);
+    if (!storeRows || isWaiting) return [];
+    return canReadHistory ? storeRows : storeRows.slice(1);
+  }, [storeRows, isWaiting, canReadHistory]);
 
   const initialLocationRef = useRef<{
-    channelId: string | undefined;
+    viewKey: string;
     location: {
       index: number | "LAST";
-      align: "start" | "end";
+      align: "start" | "center" | "end";
       offset?: number;
     };
   } | null>(null);
 
-  if (initialLocationRef.current?.channelId !== channel?.id) {
+  if (initialLocationRef.current?.viewKey !== viewKey) {
+    const jumpRequest = app.jumpToMessage;
+    const jumpIndex =
+      jumpRequest && jumpRequest.channelId === channel?.id
+        ? rows.findIndex(
+            (row) =>
+              row.blockedCount === 0 && row.message.id === jumpRequest.messageId
+          )
+        : -1;
     const anchor = channel ? savedScrollAnchors.get(channel.id) : undefined;
     const anchorIndex = anchor
       ? rows.findIndex((row) => row.key === anchor.rowKey)
       : -1;
 
     initialLocationRef.current = {
-      channelId: channel?.id,
+      viewKey,
       location:
-        anchor && anchorIndex !== -1
-          ? { index: anchorIndex, align: "start", offset: anchor.hiddenPixels }
-          : { index: "LAST", align: "end" }
+        jumpIndex !== -1
+          ? { index: jumpIndex, align: "center" }
+          : anchor && anchorIndex !== -1
+            ? {
+                index: anchorIndex,
+                align: "start",
+                offset: anchor.hiddenPixels
+              }
+            : { index: "LAST", align: "end" }
     };
   }
 
+  const isLiveRef = useRef(true);
+  isLiveRef.current = !messages?.historyWindow;
+
   const firstItemIndex = useMemo(() => {
-    const previousOldestId = oldestMessageIdRef.current;
-    if (previousOldestId) {
-      const prependedCount = rows.findIndex((row) =>
-        row.group.messages.some((message) => message.id === previousOldestId)
+    const previousAnchor = prependAnchorRef.current;
+    if (previousAnchor) {
+      const currentIndex = rows.findIndex(
+        (row) => row.key === previousAnchor.key
       );
-      if (prependedCount > 0) firstItemIndexRef.current -= prependedCount;
+      const prependedCount = currentIndex - previousAnchor.index;
+      if (currentIndex !== -1 && prependedCount > 0)
+        firstItemIndexRef.current -= prependedCount;
     }
 
-    const oldestGroup = rows[0]?.group;
-    oldestMessageIdRef.current =
-      oldestGroup?.messages[oldestGroup.messages.length - 1]?.id ?? null;
+    const anchorIndex = rows.findIndex((row) => row.blockedCount === 0);
+    prependAnchorRef.current =
+      anchorIndex === -1
+        ? null
+        : { key: rows[anchorIndex].key, index: anchorIndex };
 
     return firstItemIndexRef.current;
   }, [rows]);
@@ -281,6 +278,12 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
+
+  const keepPinnedToBottom = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !isLiveRef.current || !stickToBottomRef.current) return;
+    scroller.scrollTop = scroller.scrollHeight;
+  }, []);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -290,41 +293,64 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
       initialLocationRef.current?.location.index === "LAST";
 
     let lastScrollTop = scroller.scrollTop;
-    const handleScroll = () => {
-      const distanceFromBottom =
-        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-      if (distanceFromBottom <= 50) stickToBottomRef.current = true;
-      else if (scroller.scrollTop < lastScrollTop)
+    let lastScrollHeight = scroller.scrollHeight;
+    let lastClientHeight = scroller.clientHeight;
+
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0 && scroller.scrollTop > 0)
         stickToBottomRef.current = false;
-      lastScrollTop = scroller.scrollTop;
     };
 
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = scroller;
+      const sizeChanged =
+        scrollHeight !== lastScrollHeight || clientHeight !== lastClientHeight;
+      const movedUp = scrollTop < lastScrollTop;
+      const isNearBottom = scrollHeight - scrollTop - clientHeight <= 50;
+
+      if (movedUp && !sizeChanged) stickToBottomRef.current = false;
+      else if (!movedUp && isNearBottom && isLiveRef.current)
+        stickToBottomRef.current = true;
+
+      lastScrollTop = scrollTop;
+      lastScrollHeight = scrollHeight;
+      lastClientHeight = clientHeight;
+    };
+
+    const resizeObserver = new ResizeObserver(keepPinnedToBottom);
+    resizeObserver.observe(scroller);
+    scroller
+      .querySelectorAll("[data-viewport-type] > *")
+      .forEach((element) =>
+        resizeObserver.observe(element, { box: "border-box" })
+      );
+
+    scroller.addEventListener("wheel", handleWheel, { passive: true });
     scroller.addEventListener("scroll", handleScroll, { passive: true });
-    return () => scroller.removeEventListener("scroll", handleScroll);
-  }, [channel?.id]);
 
-  const keepPinnedToBottom = useCallback(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || !stickToBottomRef.current) return;
-    scroller.scrollTop = scroller.scrollHeight;
-  }, []);
+    return () => {
+      resizeObserver.disconnect();
+      scroller.removeEventListener("wheel", handleWheel);
+      scroller.removeEventListener("scroll", handleScroll);
+    };
+  }, [viewKey, keepPinnedToBottom]);
 
-  const newestMessage = rows[rows.length - 1]?.group.messages[0];
-  const newestIsMine =
-    !!newestMessage && ("status" in newestMessage || newestMessage.isMine);
+  const newestMessage = rows[rows.length - 1]?.message;
+  const newestIsSending = !!newestMessage && "status" in newestMessage;
 
   useEffect(() => {
-    if (!newestIsMine) return;
+    if (!newestIsSending) return;
     stickToBottomRef.current = true;
     keepPinnedToBottom();
-  }, [newestMessage?.id, newestIsMine, keepPinnedToBottom]);
+  }, [newestMessage?.id, newestIsSending, keepPinnedToBottom]);
 
   const revealMessage = useCallback((messageId: string) => {
-    const rowIndex = rowsRef.current.findIndex((row) =>
-      row.group.messages.some((message) => message.id === messageId)
+    const rowIndex = rowsRef.current.findIndex(
+      (row) => row.blockedCount === 0 && row.message.id === messageId
     );
     if (rowIndex === -1) return;
 
+    stickToBottomRef.current = false;
     virtuosoRef.current?.scrollToIndex({ index: rowIndex, align: "center" });
   }, []);
 
@@ -352,7 +378,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   const saveScrollAnchor = useCallback(() => {
     if (!channel) return;
 
-    if (isAtBottom.current) {
+    if (isAtBottom.current && !channel.messages.historyWindow) {
       savedScrollAnchors.delete(channel.id);
       return;
     }
@@ -374,35 +400,15 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
     }
   }, [app, channel, readScrollAnchor]);
 
-  const { fetchNextPage, hasNextPage, isLoading } = useInfiniteQuery({
-    initialPageParam: undefined,
-    queryKey: ["messages", channel?.id],
-    queryFn: async ({ pageParam }: any) => {
-      if (!pageParam) {
-        const count = await channel?.getMessages(true);
-        const lastGroup =
-          channel?.messages.groups[channel.messages.groups.length - 1];
-        const earliestId =
-          lastGroup?.messages?.[lastGroup.messages.length - 1]?.id ?? null;
-        return { count, earliestId };
-      }
+  const needsLoad = canReadHistory && !!messages && !messages.hasLoaded;
 
-      const count = await channel?.getMessages(false, LIMIT, pageParam);
-      const lastGroup =
-        channel?.messages.groups[channel.messages.groups.length - 1];
-      const earliestId =
-        lastGroup?.messages?.[lastGroup.messages.length - 1]?.id ?? null;
-      return { count, earliestId, before: pageParam };
-    },
-    getNextPageParam: (lastPage) => {
-      if (lastPage?.count != null && lastPage.count < LIMIT) return undefined;
-      if (!lastPage?.earliestId) return undefined;
-      return lastPage.earliestId;
-    },
-    // Space channels respect history permission; DMs always fetch
-    enabled: !!channel?.id && (isDM || canReadHistory),
-    gcTime: 0
-  });
+  useEffect(() => {
+    if (!needsLoad) return;
+
+    messages?.loadInitial().catch((error) => {
+      logger.error("Error loading messages", error);
+    });
+  }, [messages, messages?.generation, needsLoad]);
 
   const { mutate: sendAck } = useMutation({
     mutationFn: async (messageId: string) => {
@@ -414,7 +420,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
 
   const ackLatest = useCallback(() => {
     if (!channel?.id) return;
-    if (!isAtBottom.current) return;
+    if (!isAtBottom.current || channel.messages.historyWindow) return;
 
     const lastMessage = channel.lastMessage;
     if (!lastMessage || "status" in lastMessage) return;
@@ -427,7 +433,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   }, [
     channel?.id,
     channel?.lastMessage?.id,
-    channel?.messages.groups,
+    storeRows,
     sendAck,
     app.readStates
   ]);
@@ -435,7 +441,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   useEffect(() => {
     if (!channel?.id) return;
     ackLatest();
-  }, [channel?.id, channel?.messages.groups, ackLatest]);
+  }, [channel?.id, storeRows, ackLatest]);
 
   useEffect(() => {
     if (!channel) return;
@@ -450,15 +456,20 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
     const request = app.jumpToMessage;
     if (!request || request.channelId !== channel?.id) return;
 
-    void jumpToChannelMessage(
-      channel,
-      request.messageId,
-      theme,
-      revealMessage
-    ).then((success) => {
-      if (success) app.clearJumpToMessage();
-    });
-  }, [app, app.jumpToMessage, channel, theme, revealMessage]);
+    let isCancelled = false;
+
+    void jumpToChannelMessage(channel, request.messageId, theme, revealMessage)
+      .catch(() => false)
+      .then((success) => {
+        if (isCancelled) return;
+        app.clearJumpToMessage();
+        if (!success) toast.error(t("message.jumpFailed"));
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [app, app.jumpToMessage, channel, theme, revealMessage, t]);
 
   const handleAtBottomChange = useCallback(
     (atBottom: boolean) => {
@@ -479,32 +490,48 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
     [saveScrollAnchor]
   );
 
-  const fetchMore = useCallback(() => {
-    if (!channel?.messages.count) {
-      logger.warn("channel has no messages, aborting fetchMore!");
-      return;
-    }
-
-    const lastGroup = messageGroups?.[messageGroups.length - 1];
-    if (!lastGroup) {
-      logger.warn("No last group found, aborting fetchMore");
-      return;
-    }
-    if ("status" in lastGroup.messages[0]) {
-      logger.debug("Last group is queued messages; ignoring fetchMore");
-      return;
-    }
-
-    if (!hasNextPage) {
-      logger.debug("No more pages to fetch");
-      return;
-    }
-
-    logger.debug("fetching next page for channel", channel.id);
-    fetchNextPage().catch((err) => {
-      logger.error("Error fetching next page", err);
+  const fetchOlder = useCallback(() => {
+    messages?.loadOlder().catch((error) => {
+      logger.error("Error loading older messages", error);
     });
-  }, [messageGroups, hasNextPage, fetchNextPage]);
+  }, [messages]);
+
+  const fetchNewer = useCallback(() => {
+    messages?.loadNewer().catch((error) => {
+      logger.error("Error loading newer messages", error);
+    });
+  }, [messages]);
+
+  const toggleBlocked = useCallback(
+    (firstMessageId: string) => {
+      stickToBottomRef.current = false;
+      messages?.toggleBlocked(firstMessageId);
+    },
+    [messages]
+  );
+
+  const hasOlder = canReadHistory && (messages?.hasOlder ?? false);
+  const hasNewer = !!messages?.historyWindow;
+  const isLoadingPage =
+    isWaiting ||
+    (messages?.isLoadingOlder ?? false) ||
+    (messages?.isLoadingNewer ?? false);
+
+  useEffect(() => {
+    if ((!hasOlder && !hasNewer) || isLoadingPage) return;
+
+    const timer = setTimeout(() => {
+      const scroller = scrollerRef.current;
+      if (!scroller) return;
+
+      const distanceFromBottom =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      if (hasOlder && scroller.scrollTop < LOAD_MORE_DISTANCE) fetchOlder();
+      if (hasNewer && distanceFromBottom < LOAD_MORE_DISTANCE) fetchNewer();
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [rows, hasOlder, hasNewer, isLoadingPage, fetchOlder, fetchNewer]);
 
   const runMessageAction = (
     event: KeyboardEvent<HTMLDivElement>,
@@ -672,8 +699,13 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
         role="region"
         aria-label={t("messageList.label", { name: channel?.name ?? "" })}
         css={{
+          position: "relative",
           minHeight: 0,
           outline: "none",
+          "& [data-viewport-type='element']::before": {
+            content: '""',
+            flex: "1 0 0"
+          },
           "& [data-message-id]": { outline: "none" },
           "& [data-message-id]:focus-visible": {
             boxShadow: `inset 0 0 0 2px ${theme.colors.primary}`,
@@ -685,7 +717,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
         }}
       >
         <Virtuoso
-          key={channel?.id}
+          key={viewKey}
           ref={virtuosoRef}
           scrollerRef={(element) => {
             scrollerRef.current =
@@ -697,37 +729,45 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
           initialTopMostItemIndex={initialLocationRef.current?.location}
           computeItemKey={(_, row) => row.key}
           alignToBottom
-          followOutput={(atBottom) => (atBottom ? "auto" : false)}
           atBottomThreshold={50}
           atBottomStateChange={handleAtBottomChange}
-          totalListHeightChanged={keepPinnedToBottom}
           isScrolling={handleScrollingChange}
-          startReached={fetchMore}
+          startReached={fetchOlder}
+          endReached={fetchNewer}
           context={{
             channel,
             isDM,
             isGroupDM: isGroupDM ?? false,
             canReadHistory,
-            hasMore: hasNextPage,
-            isLoading,
+            hasMore: hasOlder && !messages?.isShortPage,
+            isLoading: isWaiting,
             loadingLabel: t("loading")
           }}
           components={{ Header: MessageListHeader, Footer: MessageListFooter }}
           itemContent={(_, row) => (
-            <div data-row-key={row.key}>
-              {row.showDateSeparator && (
-                <MessageDateSeparator date={row.group.createdAt} />
-              )}
-              <div
-                css={{
-                  paddingBottom: "var(--message-density-group-gap, 0.375rem)"
-                }}
-              >
-                <MessageGroup group={row.group} />
-              </div>
-            </div>
+            <MessageListRow
+              rowKey={row.key}
+              message={row.message}
+              isGroupStart={row.isGroupStart}
+              showDateSeparator={row.showDateSeparator}
+              blockedCount={row.blockedCount}
+              isBlockedExpanded={row.isBlockedExpanded}
+              onToggleBlocked={toggleBlocked}
+            />
           )}
         />
+        {hasNewer && (
+          <Tooltip content={t("message.scrollToLatestA11y")}>
+            <IconButton
+              variant="soft"
+              aria-label={t("message.scrollToLatestA11y")}
+              onClick={() => messages?.jumpToPresent()}
+              css={{ position: "absolute", right: 24, bottom: 16, zIndex: 1 }}
+            >
+              <ArrowDownIcon weight="bold" />
+            </IconButton>
+          </Tooltip>
+        )}
       </Stack>
     </MessageAreaWidthContext.Provider>
   );

@@ -7,7 +7,8 @@ import { Snowflake } from "@mutualzz/client";
 import { ExpressionType } from "@mutualzz/types";
 import { generateHash } from "@utils/index";
 import { useModal } from "@contexts/Modal.context";
-import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
+import { useSettingsScrollParent } from "@components/Settings/SettingsScroll.context";
 import type { Expression } from "@stores/objects/Expression";
 import { AnimatedStack } from "@components/Animated/AnimatedStack";
 import { dynamicElevation, formatColor } from "@mutualzz/ui-core";
@@ -16,6 +17,7 @@ import type { Space } from "@stores/objects/Space";
 import { TrashIcon } from "@phosphor-icons/react";
 import { ExpressionEditor } from "@renderer/components/Expression/ExpressionEditor";
 import { useTranslation } from "react-i18next";
+import { Virtuoso } from "react-virtuoso";
 
 const EmojiItem = observer(({ expression }: { expression: Expression }) => {
   const app = useAppStore();
@@ -77,6 +79,7 @@ const SpaceEmojisTab = observer(({ space }: Props) => {
   const { t } = useTranslation("settings");
   const { t: tSpace } = useTranslation("space");
   const app = useAppStore();
+  const scrollParent = useSettingsScrollParent();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { openModal } = useModal();
@@ -143,14 +146,7 @@ const SpaceEmojisTab = observer(({ space }: Props) => {
       </Stack>
 
       {staticEmojis.length > 0 && (
-        <Paper
-          borderRadius={12}
-          variant="outlined"
-          direction="column"
-          maxHeight={300}
-          overflowY="auto"
-          width={600}
-        >
+        <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
           <Typography level="body-lg" ml={2.5} my={2.5}>
             {t("expressions.emojis")}
           </Typography>
@@ -166,23 +162,22 @@ const SpaceEmojisTab = observer(({ space }: Props) => {
             <Typography>{t("expressions.image")}</Typography>
             <Typography flex={1}>{t("expressions.name")}</Typography>
           </Stack>
-          <Stack direction="column">
-            {staticEmojis.map((expression) => (
-              <EmojiItem key={expression.id} expression={expression} />
-            ))}
-          </Stack>
-        </Paper>
+          {scrollParent && (
+            <Virtuoso
+              customScrollParent={scrollParent}
+              data={staticEmojis}
+              computeItemKey={(_, expression) => expression.id}
+              increaseViewportBy={300}
+              itemContent={(_, expression) => (
+                <EmojiItem expression={expression} />
+              )}
+            />
+          )}
+        </SettingsCard>
       )}
 
       {animatedEmojis.length > 0 && (
-        <Paper
-          borderRadius={12}
-          variant="outlined"
-          direction="column"
-          maxHeight={300}
-          overflowY="auto"
-          width={600}
-        >
+        <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
           <Typography level="body-lg" ml={2.5} my={2.5}>
             {t("expressions.animatedEmojis")}
           </Typography>
@@ -198,12 +193,18 @@ const SpaceEmojisTab = observer(({ space }: Props) => {
             <Typography>{t("expressions.image")}</Typography>
             <Typography flex={1}>{t("expressions.name")}</Typography>
           </Stack>
-          <Stack direction="column">
-            {animatedEmojis.map((expression) => (
-              <EmojiItem key={expression.id} expression={expression} />
-            ))}
-          </Stack>
-        </Paper>
+          {scrollParent && (
+            <Virtuoso
+              customScrollParent={scrollParent}
+              data={animatedEmojis}
+              computeItemKey={(_, expression) => expression.id}
+              increaseViewportBy={300}
+              itemContent={(_, expression) => (
+                <EmojiItem expression={expression} />
+              )}
+            />
+          )}
+        </SettingsCard>
       )}
 
       {emojis.length === 0 && (

@@ -4,6 +4,7 @@ import { Stack, Typography } from "@mutualzz/ui-web";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { type SpaceBan } from "@stores/objects/SpaceBan";
 import { useState } from "react";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -78,13 +79,7 @@ export const SpaceBansSettings = observer(({ space }: Props) => {
     : data;
 
   return (
-    <Paper mt={2.5} p={2} spacing={2.5} direction="column">
-      <Stack direction="column" spacing={1.25}>
-        <Typography level="h5">{t("bans.title")}</Typography>
-        <Typography textColor="muted" mb={2.5}>
-          {t("bans.description")}
-        </Typography>
-      </Stack>
+    <SettingsCard spacing={2.5}>
       <InputWithLabel
         placeholder={t("bans.searchPlaceholder")}
         name="search"
@@ -101,6 +96,6 @@ export const SpaceBansSettings = observer(({ space }: Props) => {
       )}
       {bans.length > 0 &&
         bans.map((ban) => <BanItem ban={ban} key={ban.userId} />)}
-    </Paper>
+    </SettingsCard>
   );
 });

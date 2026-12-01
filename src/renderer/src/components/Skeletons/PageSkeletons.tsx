@@ -1,7 +1,6 @@
 import { Paper } from "@components/Paper";
 import { Skeleton, Stack } from "@mutualzz/ui-web";
 import { MessageListSkeleton } from "./MessageSkeleton";
-import { SkeletonGroup } from "./SkeletonGroup";
 
 const TILE_HEIGHTS = [100, 140, 120, 90, 130, 110, 95, 125];
 
@@ -143,34 +142,5 @@ export const InviteCardSkeleton = ({ label }: { label: string }) => (
     <Stack px={10} mb={4} aria-hidden="true">
       <Skeleton variant="rounded" height={36} />
     </Stack>
-  </Stack>
-);
-
-export const StaffUserSkeleton = ({ label }: { label: string }) => (
-  <Stack
-    flex={1}
-    direction="column"
-    spacing={3}
-    p={3}
-    width="100%"
-    role="status"
-    aria-busy="true"
-    aria-label={label}
-  >
-    <Stack direction="row" alignItems="center" spacing={2} aria-hidden="true">
-      <Skeleton variant="circular" size={64} />
-      <Stack direction="column" flex={1} minWidth={0}>
-        <Skeleton width="30%" fontSize={20} />
-        <Skeleton width="18%" fontSize={13} />
-      </Stack>
-    </Stack>
-    <SkeletonGroup
-      label={label}
-      count={4}
-      spacing={1}
-      render={() => (
-        <Skeleton variant="rounded" height={72} aria-hidden="true" />
-      )}
-    />
   </Stack>
 );

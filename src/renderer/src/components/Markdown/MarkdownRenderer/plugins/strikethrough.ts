@@ -1,57 +1,29 @@
-import Token from "markdown-it/lib/token.mjs";
 import type { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
+import type Token from "markdown-it/lib/token.mjs";
+import { STRIKETHROUGH_PATTERN } from "@mutualzz/validators";
+import { addFormatRule, wrapDelimited } from "./formatToken";
 
 function processStrikethrough(tokens: Token[]) {
-  const regex = /~~([^~]+?)~~/g;
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    if (token.type === "text" && token.content.includes("~~")) {
-      let lastIndex = 0;
-      let match;
-      const content = token.content;
-      const newTokens: Token[] = [];
-      regex.lastIndex = 0;
-      while ((match = regex.exec(content))) {
-        if (match.index > lastIndex) {
-          const textToken = new Token("text", "", 0);
-          textToken.content = content.slice(lastIndex, match.index);
-          textToken.level = token.level;
-          newTokens.push(textToken);
-        }
-        const strikeToken = new Token("strikethrough", "", 0);
-        strikeToken.content = match[1];
-        strikeToken.level = token.level;
-        newTokens.push(strikeToken);
-        lastIndex = match.index + match[0].length;
-      }
-      if (lastIndex < content.length) {
-        const textToken = new Token("text", "", 0);
-        textToken.content = content.slice(lastIndex);
-        textToken.level = token.level;
-        newTokens.push(textToken);
-      }
-      if (newTokens.length > 0) {
-        tokens.splice(i, 1, ...newTokens);
-        i += newTokens.length - 1;
-      }
-    } else if (token.children) {
-      processStrikethrough(token.children);
-    }
+  for (const token of tokens) {
+    if (token.children) processStrikethrough(token.children);
   }
+
+  wrapDelimited(
+    tokens,
+    STRIKETHROUGH_PATTERN,
+    "strikethrough",
+    processStrikethrough
+  );
 }
 
 export const strikethroughPlugin = (md: MarkdownItAsync) => {
   md.core.ruler.after("inline", "strikethrough", (state) => {
-    for (let i = 0; i < state.tokens.length; i++) {
-      const token = state.tokens[i];
+    for (const token of state.tokens) {
       if (token.type === "inline" && token.children) {
         processStrikethrough(token.children);
       }
     }
   });
 
-  md.renderer.rules.strikethrough = (tokens, idx) => {
-    const token = tokens[idx];
-    return `<del>${md.utils.escapeHtml(token.content)}</del>`;
-  };
+  addFormatRule(md, "strikethrough", "del");
 };

@@ -1,4 +1,5 @@
 import { Button } from "@components/Button";
+import { BlockedMessagesNotice } from "@components/Message/BlockedMessagesNotice";
 import { MessagePreviewContent } from "@components/Message/MessagePreviewContent";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
@@ -11,6 +12,7 @@ import type { AppStore } from "@stores/App.store";
 import type { Space } from "@stores/objects/Space";
 import dayjs from "dayjs";
 import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Props {
@@ -83,6 +85,7 @@ export const PinnedMessageCard = observer(({ message, space, onJump }: Props) =>
   const { t } = useTranslation("chat");
   const app = useAppStore();
   const { theme } = useTheme();
+  const [isRevealed, setIsRevealed] = useState(false);
   const author = message.author;
   const primaryTextColor = theme.typography.colors.primary || "#dbdee1";
 
@@ -90,6 +93,13 @@ export const PinnedMessageCard = observer(({ message, space, onJump }: Props) =>
   const showUsername =
     author &&
     displayName.toLowerCase() !== author.username.toLowerCase();
+
+  if (!isRevealed && app.relationships.hasBlocked(message.authorId))
+    return (
+      <PinCard direction="column">
+        <BlockedMessagesNotice onToggle={() => setIsRevealed(true)} />
+      </PinCard>
+    );
 
   return (
     <PinCard direction="column">

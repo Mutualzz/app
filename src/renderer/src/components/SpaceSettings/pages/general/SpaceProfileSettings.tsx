@@ -1,3 +1,5 @@
+import { SettingsCard } from "@components/Settings/SettingsCard";
+import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { useAppStore } from "@hooks/useStores";
@@ -5,7 +7,6 @@ import { FileUploader } from "@mateie/react-drag-drop-files";
 import type { APISpace, HttpException } from "@mutualzz/types";
 import {
   Button,
-  ButtonGroup,
   Input,
   Slider,
   Stack,
@@ -75,13 +76,12 @@ export const SpaceProfileSettings = observer(({ space }: Props) => {
           formData.append("crop", JSON.stringify(croppedAreaPixels));
       }
 
-      return app.rest.patchFormData<APISpace>(
-        `/spaces/${space.id}`,
-        formData
-      );
+      return app.rest.patchFormData<APISpace>(`/spaces/${space.id}`, formData);
     },
     onSuccess: (updated) => {
       space.update(updated);
+      setName(updated.name);
+      setDescription(updated.description ?? "");
       setImageFile(null);
       setOriginalFile(null);
       setCroppedAreaPixels(null);
@@ -98,6 +98,22 @@ export const SpaceProfileSettings = observer(({ space }: Props) => {
       setError(msg);
       toast.error(msg);
     }
+  });
+
+  const resetProfile = () => {
+    setName(space.name);
+    setDescription(space.description ?? "");
+    onClearImage();
+    setRemoveIcon(false);
+    setError(null);
+  };
+
+  useSettingsDraft({
+    dirty: hasChanges,
+    saving,
+    canSave: name.trim() !== "",
+    onSave: saveProfile,
+    onReset: resetProfile
   });
 
   const onUpload = (file: File | File[]) => {
@@ -131,10 +147,8 @@ export const SpaceProfileSettings = observer(({ space }: Props) => {
   };
 
   return (
-    <Stack direction="column" spacing={4} mt={1}>
-      <Stack direction="column" spacing={2}>
-        <Typography fontFamily="monospace">{t("profile.spaceIcon")}</Typography>
-
+    <Stack direction="column" spacing={4}>
+      <SettingsCard title={t("profile.spaceIcon")}>
         <Stack direction="row" alignItems="flex-start" spacing={3}>
           <Stack direction="column" alignItems="center" spacing={1.5}>
             {imageFile ? (
@@ -268,81 +282,54 @@ export const SpaceProfileSettings = observer(({ space }: Props) => {
             </Button>
           )}
         </Stack>
-      </Stack>
+      </SettingsCard>
 
-      <Stack direction="column" spacing={0.75}>
-        <Typography fontWeight={500}>
-          {t("profile.name")}{" "}
-          <Typography variant="plain" color="danger">
-            *
+      <SettingsCard spacing={3}>
+        <Stack direction="column" spacing={0.75}>
+          <Typography fontWeight={500}>
+            {t("profile.name")}{" "}
+            <Typography variant="plain" color="danger">
+              *
+            </Typography>
           </Typography>
-        </Typography>
-        <Input
-          type="text"
-          fullWidth
-          value={name}
-          autoComplete="off"
-          onChange={handleName}
-          disabled={saving}
-        />
-      </Stack>
+          <Input
+            type="text"
+            fullWidth
+            value={name}
+            autoComplete="off"
+            onChange={handleName}
+            disabled={saving}
+          />
+        </Stack>
 
-      <Stack direction="column" spacing={0.75}>
-        <Typography fontWeight={500}>{t("profile.description")}</Typography>
-        <MarkdownInput
-          value={description}
-          onChange={(val) => setDescription(val)}
-          disabled={saving}
-          placeholder={t("profile.descriptionPlaceholder")}
-          emoticons={false}
-          emojiPicker={false}
-          gifPicker={false}
-          stickerPicker={false}
-          mentions={false}
-          css={{
-            minHeight: 80,
-            padding: "0.5rem",
-            borderRadius: 8,
-            alignItems: "flex-start"
-          }}
-        />
-      </Stack>
+        <Stack direction="column" spacing={0.75}>
+          <Typography fontWeight={500}>{t("profile.description")}</Typography>
+          <MarkdownInput
+            value={description}
+            onChange={(val) => setDescription(val)}
+            disabled={saving}
+            placeholder={t("profile.descriptionPlaceholder")}
+            emoticons={false}
+            emojiPicker={false}
+            gifPicker={false}
+            timestampPicker={false}
+            stickerPicker={false}
+            mentions={false}
+            css={{
+              minHeight: 80,
+              padding: "0.5rem",
+              borderRadius: 8,
+              alignItems: "flex-start"
+            }}
+          />
+        </Stack>
 
-      {error && (
-        <Typography variant="plain" color="danger" level="body-sm">
-          {error}
-        </Typography>
-      )}
-
-      <Stack direction="row" justifyContent="flex-end">
-        <ButtonGroup spacing={5}>
-          {hasChanges && (
-            <Button
-              variant="plain"
-              disabled={saving}
-              onClick={() => {
-                setName(space.name);
-                setDescription(space.description ?? "");
-                onClearImage();
-                setRemoveIcon(false);
-                setError(null);
-              }}
-            >
-              {tSettings("profile.avatar.upload.reset")}
-            </Button>
-          )}
-          <Button
-            variant="solid"
-            color="success"
-            disabled={!hasChanges || saving || name.trim() === "" || !!error}
-            onClick={() => saveProfile()}
-          >
-            {saving
-              ? tSettings("profile.saving")
-              : tSettings("profile.saveChanges")}
-          </Button>
-        </ButtonGroup>
-      </Stack>
+        {error && (
+          <Typography variant="plain" color="danger" level="body-sm">
+            {error}
+          </Typography>
+        )}
+      </SettingsCard>
     </Stack>
   );
 });

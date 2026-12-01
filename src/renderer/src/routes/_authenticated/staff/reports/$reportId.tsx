@@ -9,6 +9,7 @@ import {
   staffReportStatusColors
 } from "@components/Staff/staffReportLabels";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
+import { STAFF_QUEUE_COUNTS_KEY } from "@components/Staff/staffQueues";
 import { useAppStore } from "@hooks/useStores";
 import type { APIReportDetail, ReportStatus } from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
@@ -52,6 +53,7 @@ function StaffReportDetailRoute() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ["staff-reports"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
     },
     onError: (err) => {
       toast.error(
@@ -70,6 +72,7 @@ function StaffReportDetailRoute() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ["staff-reports"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
       toast.success(t("report.toasts.actionCompleted"));
     },
     onError: (err) => {
@@ -89,6 +92,7 @@ function StaffReportDetailRoute() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ["staff-reports"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
       toast.success(t("report.toasts.lockdownSuccess"));
     },
     onError: (err) => {
@@ -245,6 +249,23 @@ function StaffReportDetailRoute() {
                   }
                 >
                   {t("report.openUserPanel")}
+                </Button>
+              )}
+
+              {report.targetType === "space" && (
+                <Button
+                  size="sm"
+                  color="neutral"
+                  variant="soft"
+                  css={{ alignSelf: "flex-start" }}
+                  onClick={() =>
+                    navigate({
+                      to: "/staff/spaces/$spaceId",
+                      params: { spaceId: report.targetId }
+                    })
+                  }
+                >
+                  {t("report.openSpacePanel")}
                 </Button>
               )}
 

@@ -290,8 +290,8 @@ export const ProfileBlockTypeInspector = observer(
                 value={
                   target.isValid() ? target.format("YYYY-MM-DDTHH:mm") : ""
                 }
-                onChange={(event) => {
-                  const nextTarget = dayjs(event.target.value);
+                onChange={(nextValue) => {
+                  const nextTarget = dayjs(nextValue);
                   if (!nextTarget.isValid()) return;
                   updateSelectedBlock({ targetAt: nextTarget.toISOString() });
                 }}

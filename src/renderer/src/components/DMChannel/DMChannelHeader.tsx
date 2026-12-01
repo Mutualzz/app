@@ -94,9 +94,7 @@ export const DMChannelHeader = observer(
         justifyContent="space-between"
         width="100%"
         px={2.5}
-        py={callStatus ? 1 : 0}
-        height={callStatus ? "auto" : "2.95rem"}
-        minHeight="2.95rem"
+        height="2.95rem"
         css={{
           flexShrink: 0,
           borderBottom: callActive

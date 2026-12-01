@@ -2,6 +2,7 @@ import {
   getSearchAuthorColor,
   getSearchDisplayName
 } from "@components/Channel/messageSearch.utils";
+import { BlockedMessagesNotice } from "@components/Message/BlockedMessagesNotice";
 import { MessagePreviewContent } from "@components/Message/MessagePreviewContent";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -13,6 +14,7 @@ import type { Space } from "@stores/objects/Space";
 import { DeviceMobileIcon, ArrowBendUpLeftIcon } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const ResultCard = styled(Paper)({
@@ -68,11 +70,24 @@ export const MessageSearchResultRow = observer(
     const app = useAppStore();
     const { theme } = useTheme();
     const { t } = useTranslation("chat");
+    const [isRevealed, setIsRevealed] = useState(false);
     const author = message.author;
     const presence = author ? app.presence.get(author.id) : undefined;
     const isMobile = presence?.device === "mobile";
 
     const primaryTextColor = theme.typography.colors.primary || "#dbdee1";
+
+    if (!isRevealed && app.relationships.hasBlocked(message.authorId))
+      return (
+        <ResultCard
+          variant="elevation"
+          elevation={1}
+          surfaceRole="card"
+          css={{ cursor: "default" }}
+        >
+          <BlockedMessagesNotice onToggle={() => setIsRevealed(true)} />
+        </ResultCard>
+      );
 
     return (
       <ResultCard

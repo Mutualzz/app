@@ -10,6 +10,10 @@ import { getInputCodeBlocks } from "./codeBlockDecorations";
 import { UserMention } from "@components/Markdown/components/mention/UserMention";
 import { Emoji } from "@components/Markdown/components/emoji/Emoji";
 import { CustomEmoji } from "@components/Markdown/components/emoji/CustomEmoji";
+import { ChannelLink } from "@components/Markdown/components/mention/ChannelLink";
+import { AppLink } from "@components/Markdown/components/mention/AppLink";
+import { parseAppUrl } from "@utils/appUrl";
+import { Timestamp } from "@components/Markdown/components/Timestamp";
 import { RoleMention } from "@components/Markdown/components/mention/RoleMention";
 import { type MentionType } from "@mutualzz/types";
 import { DefaultMention } from "@components/Markdown/components/mention/DefaultMention";
@@ -135,6 +139,37 @@ export const Element = ({
           return <span {...attributes}>{children}</span>;
       }
     }
+    case "channelLink":
+      return (
+        <ChannelLink channelId={element.id} attributes={attributes}>
+          {children}
+        </ChannelLink>
+      );
+
+    case "appLink": {
+      const link = parseAppUrl(element.url);
+      if (!link)
+        return (
+          <span {...attributes}>
+            {children}
+            {element.url}
+          </span>
+        );
+
+      return (
+        <AppLink link={link} attributes={attributes}>
+          {children}
+        </AppLink>
+      );
+    }
+
+    case "timestamp":
+      return (
+        <Timestamp raw={element.raw} attributes={attributes}>
+          {children}
+        </Timestamp>
+      );
+
     case "line":
     default: {
       const lineIndex = ReactEditor.findPath(editor, element)[0];

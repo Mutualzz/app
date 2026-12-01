@@ -29,6 +29,7 @@ import { useTranslation } from "react-i18next";
 interface Props extends PropsWithChildren {
   message: Message | QueuedMessage;
   header?: boolean;
+  disabled?: boolean;
 }
 
 interface ToolbarContentProps extends Props {
@@ -140,7 +141,7 @@ const ToolbarContent = observer(
 );
 
 export const MessageToolbar = observer(
-  ({ message, header, children }: Props) => {
+  ({ message, header, disabled = false, children }: Props) => {
     const app = useAppStore();
     const [hoverOpen, setHoverOpen] = useState(false);
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -265,8 +266,8 @@ export const MessageToolbar = observer(
           }
           offset={{ mainAxis: header ? -4 : -24, crossAxis: -20 }}
           shift={{ padding: 8 }}
-          disableHoverListener={pickerOpen}
-          open={hoverOpen || pickerOpen}
+          disableHoverListener={pickerOpen || disabled}
+          open={!disabled && (hoverOpen || pickerOpen)}
           onHover={setHoverOpen}
           leaveDelay={pickerOpen ? 0 : 100}
         >

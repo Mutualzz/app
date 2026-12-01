@@ -5,6 +5,15 @@ import { useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 
+interface NameStyleSource {
+  displayNameStyle?: APIDisplayNameStyle | null;
+}
+
+export const resolveNameStyle = (
+  member: NameStyleSource | null | undefined,
+  user: NameStyleSource | null | undefined
+) => member?.displayNameStyle ?? user?.displayNameStyle ?? null;
+
 interface Props {
   userId?: string | null;
   nameStyle?: APIDisplayNameStyle | null;

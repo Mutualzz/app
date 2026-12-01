@@ -2,7 +2,7 @@ import { Paper } from "@components/Paper";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { isValidCustomReminder, toDatetimeLocalValue } from "@mutualzz/client";
-import { Button, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Button, Input, Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,6 @@ interface Props {
 
 export const CustomReminderModal = observer(({ messageId, modalId }: Props) => {
   const app = useAppStore();
-  const { theme } = useTheme();
   const { closeModal } = useModal();
   const { t } = useTranslation("chat");
   const { t: tCommon } = useTranslation("common");
@@ -56,19 +55,12 @@ export const CustomReminderModal = observer(({ messageId, modalId }: Props) => {
         {t("reminders.customTitle")}
       </Typography>
 
-      <input
+      <Input
         type="datetime-local"
+        fullWidth
         value={value}
         min={toDatetimeLocalValue(new Date())}
-        onChange={(event) => setValue(event.target.value)}
-        style={{
-          padding: "8px 10px",
-          borderRadius: 6,
-          border: `1px solid ${theme.colors.surface}`,
-          background: "transparent",
-          color: "inherit",
-          colorScheme: "dark light"
-        }}
+        onChange={setValue}
       />
 
       {!isValid && value && (

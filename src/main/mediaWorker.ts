@@ -4,12 +4,14 @@ import {
   SMTCMonitor,
   type MediaInfo
 } from "@coooookies/windows-smtc-monitor";
+import {
+  MAX_THUMBNAIL_BYTES,
+  REPORT_DEBOUNCE_MS,
+  hasMeaningfulChange,
+  type MediaSnapshot
+} from "./mediaSnapshot";
 
 const monitor = new SMTCMonitor();
-
-const SEEK_TOLERANCE_MS = 2000;
-const REPORT_DEBOUNCE_MS = 250;
-const MAX_THUMBNAIL_BYTES = 8 * 1024 * 1024; // 8 MB
 
 let lastThumbnailKey: string | null = null;
 let currentAppId: string | null = null;
@@ -23,9 +25,7 @@ const trackKeyOf = (session: MediaInfo) =>
     session.media.albumTitle
   ].join("|");
 
-type MediaSnapshot = NonNullable<ReturnType<typeof toSnapshot>>;
-
-const toSnapshot = (session: MediaInfo | null) => {
+const toSnapshot = (session: MediaInfo | null): MediaSnapshot | null => {
   if (!session || !session.media.title) return null;
 
   const positionMs = Math.round(session.timeline.position * 1000);
@@ -52,27 +52,6 @@ const toSnapshot = (session: MediaInfo | null) => {
 
 let lastSent: MediaSnapshot | null = null;
 let reportTimer: ReturnType<typeof setTimeout> | null = null;
-
-const hasMeaningfulChange = (
-  previous: MediaSnapshot | null,
-  next: MediaSnapshot | null
-) => {
-  if (!previous || !next) return previous !== next;
-
-  if (
-    previous.sourceAppId !== next.sourceAppId ||
-    previous.title !== next.title ||
-    previous.artist !== next.artist ||
-    previous.durationMs !== next.durationMs ||
-    previous.isPlaying !== next.isPlaying
-  ) {
-    return true;
-  }
-
-  if (previous.startedAt === null || next.startedAt === null) return false;
-
-  return Math.abs(previous.startedAt - next.startedAt) > SEEK_TOLERANCE_MS;
-};
 
 const reportThumbnail = (session: MediaInfo | null) => {
   if (!session || !session.media.title) {

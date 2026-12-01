@@ -1,8 +1,6 @@
 import {
   baseDarkTheme,
   baseLightTheme,
-  type ThemeStyle,
-  type ThemeType,
   type ColorLike,
   isValidGradient,
   extractColors,
@@ -10,7 +8,7 @@ import {
   type ThemeWallpaper
 } from "@mutualzz/ui-core";
 import type { APITheme } from "@mutualzz/types";
-import { type IObservableArray, makeAutoObservable, observable } from "mobx";
+import { makeAutoObservable, observable } from "mobx";
 import { Theme } from "@stores/objects/Theme";
 import { applyAdaptiveThemeValues } from "@utils/adaptation";
 import {
@@ -35,8 +33,6 @@ export type ThemeCreatorPage =
 
 export type ThemeCreatorLoadedType = "default" | "draft" | "custom";
 
-export type ThemeCreatorFilter = ThemeType | ThemeStyle | "adaptive";
-
 type ThemeColorKey = Exclude<keyof APITheme["colors"], "common">;
 type ThemeCommonColorKey = keyof APITheme["colors"]["common"];
 type ThemeTextColorKey = keyof APITheme["typography"]["colors"];
@@ -46,7 +42,6 @@ export class ThemeCreatorStore {
   panelOpen = false;
   baseline = "";
   values: APITheme;
-  filters: IObservableArray<ThemeCreatorFilter> = observable.array([]);
   loadedType: ThemeCreatorLoadedType = "default";
   errors: ApiErrors = {};
   userInteracted = false;
@@ -317,36 +312,6 @@ export class ThemeCreatorStore {
     this.values = Theme.serialize(theme);
     if (!this.userInteracted) this.userInteracted = true;
     this.markSaved();
-  }
-
-  addFilter(filter: ThemeCreatorFilter) {
-    if (!this.filters.includes(filter)) this.filters.push(filter);
-  }
-
-  removeFilter(filter: ThemeCreatorFilter) {
-    if (!this.filters.includes(filter)) return;
-    this.filters.remove(filter);
-  }
-
-  setFilters(filters: ThemeCreatorFilter[]) {
-    this.filters.replace(filters);
-  }
-
-  resetFilters() {
-    this.filters.clear();
-  }
-
-  filter(themes: Theme[]) {
-    if (this.filters.length === 0) return themes;
-
-    return themes.filter((theme) =>
-      this.filters.some(
-        (filter) =>
-          theme.type === filter ||
-          theme.style === filter ||
-          (filter === "adaptive" && theme.adaptive)
-      )
-    );
   }
 
   setLoadedType(type: ThemeCreatorLoadedType) {

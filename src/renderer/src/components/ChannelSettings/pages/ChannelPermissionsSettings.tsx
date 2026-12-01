@@ -12,6 +12,7 @@ import {
   overwriteDraftsEqual,
   overwriteKey,
   parseKey,
+  serializeOverwriteDraft,
   toggleOverwriteState,
   type OverwriteDraft,
   type OverwriteState
@@ -25,7 +26,6 @@ import { scrollToPermissionCategory } from "@components/Permissions/permissionEd
 import { channelPermissionGroups } from "@mutualzz/i18n";
 import { type APIChannel, ChannelType } from "@mutualzz/types";
 import {
-  Fragment,
   type JSX,
   type ReactNode,
   useEffect,
@@ -35,8 +35,6 @@ import {
 } from "react";
 import {
   Box,
-  ButtonGroup,
-  Divider,
   IconSlot,
   InputDefault,
   Stack,
@@ -44,11 +42,18 @@ import {
   useTheme
 } from "@mutualzz/ui-web";
 import { Paper } from "@components/Paper";
-import { Button } from "@components/Button";
+import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
+import { SettingsSection } from "@components/UserSettings/SettingsField";
 import { IconButton } from "@components/IconButton";
 import { PermissionEditorControls } from "@components/Permissions/PermissionEditorControls";
-import { dynamicElevation, formatColor } from "@mutualzz/ui-core";
+import {
+  dynamicElevation,
+  formatColor,
+  mixTransparent,
+  typographyColorVar
+} from "@mutualzz/ui-core";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 import {
   CheckIcon,
   MinusIcon,
@@ -98,7 +103,7 @@ const StateBtn = ({
     neutral: <MinusIcon weight="bold" size={13} />
   };
 
-  const c = colorMap[state];
+  const stateColor = colorMap[state];
 
   return (
     <Stack
@@ -110,14 +115,14 @@ const StateBtn = ({
         height: 26,
         borderRadius: 6,
         cursor: "pointer",
-        border: `2px solid ${active ? c : `${c}44`}`,
-        background: active ? `${c}22` : "transparent",
-        color: active ? c : `${c}66`,
+        border: `2px solid ${active ? stateColor : `${stateColor}44`}`,
+        background: active ? `${stateColor}22` : "transparent",
+        color: active ? stateColor : `${stateColor}66`,
         transition: "border 0.12s, background 0.12s, color 0.12s",
         "&:hover": {
-          border: `2px solid ${c}`,
-          background: `${c}22`,
-          color: c
+          border: `2px solid ${stateColor}`,
+          background: `${stateColor}22`,
+          color: stateColor
         }
       }}
     >
@@ -139,7 +144,6 @@ const PermissionRow = ({
   draft: OverwriteDraft;
   onChange: (next: OverwriteDraft) => void;
 }) => {
-  const { theme } = useTheme();
   const current = getState(draft, flag);
 
   const toggle = (next: OverwriteState) => {
@@ -151,24 +155,14 @@ const PermissionRow = ({
       direction="row"
       alignItems="center"
       justifyContent="space-between"
-      px={2}
-      py={1.25}
-      borderRadius={6}
-      css={{
-        "&:hover": {
-          background: formatColor(dynamicElevation(theme.colors.surface, 4), {
-            alpha: 60,
-            format: "hexa"
-          })
-        }
-      }}
+      spacing={2}
     >
-      <Stack direction="column" spacing={0.25} flex={1}>
-        <Typography fontWeight="bold" level="label-sm">
+      <Stack direction="column" spacing={0.5} flex={1} minWidth={0}>
+        <Typography level="body-md" fontWeight="bold">
           {label}
         </Typography>
         {description && (
-          <Typography level="body-xs" textColor="muted">
+          <Typography level="body-sm" textColor="muted">
             {description}
           </Typography>
         )}
@@ -295,6 +289,9 @@ const TargetItem = ({
 };
 
 const MEMBER_PICKER_PAGE_SIZE = 50;
+const TARGET_LIST_WIDTH = 190;
+const CONTROLS_HEIGHT = 80;
+const panelDivider = `1px solid ${mixTransparent(typographyColorVar("primary"), 12)}`;
 
 const AddOverwritePicker = observer(
   ({
@@ -464,7 +461,6 @@ export const ChannelPermissionsSettings = observer(
     const app = useAppStore();
     const { openModal } = useModal();
     const { t } = useTranslation("space");
-    const { t: tCommon } = useTranslation("common");
 
     const buildDrafts = (): DraftMap =>
       buildOverwriteDraftMap(channel.overwrites);
@@ -498,7 +494,7 @@ export const ChannelPermissionsSettings = observer(
             const oldBase = prevBases.get(key);
             if (oldBase && !overwriteDraftsEqual(draft, oldBase)) {
               next.set(key, draft);
-            } else if (!synced.has(key)) {
+            } else if (!oldBase && !synced.has(key)) {
               next.set(key, draft);
             }
           }
@@ -510,7 +506,7 @@ export const ChannelPermissionsSettings = observer(
       });
 
       setSelectedKey((prev) => {
-        if (prev && buildDrafts().has(prev)) return prev;
+        if (prev && (drafts.has(prev) || buildDrafts().has(prev))) return prev;
         const first = channel.overwrites[0];
         return first ? overwriteKey(first) : null;
       });
@@ -518,38 +514,26 @@ export const ChannelPermissionsSettings = observer(
 
     const dirtyKeys = getDirtyOverwriteKeys(drafts, bases);
 
-    const { mutate: saveOverwrite, isPending: saving } = useMutation({
-      mutationKey: ["save-channel-overwrite", channel.id, selectedKey],
+    const { mutate: saveOverwrites, isPending: saving } = useMutation({
+      mutationKey: ["save-channel-overwrites", channel.id],
       mutationFn: async () => {
-        if (!selectedKey) return null;
-        const draft = drafts.get(selectedKey);
-        if (!draft) return null;
+        for (const key of dirtyKeys) {
+          const draft = drafts.get(key);
+          if (!draft) continue;
 
-        const { id, kind } = parseKey(selectedKey);
-        const body = {
-          allow: draft.allow.toString(),
-          deny: draft.deny.toString()
-        };
+          const { id, kind } = parseKey(key);
+          const data = await app.rest.put<APIChannel>(
+            `/channels/${channel.id}/permissions/${id}?type=${kind}`,
+            serializeOverwriteDraft(draft)
+          );
 
-        return app.rest.put<APIChannel>(
-          `/channels/${channel.id}/permissions/${id}?type=${kind}`,
-          body
-        );
+          space.updateChannel(data);
+          setBases((previous) => new Map(previous).set(key, { ...draft }));
+        }
       },
-      onSuccess: (data) => {
-        if (!data || !selectedKey) return;
-
-        space.updateChannel(data);
-
-        const draft = drafts.get(selectedKey)!;
-        setBases((prev) => {
-          const next = new Map(prev);
-          next.set(selectedKey, { ...draft });
-          return next;
-        });
-
-        space.members.me?.invalidateChannelPermCache?.();
-      }
+      onSettled: () => space.members.me?.invalidateChannelPermCache?.(),
+      onError: (error) =>
+        toast.error(error.message || t("profile.genericError"))
     });
 
     const { mutate: deleteOverwrite } = useMutation({
@@ -603,12 +587,21 @@ export const ChannelPermissionsSettings = observer(
       setDrafts((prev) => new Map(prev).set(key, next));
     };
 
-    const resetSelected = () => {
-      if (!selectedKey) return;
-      const base = bases.get(selectedKey);
-      // If never saved, reset back to all-neutral (0n, 0n)
-      updateDraft(selectedKey, base ? { ...base } : { allow: 0n, deny: 0n });
+    const resetOverwrites = () => {
+      setDrafts(new Map(bases));
+      setSelectedKey((previous) =>
+        previous && bases.has(previous)
+          ? previous
+          : ([...bases.keys()].at(0) ?? null)
+      );
     };
+
+    useSettingsDraft({
+      dirty: dirtyKeys.size > 0,
+      saving,
+      onSave: saveOverwrites,
+      onReset: resetOverwrites
+    });
 
     const targetEntries: TargetEntry[] = [...drafts.keys()].map((key) => {
       const { id, kind } = parseKey(key);
@@ -673,24 +666,26 @@ export const ChannelPermissionsSettings = observer(
     const existingKeys = new Set(drafts.keys());
     const selectedDraft = selectedKey ? drafts.get(selectedKey) : null;
     const selectedEntry = selectedKey
-      ? targetEntries.find((e) => e.key === selectedKey)
+      ? targetEntries.find((entry) => entry.key === selectedKey)
       : null;
-    const isSelectedDirty = selectedKey ? dirtyKeys.has(selectedKey) : false;
 
     return (
-      <Stack direction="row" flex={1} minWidth={0} height="100%" minHeight={0}>
-        <Paper
+      <Stack
+        direction="row"
+        flex={1}
+        minWidth={0}
+        height="100%"
+        minHeight={0}
+        css={{ borderTop: panelDivider }}
+      >
+        <Stack
           direction="column"
-          borderLeft="0 !important"
-          borderTop="0 !important"
-          borderBottom="0 !important"
+          flexShrink={0}
           spacing={2}
-          minWidth="10em"
-          maxWidth="10em"
-          width="100%"
-          elevation={app.settings?.preferEmbossed ? 3 : 1}
+          width={TARGET_LIST_WIDTH}
           py={2.5}
-          px={1.25}
+          px={2}
+          css={{ borderRight: panelDivider, overflowY: "auto" }}
         >
           <Stack
             direction="row"
@@ -743,7 +738,7 @@ export const ChannelPermissionsSettings = observer(
               />
             ))}
           </Stack>
-        </Paper>
+        </Stack>
 
         <Stack
           direction="column"
@@ -789,113 +784,54 @@ export const ChannelPermissionsSettings = observer(
                     disableContextMenu
                   />
                 )}
-                <Typography
-                  level="label-sm"
-                  fontFamily="monospace"
-                  weight="bold"
-                >
+                <Typography level="title-sm" fontWeight={700}>
                   {selectedEntry?.label}
                 </Typography>
               </Stack>
 
-              <PermissionEditorControls
-                search={permissionSearch}
-                onSearchChange={setPermissionSearch}
-                categories={permissionCategories}
-                onCategoryJump={handlePermissionCategoryJump}
-              />
+              <Paper
+                variant="elevation"
+                elevation={app.settings?.preferEmbossed ? 5 : 3}
+                direction="row"
+                alignItems="center"
+                borderRadius={12}
+                py={2}
+                px={3}
+                css={{ position: "sticky", top: 0, zIndex: 2 }}
+              >
+                <PermissionEditorControls
+                  search={permissionSearch}
+                  onSearchChange={setPermissionSearch}
+                  categories={permissionCategories}
+                  onCategoryJump={handlePermissionCategoryJump}
+                />
+              </Paper>
 
               {visiblePermissionGroups.length === 0 ? (
                 <Typography textColor="muted" textAlign="center" py={4}>
                   {t("roles.permissions.emptySearch")}
                 </Typography>
               ) : (
-                visiblePermissionGroups.map((group, gi) => {
-                  return (
-                    <Stack
-                      key={group.id}
-                      direction="column"
-                      spacing={1}
-                      data-permission-category={group.id}
-                    >
-                      <Typography
-                        level="body-sm"
-                        textColor="secondary"
-                        fontWeight="bold"
-                        px={2}
-                      >
-                        {group.title}
-                      </Typography>
-                      <Stack direction="column" spacing={0.25}>
-                        {group.items.map((item, ii) => (
-                          <Fragment key={item.flag}>
-                            <PermissionRow
-                              {...item}
-                              draft={selectedDraft}
-                              onChange={(next) =>
-                                updateDraft(selectedKey, next)
-                              }
-                            />
-                            {ii < group.items.length - 1 && (
-                              <Divider css={{ opacity: 0.15 }} />
-                            )}
-                          </Fragment>
-                        ))}
-                      </Stack>
-                      {gi < visiblePermissionGroups.length - 1 && (
-                        <Divider
-                          css={{ opacity: 0.35, marginTop: "0.25rem" }}
+                visiblePermissionGroups.map((group) => (
+                  <div
+                    key={group.id}
+                    data-permission-category={group.id}
+                    css={{ scrollMarginTop: CONTROLS_HEIGHT }}
+                  >
+                    <SettingsSection title={group.title}>
+                      {group.items.map((item) => (
+                        <PermissionRow
+                          key={item.flag}
+                          {...item}
+                          draft={selectedDraft}
+                          onChange={(next) => updateDraft(selectedKey, next)}
                         />
-                      )}
-                    </Stack>
-                  );
-                })
+                      ))}
+                    </SettingsSection>
+                  </div>
+                ))
               )}
             </Stack>
-          )}
-
-          {isSelectedDirty && (
-            <Box
-              mt="auto"
-              position="sticky"
-              bottom={0}
-              zIndex={10}
-              display="flex"
-              justifyContent="center"
-            >
-              <Paper
-                direction="row"
-                variant="elevation"
-                py={2}
-                px={4}
-                elevation={app.settings?.preferEmbossed ? 5 : 3}
-                justifyContent="space-between"
-                alignItems="center"
-                borderRadius={12}
-                width="100%"
-                maxWidth="min(960px, calc(100% - 32px))"
-              >
-                <Typography level="body-sm">
-                  {t("roles.unsavedChanges")}
-                </Typography>
-                <ButtonGroup disabled={saving} spacing={10}>
-                  <Button
-                    color="danger"
-                    variant="plain"
-                    onClick={resetSelected}
-                  >
-                    {tCommon("reset")}
-                  </Button>
-                  <Button
-                    variant="solid"
-                    color="success"
-                    onClick={() => saveOverwrite()}
-                  >
-                    {tCommon("saveChanges")}
-                  </Button>
-                </ButtonGroup>
-              </Paper>
-            </Box>
           )}
         </Stack>
       </Stack>

@@ -16,8 +16,15 @@ import {
   type APIRelationship,
   type APIRole,
   type APISpace,
+  type APIPartnerApplication,
+  type APIReport,
+  type APIStaffAction,
+  type APIStaffApplication,
+  type APIStaffNote,
+  type APIStaffSpace,
   type APISpaceBan,
   type APISpaceMember,
+  type APISpaceMemberProfileUpdateEvent,
   type APIUser,
   type APIUserProfile,
   type APIUserSettings,
@@ -42,7 +49,8 @@ import {
   type APIMessageReminderWithMessage,
   type APIScheduledMessage,
   type APINotification,
-  type DiscordImportProgressPayload
+  type DiscordImportProgressPayload,
+  type OnboardingStep
 } from "@mutualzz/types";
 import {
   type Codec,
@@ -58,6 +66,9 @@ import {
 import { makeAutoObservable } from "mobx";
 import type { AppStore } from "./App.store";
 import type { BridgeAdvancementDetails } from "./BridgeChat.store";
+import type { BridgeServerSettings } from "@components/SpaceSettings/pages/general/minecraftBridge/types";
+import { spaceNotificationText } from "@components/NotificationCenter/spaceNotificationText";
+import type { StaffQueueCounts } from "@components/Staff/staffQueues";
 import {
   buildDesktopPresenceFromProcesses,
   ensureRemoteGameCatalog,
@@ -70,6 +81,7 @@ import { toast } from "react-toastify";
 import { MessageToast } from "@renderer/components/Toast/MessageToast"; // We have to create our own GatewayStatus "enum" to avoid issues with SSR
 import i18n from "@renderer/i18n";
 import type { Message } from "@stores/objects/Message";
+import { plainMessagePreview } from "@utils/plainMessagePreview";
 import { channelLocationLabel } from "@utils/channelLocationLabel";
 import {
   clearMentionCaches,
@@ -324,6 +336,10 @@ export class GatewayStore {
       this.handleScheduledCustomStatusExpired;
     this.restoreResumeState();
     this.bindLifecycleHandlers();
+  }
+
+  get currentSessionId() {
+    return this.sessionId;
   }
 
   private restoreResumeState() {
@@ -675,7 +691,8 @@ export class GatewayStore {
     if (this.reconnecting) return;
 
     this.reconnecting = true;
-    const delay = this.reconnectTimeout || RECONNECT_TIMEOUT;
+    const baseDelay = this.reconnectTimeout || RECONNECT_TIMEOUT;
+    const delay = baseDelay * (0.5 + Math.random());
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.reconnecting = false;
@@ -1139,6 +1156,17 @@ export class GatewayStore {
     );
   }
 
+  async updateOnboarding(step: OnboardingStep | null) {
+    const ack = await this.request<{ step: OnboardingStep | null }>(
+      GatewayOpcodes.OnboardingUpdate,
+      { step }
+    );
+    if (!ack.ok) return false;
+
+    this.app.settings?.setOnboardingStep(ack.step);
+    return true;
+  }
+
   async listBookmarks() {
     const ack = await this.request<{
       bookmarks: APIMessageBookmarkWithMessage[];
@@ -1166,6 +1194,184 @@ export class GatewayStore {
       this.app.spaces.get(spaceId)?.members.update(ack.member);
     }
     return ack;
+  }
+
+  createBridgeSetupCode(bridgeId: string) {
+    return this.request<{ code: string; expiresAt: string }>(
+      GatewayOpcodes.BridgeSetupCode,
+      { bridgeId }
+    );
+  }
+
+  redeemBridgeSetupCode(bridgeId: string, code: string) {
+    return this.request<{ serverId: string }>(
+      GatewayOpcodes.BridgeSetupRedeem,
+      { bridgeId, code }
+    );
+  }
+
+  removeBridgeServer(bridgeId: string, serverId: string) {
+    return this.request<{ serverId: string }>(
+      GatewayOpcodes.BridgeServerRemove,
+      { bridgeId, serverId }
+    );
+  }
+
+  updateBridgeServerSettings(
+    bridgeId: string,
+    serverId: string,
+    patch: Partial<BridgeServerSettings>
+  ) {
+    return this.request<{ serverId: string; settings: BridgeServerSettings }>(
+      GatewayOpcodes.BridgeServerSettings,
+      { bridgeId, serverId, ...patch }
+    );
+  }
+
+  listStaffSpaces(filter: { query?: string; flag?: string; before?: string }) {
+    return this.request<{ spaces: APIStaffSpace[]; hasMore: boolean }>(
+      GatewayOpcodes.StaffSpaceList,
+      {
+        ...(filter.query ? { query: filter.query } : {}),
+        ...(filter.flag ? { flag: filter.flag } : {}),
+        ...(filter.before ? { before: filter.before } : {})
+      }
+    );
+  }
+
+  setStaffSpaceFlag(spaceId: string, flag: string, enabled: boolean) {
+    return this.request<{ spaceId: string; flags: bigint }>(
+      GatewayOpcodes.StaffSpaceFlagSet,
+      { spaceId, flag, enabled }
+    );
+  }
+
+  getStaffSpace(spaceId: string) {
+    return this.request<{ space: APIStaffSpace }>(
+      GatewayOpcodes.StaffSpaceGet,
+      { spaceId }
+    );
+  }
+
+  listStaffSpaceActions(spaceId: string, before?: string) {
+    return this.request<{ actions: APIStaffAction[]; hasMore: boolean }>(
+      GatewayOpcodes.StaffSpaceActionList,
+      { spaceId, ...(before ? { before } : {}) }
+    );
+  }
+
+  setStaffSpaceLockdown(spaceId: string, enabled: boolean, reason: string) {
+    return this.request<{ space: APIStaffSpace }>(
+      GatewayOpcodes.StaffSpaceLockdownSet,
+      { spaceId, enabled, reason }
+    );
+  }
+
+  setStaffSpaceVanity(
+    spaceId: string,
+    vanityCode: string | null,
+    reason: string
+  ) {
+    return this.request<{ space: APIStaffSpace }>(
+      GatewayOpcodes.StaffSpaceVanitySet,
+      { spaceId, vanityCode, reason }
+    );
+  }
+
+  deleteStaffSpace(spaceId: string, reason: string) {
+    return this.request<{ spaceId: string }>(GatewayOpcodes.StaffSpaceDelete, {
+      spaceId,
+      reason
+    });
+  }
+
+  listStaffSpaceNotes(spaceId: string, before?: string) {
+    return this.request<{ notes: APIStaffNote[]; hasMore: boolean }>(
+      GatewayOpcodes.StaffSpaceNoteList,
+      { spaceId, ...(before ? { before } : {}) }
+    );
+  }
+
+  addStaffSpaceNote(spaceId: string, content: string) {
+    return this.request<{ note: APIStaffNote }>(
+      GatewayOpcodes.StaffSpaceNoteAdd,
+      { spaceId, content }
+    );
+  }
+
+  listStaffReports(
+    target: { userId: string } | { spaceId: string },
+    before?: string
+  ) {
+    return this.request<{ reports: APIReport[]; hasMore: boolean }>(
+      GatewayOpcodes.StaffReportList,
+      { ...target, ...(before ? { before } : {}) }
+    );
+  }
+
+  listStaffActions(filter: {
+    actorId?: string;
+    category?: string;
+    before?: string;
+  }) {
+    return this.request<{ actions: APIStaffAction[]; hasMore: boolean }>(
+      GatewayOpcodes.StaffActionList,
+      {
+        ...(filter.actorId ? { actorId: filter.actorId } : {}),
+        ...(filter.category ? { category: filter.category } : {}),
+        ...(filter.before ? { before: filter.before } : {})
+      }
+    );
+  }
+
+  listStaffActors() {
+    return this.request<{ actors: APIStaffAction["actor"][] }>(
+      GatewayOpcodes.StaffActorList,
+      {}
+    );
+  }
+
+  getSpaceVanity(spaceId: string) {
+    return this.request<{
+      uses: number;
+      application: APIPartnerApplication | null;
+      canReapplyAt: string | null;
+    }>(GatewayOpcodes.SpaceVanityGet, { spaceId });
+  }
+
+  submitPartnerApplication(spaceId: string, pitch: string) {
+    return this.request<{ application: APIPartnerApplication }>(
+      GatewayOpcodes.PartnerApplicationSubmit,
+      { spaceId, pitch }
+    );
+  }
+
+  listStaffApplications(filter: { status?: string; before?: string }) {
+    return this.request<{
+      applications: APIStaffApplication[];
+      hasMore: boolean;
+    }>(GatewayOpcodes.StaffApplicationList, {
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.before ? { before: filter.before } : {})
+    });
+  }
+
+  reviewStaffApplication(
+    applicationId: string,
+    accepted: boolean,
+    response?: string
+  ) {
+    return this.request<{ application: APIStaffApplication }>(
+      GatewayOpcodes.StaffApplicationReview,
+      { applicationId, accepted, ...(response ? { response } : {}) }
+    );
+  }
+
+  getStaffQueueCounts() {
+    return this.request<{ counts: StaffQueueCounts }>(
+      GatewayOpcodes.StaffQueueCounts,
+      {}
+    );
   }
 
   setReminder(messageId: string, remindAt: string) {
@@ -1494,6 +1700,10 @@ export class GatewayStore {
       this.onSpaceMemberUpdate
     );
     this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceMemberProfileUpdate,
+      this.onSpaceMemberProfileUpdate
+    );
+    this.dispatchHandlers.set(
       GatewayDispatchEvents.SpaceMemberListUpdate,
       this.onSpaceMemberListUpdate
     );
@@ -1627,6 +1837,10 @@ export class GatewayStore {
       this.onBridgeUpdate
     );
     this.dispatchHandlers.set(
+      GatewayDispatchEvents.BridgeServersUpdate,
+      this.onBridgeServersUpdate
+    );
+    this.dispatchHandlers.set(
       GatewayDispatchEvents.BridgeInventoryUpdate,
       this.onBridgeInventoryUpdate
     );
@@ -1713,6 +1927,9 @@ export class GatewayStore {
 
     for (const ackEvent of [
       GatewayDispatchEvents.BridgeInventoryEditAck,
+      GatewayDispatchEvents.BridgeSetupAck,
+      GatewayDispatchEvents.BridgeServerRemoveAck,
+      GatewayDispatchEvents.BridgeServerSettingsAck,
       GatewayDispatchEvents.LyricsResult,
       GatewayDispatchEvents.ActivityArtResult,
       GatewayDispatchEvents.MessageBookmarkAck,
@@ -1721,8 +1938,11 @@ export class GatewayStore {
       GatewayDispatchEvents.ScheduledMessageAck,
       GatewayDispatchEvents.NotificationAck,
       GatewayDispatchEvents.MentionAck,
+      GatewayDispatchEvents.StaffAck,
+      GatewayDispatchEvents.SpaceVanityAck,
       GatewayDispatchEvents.DiscordImportAck,
-      GatewayDispatchEvents.SpaceMembersChunk
+      GatewayDispatchEvents.SpaceMembersChunk,
+      GatewayDispatchEvents.OnboardingAck
     ]) {
       this.dispatchHandlers.set(ackEvent, this.resolveRequest);
     }
@@ -2214,6 +2434,7 @@ export class GatewayStore {
     this.app.themes.addAll(themes);
     this.app.spaces.addAll(spaces);
     this.app.channels.addAll(channels);
+    this.app.channels.all.forEach((channel) => channel.messages.clear());
     this.app.relationships.addAll(relationships);
     this.app.bookmarks.replaceAll(bookmarkedMessageIds ?? []);
     this.app.reminders.replaceAll(reminders ?? []);
@@ -2676,7 +2897,8 @@ export class GatewayStore {
     if (!space) return;
 
     space.removeChannel(payload.id);
-    this.app.channels.setPreferredActive();
+    if (this.app.channels.activeId === payload.id)
+      this.app.channels.setPreferredActive();
   };
 
   private onChannelRecipientAdd = (payload: {
@@ -2728,7 +2950,8 @@ export class GatewayStore {
       space.removeChannel(channel.id);
     }
 
-    this.app.channels.setPreferredActive();
+    if (payload.some((channel) => channel.id === this.app.channels.activeId))
+      this.app.channels.setPreferredActive();
   };
 
   private onMessageAck = (payload: {
@@ -2850,8 +3073,10 @@ export class GatewayStore {
       return;
     }
 
+    const isBlocked = this.app.relationships.hasBlocked(payload.authorId);
+
     const mentionKind = this.mentionKindFor(payload, channel);
-    if (mentionKind)
+    if (mentionKind && !isBlocked)
       insertMentionIntoCaches(
         this.app.queryClient,
         payload,
@@ -2863,6 +3088,8 @@ export class GatewayStore {
       void this.app.readStates.ack(payload.channelId, payload.id);
       return;
     }
+
+    if (isBlocked) return;
 
     const isDM =
       channel.type === ChannelType.DM || channel.type === ChannelType.GroupDM;
@@ -3054,11 +3281,25 @@ export class GatewayStore {
     this.app.spaces.get(payload.spaceId)?.members.update(payload);
   };
 
+  private onSpaceMemberProfileUpdate = (
+    payload: APISpaceMemberProfileUpdateEvent
+  ) => {
+    void this.app.profiles.onSpaceProfileChanged(
+      payload.spaceId,
+      payload.userId
+    );
+    void this.app.queryClient.invalidateQueries({
+      queryKey: ["space-profile", payload.spaceId, payload.userId]
+    });
+  };
+
   private onSpaceMemberRemove = (
     payload: Pick<APISpaceMember, "spaceId" | "userId"> & {
       reason?: string | null;
     }
   ) => {
+    this.app.profiles.forgetSpaceProfile(payload.spaceId, payload.userId);
+
     const space = this.app.spaces.get(payload.spaceId);
     if (!space) return;
 
@@ -3347,6 +3588,54 @@ export class GatewayStore {
     );
   };
 
+  lastBridgePairing: {
+    bridgeId: string;
+    serverId: string;
+    count: number;
+  } | null = null;
+
+  private onBridgeServersUpdate = (payload: {
+    bridgeId: string;
+    spaceId: string;
+    pairedServerId?: string;
+    bans?: boolean;
+    members?: boolean;
+    inventories?: boolean;
+    created?: boolean;
+    deleted?: boolean;
+  }) => {
+    void this.app.queryClient.invalidateQueries({
+      queryKey: ["space", payload.spaceId, "bridge"],
+      exact: true
+    });
+    if (payload.bans)
+      void this.app.queryClient.invalidateQueries({
+        queryKey: ["space", payload.spaceId, "bridge", "bans"]
+      });
+    if (payload.members)
+      void this.app.queryClient.invalidateQueries({
+        queryKey: ["space", payload.spaceId, "bridge", "members"]
+      });
+    if (payload.inventories)
+      void this.app.queryClient.invalidateQueries({
+        queryKey: ["bridges", payload.bridgeId, "inventories"]
+      });
+    if (payload.created)
+      void this.app.queryClient.invalidateQueries({
+        queryKey: ["me", "bridges"],
+        exact: true
+      });
+    if (payload.deleted)
+      this.onBridgeMemberRemove({ bridgeId: payload.bridgeId });
+    if (payload.pairedServerId) {
+      this.lastBridgePairing = {
+        bridgeId: payload.bridgeId,
+        serverId: payload.pairedServerId,
+        count: (this.lastBridgePairing?.count ?? 0) + 1
+      };
+    }
+  };
+
   private onBridgeUpdate = (payload: {
     id: string;
     name: string;
@@ -3587,9 +3876,12 @@ export class GatewayStore {
     const location = isDirect
       ? channel.name
       : `#${channel.name}${channel.space ? `, ${channel.space.name}` : ""}`;
-    const plainContent = (message.content ?? "")
-      .replace(/<@!?(\d+)>|<@&(\d+)>/g, "")
-      .trim();
+    const plainContent = plainMessagePreview(
+      (message.content ?? "").replace(/<@!?(\d+)>|<@&(\d+)>/g, ""),
+      this.app,
+      i18n.t,
+      i18n.language
+    ).trim();
 
     this.app.desktopNotifications.show({
       title: location ? `${authorName} (${location})` : authorName,
@@ -3635,6 +3927,14 @@ export class GatewayStore {
             })
           };
         }
+        case "space_flag_granted":
+        case "space_flag_revoked":
+        case "space_vanity_changed":
+        case "space_partner_rejected":
+          return {
+            title: i18n.t("common:notifications.forYou"),
+            body: spaceNotificationText(notification, i18n.t)
+          };
         case "scheduled_sent":
           return null;
       }

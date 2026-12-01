@@ -2,6 +2,7 @@ import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { ListSkeleton } from "@components/Skeletons";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
+import { STAFF_QUEUE_COUNTS_KEY } from "@components/Staff/staffQueues";
 import { useAppStore } from "@hooks/useStores";
 import type { APIAppeal } from "@mutualzz/types";
 import { Option, Select, Stack, Textarea, Typography } from "@mutualzz/ui-web";
@@ -83,6 +84,7 @@ function StaffAppealsRoute() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff-appeals"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
     },
     onError: (err) => {
       toast.error(

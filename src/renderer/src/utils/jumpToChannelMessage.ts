@@ -5,9 +5,8 @@ import type { Channel } from "@stores/objects/Channel";
 const SCROLL_RETRY_MS = 50;
 const SCROLL_RETRY_ATTEMPTS = 40;
 
-function highlightMessage(el: HTMLElement, theme: Theme) {
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
-  el.animate(
+const highlightMessage = (element: HTMLElement, theme: Theme) => {
+  element.animate(
     [
       {
         backgroundColor: formatColor(theme.colors.info, {
@@ -19,43 +18,27 @@ function highlightMessage(el: HTMLElement, theme: Theme) {
     ],
     { duration: 2000, easing: "ease-out" }
   );
-}
+};
 
-function tryScrollToMessage(messageId: string, theme: Theme) {
-  const el = document.getElementById(`message-${messageId}`);
-  if (!el) return false;
-
-  highlightMessage(el, theme);
-  return true;
-}
-
-async function waitForScroll(
-  messageId: string,
-  theme: Theme,
-  revealMessage?: (messageId: string) => void
-) {
-  for (let attempt = 0; attempt < SCROLL_RETRY_ATTEMPTS; attempt++) {
-    if (tryScrollToMessage(messageId, theme)) return true;
-    revealMessage?.(messageId);
-    await new Promise((resolve) => setTimeout(resolve, SCROLL_RETRY_MS));
-  }
-
-  return false;
-}
-
-export async function jumpToChannelMessage(
+export const jumpToChannelMessage = async (
   channel: Channel | null | undefined,
   messageId: string,
   theme: Theme,
-  revealMessage?: (messageId: string) => void
-) {
-  if (!channel) return false;
+  revealMessage: (messageId: string) => void
+) => {
+  if (!channel || !(await channel.messages.jumpTo(messageId))) return false;
 
-  if (tryScrollToMessage(messageId, theme)) return true;
+  for (let attempt = 0; attempt < SCROLL_RETRY_ATTEMPTS; attempt++) {
+    revealMessage(messageId);
+    await new Promise((resolve) => setTimeout(resolve, SCROLL_RETRY_MS));
 
-  if (!channel.messages.has(messageId)) {
-    await channel.getMessages(false, 50, undefined, undefined, messageId);
+    const element = document.getElementById(`message-${messageId}`);
+    if (!element) continue;
+
+    element.scrollIntoView({ block: "center" });
+    highlightMessage(element, theme);
+    return true;
   }
 
-  return waitForScroll(messageId, theme, revealMessage);
-}
+  return false;
+};

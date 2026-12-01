@@ -1,6 +1,13 @@
 import { app } from "electron";
 import { existsSync } from "fs";
+import { rm } from "fs/promises";
 import path from "path";
+import {
+  bootstrapperCommand,
+  configDirectory,
+  isDesktopEntryWritten,
+  writeDesktopEntry
+} from "./desktopEntry";
 
 const AUTOSTART_NAME = "Mutualzz";
 
@@ -21,7 +28,28 @@ function autostartExecutablePath(): string {
   return process.execPath;
 }
 
-export function setAutostart(enabled: boolean): void {
+function linuxAutostart() {
+  return {
+    entryPath: path.join(
+      configDirectory(),
+      "autostart",
+      app.isPackaged ? "mutualzz.desktop" : "mutualzz-dev.desktop"
+    ),
+    entry: {
+      name: app.isPackaged ? AUTOSTART_NAME : `${AUTOSTART_NAME} (dev)`,
+      command: bootstrapperCommand()
+    }
+  };
+}
+
+export async function setAutostart(enabled: boolean): Promise<void> {
+  if (process.platform === "linux") {
+    const { entryPath, entry } = linuxAutostart();
+    if (enabled) await writeDesktopEntry(entryPath, entry);
+    else await rm(entryPath, { force: true });
+    return;
+  }
+
   app.setLoginItemSettings({
     openAtLogin: enabled,
     path: autostartExecutablePath(),
@@ -29,7 +57,12 @@ export function setAutostart(enabled: boolean): void {
   });
 }
 
-export function getAutostart(): boolean {
+export async function getAutostart(): Promise<boolean> {
+  if (process.platform === "linux") {
+    const { entryPath, entry } = linuxAutostart();
+    return isDesktopEntryWritten(entryPath, entry);
+  }
+
   const expected = autostartExecutablePath();
   const settings = app.getLoginItemSettings({
     path: expected

@@ -10,6 +10,7 @@ import { Stack, Typography } from "@mutualzz/ui-web";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
+import { plainMessagePreview } from "@utils/plainMessagePreview";
 import { observer } from "mobx-react-lite";
 import { Trans, useTranslation } from "react-i18next";
 import {
@@ -25,14 +26,20 @@ const ScheduledMessageCard = observer(
   ({ scheduled }: { scheduled: APIScheduledMessage }) => {
     const app = useAppStore();
     const { openModal } = useModal();
-    const { t } = useTranslation("chat");
+    const { t, i18n } = useTranslation("chat");
     const { t: tCommon } = useTranslation("common");
     const channel = app.channels.get(scheduled.channelId);
 
+    const plainContent = plainMessagePreview(
+      scheduled.content ?? "",
+      app,
+      i18n.t,
+      i18n.language
+    );
     const preview =
-      scheduled.content && scheduled.content.length > PREVIEW_MAX_CHARS
-        ? `${scheduled.content.slice(0, PREVIEW_MAX_CHARS)}…`
-        : scheduled.content;
+      plainContent.length > PREVIEW_MAX_CHARS
+        ? `${plainContent.slice(0, PREVIEW_MAX_CHARS)}…`
+        : plainContent;
 
     const isFailed = scheduled.status === "failed";
     const isSending = scheduled.status === "sending";

@@ -1,5 +1,8 @@
 import { interpolateNodes, nameToken } from "@utils/interpolateNodes";
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import {
+  resolveNameStyle,
+  UserDisplayName
+} from "@components/User/UserDisplayName";
 import { observer } from "mobx-react-lite";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography } from "@mutualzz/ui-web";
@@ -17,6 +20,10 @@ export const TypingIndicator = observer(
     }
 
     const users = app.typing.getUsersTyping(channelId);
+    const typingSpaceId = app.channels.get(channelId)?.spaceId;
+    const typingSpace = typingSpaceId
+      ? app.spaces.get(typingSpaceId)
+      : undefined;
 
     if (users.length === 0) return null;
 
@@ -24,7 +31,7 @@ export const TypingIndicator = observer(
       <UserDisplayName
         key={user.id}
         userId={user.id}
-        nameStyle={user.displayNameStyle}
+        nameStyle={resolveNameStyle(typingSpace?.members.get(user.id), user)}
       >
         {user.displayName}
       </UserDisplayName>

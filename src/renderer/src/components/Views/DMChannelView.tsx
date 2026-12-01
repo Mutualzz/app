@@ -11,6 +11,7 @@ import { ChannelFileDropZone } from "@components/Channel/ChannelFileDropZone";
 import { ChannelMessageSearchResults } from "@components/Channel/ChannelMessageSearchResults";
 import { commitSearchFilterChange } from "@components/Channel/messageSearch.utils";
 import { SEARCH_PANEL_WIDTH_PX } from "@components/Channel/ChannelSearchResults";
+import { useCallPage } from "@hooks/useCallPage";
 import { useAppStore } from "@hooks/useStores";
 import { isMessageSearchQueryReady } from "@mutualzz/validators";
 import { ChannelType } from "@mutualzz/types";
@@ -31,8 +32,8 @@ export const DMChannelView = observer(() => {
   const [searchDraft, setSearchDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const callActive = !!channel && app.calls.isActive(channel.id);
-  const ringingForMe = !!channel && app.calls.isRingingForMe(channel.id);
-  const outgoing = !!channel && app.calls.isOutgoing(channel.id);
+
+  useCallPage(channel?.id);
 
   const resetSearch = useCallback(() => {
     setSearchExpanded(false);
@@ -45,8 +46,8 @@ export const DMChannelView = observer(() => {
   }, [channel?.id, resetSearch]);
 
   useEffect(() => {
-    if (callActive || ringingForMe || outgoing) setCallExpanded(true);
-  }, [callActive, ringingForMe, outgoing, channel?.id]);
+    if (callActive) setCallExpanded(true);
+  }, [callActive, channel?.id]);
 
   const handleSearchSubmit = useCallback(() => {
     const query = searchDraft.trim();
@@ -116,7 +117,9 @@ export const DMChannelView = observer(() => {
           channel={channel}
           callExpanded={callExpanded}
           onToggleCallExpanded={
-            callActive ? () => setCallExpanded((v) => !v) : undefined
+            callActive
+              ? () => setCallExpanded((expanded) => !expanded)
+              : undefined
           }
           searchExpanded={searchExpanded}
           searchDraft={searchDraft}

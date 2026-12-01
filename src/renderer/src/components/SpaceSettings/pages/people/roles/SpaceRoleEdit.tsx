@@ -1,285 +1,215 @@
-import { observer } from "mobx-react-lite";
-import { type Role } from "@stores/objects/Role";
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Box, ButtonGroup, Divider, Stack, Typography } from "@mutualzz/ui-web";
-import { Paper } from "@components/Paper";
-import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
-import { useMutation } from "@tanstack/react-query";
-import type { Space } from "@stores/objects/Space";
-import { useAppStore } from "@hooks/useStores";
-import { SpaceRoleEditDisplay } from "@components/SpaceSettings/pages/people/roles/SpaceRoleEditDisplay";
-import type { APIRole } from "@mutualzz/types";
-import { useDraft } from "@hooks/useDraft";
-import { SpaceRoleEditPermissions } from "@components/SpaceSettings/pages/people/roles/SpaceRoleEditPermissions";
-import { normalizeJSON } from "@mutualzz/client";
 import { RoleActionConfirm } from "@components/Modals/RoleActionConfirm";
+import { useSettings } from "@components/Settings/Settings.context";
+import { SettingsCard } from "@components/Settings/SettingsCard";
+import { SettingsTabs } from "@components/Settings/SettingsTabs";
+import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
+import { Tooltip } from "@components/Tooltip";
 import { useModal } from "@contexts/Modal.context";
-import { ArrowLeftIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { useDraft } from "@hooks/useDraft";
+import { useAppStore } from "@hooks/useStores";
+import { normalizeJSON } from "@mutualzz/client";
+import type { APIRole } from "@mutualzz/types";
+import { Option, Select, Stack, Typography } from "@mutualzz/ui-web";
+import {
+  ArrowLeftIcon,
+  LockIcon,
+  ShieldIcon,
+  TrashIcon,
+  UsersFourIcon
+} from "@phosphor-icons/react";
+import type { Role } from "@stores/objects/Role";
+import type { Space } from "@stores/objects/Space";
+import { useMutation } from "@tanstack/react-query";
+import { observer } from "mobx-react-lite";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+import { pickEditable, type RoleEditable } from "./roleEditable";
+import { SpaceRoleEditDisplay } from "./SpaceRoleEditDisplay";
 import { SpaceRoleEditManageMembers } from "./SpaceRoleEditManageMembers";
-import { SpaceRoleEditRoleList } from "./SpaceRoleEditRoleList";
+import { SpaceRoleEditPermissions } from "./SpaceRoleEditPermissions";
 
 interface Props {
-  membersWithRole: number;
-  currentRole: Role;
-  setCurrentRole: (role: Role | null) => void;
   space: Space;
+  role: Role;
+  canEdit: boolean;
+  memberCount?: number;
+  onOpenRole: (roleId: string | null) => void;
 }
 
-type RoleTab = "display" | "permissions" | "manage-members";
-
-type RoleEditable = Pick<
-  APIRole,
-  "name" | "color" | "position" | "allow" | "hoist"
->;
+type RoleTab = "display" | "permissions" | "members";
 
 export const SpaceRoleEdit = observer(
-  ({ space, currentRole, setCurrentRole, membersWithRole }: Props) => {
+  ({ space, role, canEdit, memberCount, onOpenRole }: Props) => {
     const { t } = useTranslation("space");
-    const { t: tSettings } = useTranslation("settings");
+    const { t: tCommon } = useTranslation("common");
     const app = useAppStore();
     const { openModal } = useModal();
-
+    const { leave } = useSettings();
+    const isEveryone = role.id === space.id;
     const [tab, setTab] = useState<RoleTab>(
-      currentRole.id === space.id ? "permissions" : "display"
+      isEveryone ? "permissions" : "display"
     );
 
-    useEffect(() => {
-      if (currentRole.id === space.id) setTab("permissions");
-      else setTab("display");
-    }, [currentRole.id, space.id]);
-
-    const pickEditable = (role: Role): RoleEditable => {
-      const json = role.toJSON();
-      return {
-        name: json.name,
-        color: json.color ?? "#ffffff",
-        position: json.position,
-        allow: json.allow ?? 0n,
-        hoist: json.hoist
-      };
-    };
-
     const { draft, dirty, reset, setDraft, diff, commitBase } =
-      useDraft<RoleEditable>(() => pickEditable(currentRole), [currentRole.id]);
-
-    const { mutate: createRole, isPending: creatingRole } = useMutation({
-      mutationKey: ["create-role", space.id],
-      mutationFn: async () => space.roles.create(),
-      onSuccess: (data) => {
-        const newRole = space.roles.add(data);
-        setCurrentRole(newRole);
-      }
-    });
+      useDraft<RoleEditable>(() => pickEditable(role), [role.id]);
 
     const { mutate: updateRole, isPending: updatingRole } = useMutation({
-      mutationKey: ["update-role", currentRole.id],
-      mutationFn: async () => {
-        const patch = normalizeJSON(diff());
-        if (Object.keys(patch).length === 0) return currentRole.toJSON();
-
-        return app.rest.patch<APIRole>(
-          `/spaces/${space.id}/roles/${currentRole.id}`,
-          patch
-        );
-      },
+      mutationKey: ["update-role", role.id],
+      mutationFn: async () =>
+        app.rest.patch<APIRole>(
+          `/spaces/${space.id}/roles/${role.id}`,
+          normalizeJSON(diff())
+        ),
       onSuccess: (data) => {
         space.roles.update(data);
-
-        const storeRole = space.roles.get(currentRole.id) ?? currentRole;
-        setCurrentRole(storeRole);
-
-        const nextDraft = pickEditable(storeRole);
-        setDraft(nextDraft);
-        commitBase(nextDraft);
+        commitBase(pickEditable(role));
       },
-      onError: (error) => {
-        console.error(error);
-      }
+      onError: () => toast.error(t("roles.saveFailed"))
     });
 
-    if (!currentRole) return null;
+    useSettingsDraft({
+      dirty,
+      saving: updatingRole,
+      canSave: draft.name.trim() !== "",
+      onSave: updateRole,
+      onReset: reset
+    });
+
+    const change = (changes: Partial<RoleEditable>) =>
+      setDraft((previous) => ({ ...previous, ...changes }));
+
+    const switchableRoles = [
+      ...space.roles.byHierarchy,
+      ...(space.roles.everyone ? [space.roles.everyone] : [])
+    ];
+
+    const membersLabel = t("roles.tabs.members");
+    const tabs: { id: RoleTab; label: string }[] = [
+      { id: "display", label: t("roles.tabs.display") },
+      { id: "permissions", label: t("roles.tabs.permissions") },
+      {
+        id: "members",
+        label:
+          memberCount === undefined
+            ? membersLabel
+            : `${membersLabel} (${memberCount})`
+      }
+    ];
 
     return (
-      <Stack direction="row" flex={1} minWidth={0} height="100%" minHeight={0}>
-        <Paper
-          direction="column"
-          borderLeft="0 !important"
-          borderTop="0 !important"
-          borderBottom="0 !important"
-          spacing={2.5}
-          maxWidth="12em"
-          width="100%"
-          elevation={app.settings?.preferEmbossed ? 3 : 1}
-          py={2.5}
-          px={1.25}
-        >
-          <Stack direction="row" justifyContent="space-between">
-            <Button
-              startDecorator={<ArrowLeftIcon weight="fill" />}
-              variant="plain"
-              onClick={() => setCurrentRole(null)}
-              size="sm"
-            >
-              {tSettings("profile.avatar.draw.back")}
-            </Button>
+      <Stack direction="column" spacing={4}>
+        <Stack direction="row" alignItems="center" spacing={2}>
+          <Tooltip content={tCommon("back")} placement="top">
             <IconButton
-              onClick={() => createRole()}
-              disabled={creatingRole}
               size="sm"
+              aria-label={tCommon("back")}
+              onClick={() => leave(() => onOpenRole(null))}
             >
-              <PlusIcon />
+              <ArrowLeftIcon weight="bold" />
             </IconButton>
-          </Stack>
-
-          <SpaceRoleEditRoleList
-            space={space}
-            currentRole={currentRole}
-            setCurrentRole={setCurrentRole}
-            onRoleDeleted={() => setCurrentRole(null)}
-          />
-        </Paper>
-
-        <Stack
-          direction="column"
-          spacing={2.5}
-          px={4}
-          py={2.5}
-          flex={1}
-          minWidth={0}
-          minHeight={0}
-          overflow="auto"
-        >
-          <Stack direction="column" spacing={2.5} flex={1}>
-            <Stack
-              direction="row"
-              justifyContent="space-between"
-              alignItems="center"
+          </Tooltip>
+          <Stack width={260} minWidth={0}>
+            <Select
+              color="neutral"
+              variant="soft"
+              value={role.id}
+              onValueChange={(value) => {
+                if (typeof value !== "string" || value === role.id) return;
+                leave(() => onOpenRole(value));
+              }}
             >
-              <Typography fontFamily="monospace">
-                {t("roles.editTitle", { name: currentRole.name })}
-              </Typography>
+              {switchableRoles.map((option) => (
+                <Option key={option.id} value={option.id}>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={2}
+                    minWidth={0}
+                  >
+                    {option.id === space.id ? (
+                      <UsersFourIcon weight="fill" css={{ flexShrink: 0 }} />
+                    ) : (
+                      <ShieldIcon
+                        weight="fill"
+                        color={option.color}
+                        css={{ flexShrink: 0 }}
+                      />
+                    )}
+                    <span
+                      css={{
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap"
+                      }}
+                    >
+                      {option.id === space.id
+                        ? t("roles.defaultPermissions")
+                        : option.name}
+                    </span>
+                  </Stack>
+                </Option>
+              ))}
+            </Select>
+          </Stack>
+          <Stack flex={1} />
+          {canEdit && !isEveryone && (
+            <Tooltip content={t("actions.deleteRole")} placement="top">
               <IconButton
-                onClick={() =>
-                  openModal(
-                    "delete-role",
-                    <RoleActionConfirm role={currentRole} />
-                  )
-                }
                 size="sm"
                 color="danger"
+                aria-label={t("actions.deleteRole")}
+                onClick={() =>
+                  openModal("delete-role", <RoleActionConfirm role={role} />)
+                }
               >
                 <TrashIcon weight="fill" />
               </IconButton>
-            </Stack>
-
-            <Box>
-              <ButtonGroup spacing={10} variant="plain">
-                <Button
-                  onClick={() => setTab("display")}
-                  color="info"
-                  selected={tab === "display"}
-                  disabled={tab === "display" || currentRole.id === space.id}
-                >
-                  {t("roles.tabs.display")}
-                </Button>
-                <Button
-                  color="info"
-                  selected={tab === "permissions"}
-                  disabled={tab === "permissions"}
-                  onClick={() => setTab("permissions")}
-                >
-                  {t("roles.tabs.permissions")}
-                </Button>
-                <Button
-                  color="info"
-                  disabled={
-                    tab === "manage-members" || currentRole.id === space.id
-                  }
-                  onClick={() => setTab("manage-members")}
-                  selected={tab === "manage-members"}
-                >
-                  {t("roles.tabs.manageMembers")}
-                  {currentRole.id === space.id ? "" : ` (${membersWithRole})`}
-                </Button>
-              </ButtonGroup>
-            </Box>
-
-            <Divider css={{ opacity: 0.5 }} />
-
-            {tab === "display" && (
-              <SpaceRoleEditDisplay
-                changes={draft}
-                setChanges={(next) =>
-                  setDraft((prev: RoleEditable) =>
-                    typeof next === "function"
-                      ? (next as (p: RoleEditable) => RoleEditable)(prev)
-                      : (next as RoleEditable)
-                  )
-                }
-              />
-            )}
-
-            {tab === "permissions" && (
-              <SpaceRoleEditPermissions
-                changes={draft}
-                setChanges={(next) =>
-                  setDraft((prev: RoleEditable) =>
-                    typeof next === "function"
-                      ? (next as (p: RoleEditable) => RoleEditable)(prev)
-                      : (next as RoleEditable)
-                  )
-                }
-              />
-            )}
-
-            {tab === "manage-members" && (
-              <SpaceRoleEditManageMembers role={currentRole} />
-            )}
-          </Stack>
-
-          {dirty && (
-            <Box
-              mt="auto"
-              position="sticky"
-              bottom={0}
-              zIndex={10}
-              display="flex"
-              justifyContent="center"
-            >
-              <Paper
-                direction="row"
-                variant="elevation"
-                py={2}
-                px={4}
-                elevation={app.settings?.preferEmbossed ? 5 : 3}
-                justifyContent="space-between"
-                alignItems="center"
-                borderRadius={12}
-                width="100%"
-                maxWidth="min(960px, calc(100% - 32px))"
-              >
-                <Typography level="body-sm">
-                  {t("roles.unsavedChanges")}
-                </Typography>
-
-                <ButtonGroup disabled={updatingRole || !dirty} spacing={10}>
-                  <Button color="danger" variant="plain" onClick={reset}>
-                    {tSettings("profile.avatar.upload.reset")}
-                  </Button>
-                  <Button
-                    variant="solid"
-                    color="success"
-                    onClick={() => updateRole()}
-                  >
-                    {tSettings("profile.saveChanges")}
-                  </Button>
-                </ButtonGroup>
-              </Paper>
-            </Box>
+            </Tooltip>
           )}
         </Stack>
+
+        {!canEdit && (
+          <SettingsCard direction="row" alignItems="center" spacing={2}>
+            <LockIcon weight="fill" size={16} css={{ flexShrink: 0 }} />
+            <Typography level="body-sm" textColor="muted">
+              {t("roles.hierarchy.cantEditRole")}
+            </Typography>
+          </SettingsCard>
+        )}
+
+        {!isEveryone && (
+          <SettingsTabs
+            label={role.name}
+            tabs={tabs}
+            current={tab}
+            onChange={setTab}
+          />
+        )}
+
+        {tab === "display" && (
+          <SpaceRoleEditDisplay
+            changes={draft}
+            disabled={!canEdit}
+            onChange={change}
+          />
+        )}
+        {tab === "permissions" && (
+          <SpaceRoleEditPermissions
+            changes={draft}
+            disabled={!canEdit}
+            onChange={change}
+          />
+        )}
+        {tab === "members" && (
+          <SpaceRoleEditManageMembers
+            space={space}
+            role={role}
+            canEdit={canEdit}
+          />
+        )}
       </Stack>
     );
   }

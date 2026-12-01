@@ -2,7 +2,7 @@ import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
-import { Button, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Button, Input, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   MarkdownInput,
   type MarkdownInputHandle
@@ -328,19 +328,13 @@ export const PostComposer = observer(
 
         {showScheduler && (
           <Stack direction="row" spacing={1.5} alignItems="center">
-            <input
+            <Input
               type="datetime-local"
+              size="sm"
+              fullWidth
               value={scheduledFor}
               min={toDatetimeLocalValue(new Date())}
-              onChange={(e) => setScheduledFor(e.target.value)}
-              style={{
-                flex: 1,
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: `1px solid ${theme.colors.surface}`,
-                background: "transparent",
-                color: "inherit"
-              }}
+              onChange={setScheduledFor}
             />
             {scheduledFor && (
               <IconButton

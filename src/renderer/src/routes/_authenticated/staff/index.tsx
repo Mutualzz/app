@@ -1,208 +1,65 @@
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
+import { StaffSpaceLookup } from "@components/Staff/lookup/StaffSpaceLookup";
+import { StaffUserLookup } from "@components/Staff/lookup/StaffUserLookup";
 import {
-  buildProfileAvatarUrl,
-  getUserDisplayName
-} from "@utils/profileRoute.utils";
+  emptyStaffLookupFilter,
+  type StaffLookupFilter,
+  type StaffLookupType
+} from "@components/Staff/lookup/staffLookup";
 import { useAppStore } from "@hooks/useStores";
-import { userFlags } from "@mutualzz/bitfield";
-import type { APIUser } from "@mutualzz/types";
+import { Stack } from "@mutualzz/ui-web";
 import {
-  Avatar,
-  Input,
-  Option,
-  Select,
-  Stack,
-  Typography
-} from "@mutualzz/ui-web";
-import {
-  ClockCounterClockwiseIcon,
-  FlaskIcon,
-  GavelIcon,
-  LifebuoyIcon,
   MagnifyingGlassIcon,
-  NewspaperIcon,
-  ShieldIcon,
-  WarningIcon
+  PlanetIcon,
+  UserIcon
 } from "@phosphor-icons/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/_authenticated/staff/")({
-  component: StaffIndexRoute
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { type?: StaffLookupType } => ({
+    type: search.type === "spaces" ? "spaces" : undefined
+  }),
+  component: observer(StaffLookupRoute)
 });
 
-const ANY_FLAG = "any";
-const UNVERIFIED_FLAG = "Unverified";
-const flagOptions = [UNVERIFIED_FLAG, ...Object.keys(userFlags)];
-const PAGE_LIMIT = 25;
+const lookupTypes = [
+  { type: "users", labelKey: "nav.users", icon: UserIcon },
+  { type: "spaces", labelKey: "nav.spaces", icon: PlanetIcon }
+] as const;
 
-interface UserRowProps {
-  avatarSrc?: string;
-  primary: string;
-  secondary: string;
-  onClick: () => void;
-}
-
-const UserRow = ({ avatarSrc, primary, secondary, onClick }: UserRowProps) => {
-  const app = useAppStore();
-  const [hover, setHover] = useState(false);
-
-  return (
-    <Paper
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onClick={onClick}
-      p={1.5}
-      borderRadius={10}
-      variant="elevation"
-      elevation={hover ? (app.settings?.preferEmbossed ? 3 : 1) : 0}
-      boxShadow="none !important"
-      css={{ cursor: "pointer", transition: "all 0.15s ease" }}
-    >
-      <Stack direction="row" spacing={1.5} alignItems="center">
-        {avatarSrc ? (
-          <Avatar src={avatarSrc} size={36} />
-        ) : (
-          <Paper
-            variant="soft"
-            color="primary"
-            borderRadius="50%"
-            width={36}
-            height={36}
-            justifyContent="center"
-            alignItems="center"
-          >
-            <MagnifyingGlassIcon size={16} />
-          </Paper>
-        )}
-        <Stack direction="column" spacing={0.1}>
-          <Typography fontWeight={600}>{primary}</Typography>
-          <Typography level="body-xs" textColor="muted">
-            {secondary}
-          </Typography>
-        </Stack>
-      </Stack>
-    </Paper>
-  );
-};
-
-function StaffIndexRoute() {
+function StaffLookupRoute() {
   const app = useAppStore();
   const navigate = useNavigate();
+  const { type: activeType = "users" } = Route.useSearch();
   const { t } = useTranslation("staff");
   const embossed = app.settings?.preferEmbossed;
 
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [flag, setFlag] = useState<string>(ANY_FLAG);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setDebouncedQuery(query), 400);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [query]);
-
-  const trimmedQuery = debouncedQuery.trim();
-  const effectiveFlag = flag === ANY_FLAG ? undefined : flag;
-  const isSnowflake = /^\d{5,}$/.test(trimmedQuery);
-
-  const { data, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: ["staff-user-search", trimmedQuery, effectiveFlag],
-      queryFn: ({ pageParam }) =>
-        app.rest.get<APIUser[]>("/staff/users", {
-          ...(trimmedQuery ? { query: trimmedQuery } : {}),
-          ...(effectiveFlag ? { flag: effectiveFlag } : {}),
-          ...(pageParam ? { after: pageParam } : {}),
-          limit: PAGE_LIMIT
-        }),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: (lastPage) =>
-        lastPage.length === PAGE_LIMIT
-          ? lastPage[lastPage.length - 1].username
-          : undefined,
-      enabled: !!trimmedQuery || !!effectiveFlag
-    });
-
-  const results = data?.pages.flat() ?? [];
-
-  const goToUser = (userId: string) =>
-    navigate({ to: "/staff/users/$userId", params: { userId } });
+  const [userFilter, setUserFilter] = useState<StaffLookupFilter>(
+    emptyStaffLookupFilter
+  );
+  const [spaceFilter, setSpaceFilter] = useState<StaffLookupFilter>(
+    emptyStaffLookupFilter
+  );
 
   return (
     <Stack
       flex={1}
       height="100%"
+      minWidth={0}
       overflow="auto"
       width="100%"
       direction="column"
     >
       <StaffPanelHeader
-        title={t("title")}
-        backTo="home"
-        backLabel={t("exit")}
-        icon={<ShieldIcon size={22} weight="fill" />}
-        trailing={
-          <Stack direction="row" spacing={1} flexWrap="wrap">
-            <Button
-              size="sm"
-              variant="soft"
-              startDecorator={<WarningIcon />}
-              onClick={() => navigate({ to: "/staff/reports" })}
-            >
-              {t("nav.reports")}
-            </Button>
-            <Button
-              size="sm"
-              variant="soft"
-              startDecorator={<ClockCounterClockwiseIcon />}
-              onClick={() => navigate({ to: "/staff/activity" })}
-            >
-              {t("nav.activity")}
-            </Button>
-            <Button
-              size="sm"
-              variant="soft"
-              startDecorator={<GavelIcon />}
-              onClick={() => navigate({ to: "/staff/appeals" })}
-            >
-              {t("nav.appeals")}
-            </Button>
-            <Button
-              size="sm"
-              variant="soft"
-              startDecorator={<LifebuoyIcon />}
-              onClick={() => navigate({ to: "/staff/support" })}
-            >
-              {t("nav.support")}
-            </Button>
-            {app.account?.isDeveloper ? (
-              <Button
-                size="sm"
-                variant="soft"
-                startDecorator={<NewspaperIcon />}
-                onClick={() => navigate({ to: "/staff/changelogs" })}
-              >
-                {t("nav.changelogs")}
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="soft"
-              startDecorator={<FlaskIcon />}
-              onClick={() => navigate({ to: "/staff/playground" })}
-            >
-              {t("nav.playground")}
-            </Button>
-          </Stack>
-        }
+        title={t("nav.lookup")}
+        icon={<MagnifyingGlassIcon size={22} weight="bold" />}
       />
 
       <Paper
@@ -225,86 +82,49 @@ function StaffIndexRoute() {
         <Stack direction="column" spacing={1.5} width="100%" maxWidth={520}>
           <Paper
             variant="soft"
+            direction="row"
             borderRadius={12}
-            p={2}
-            direction="column"
-            spacing={1.25}
-            elevation={embossed ? 2 : 0}
+            p={1}
+            spacing={1}
             boxShadow="none !important"
           >
-            <Stack direction="column" spacing={0.5}>
-              <Typography level="title-sm" fontWeight={600}>
-                {t("home.findUser")}
-              </Typography>
-              <Typography level="body-sm" css={{ opacity: 0.75 }}>
-                {t("home.findUserDescription")}
-              </Typography>
-            </Stack>
-            <Input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("home.searchPlaceholder")}
-              startDecorator={<MagnifyingGlassIcon />}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && isSnowflake) goToUser(trimmedQuery);
-              }}
-            />
-            <Select value={flag} onValueChange={(v) => setFlag(String(v))}>
-              <Option value={ANY_FLAG}>{t("home.anyFlag")}</Option>
-              {flagOptions.map((f) => (
-                <Option key={f} value={f}>
-                  {f}
-                </Option>
-              ))}
-            </Select>
+            {lookupTypes.map(({ type, labelKey, icon: TypeIcon }) => {
+              const active = type === activeType;
+
+              return (
+                <Button
+                  key={type}
+                  expand
+                  variant={active ? "solid" : "plain"}
+                  color={active ? "primary" : "neutral"}
+                  aria-pressed={active}
+                  startDecorator={
+                    <TypeIcon weight={active ? "fill" : "regular"} />
+                  }
+                  onClick={() =>
+                    navigate({
+                      to: "/staff",
+                      search: { type: type === "spaces" ? type : undefined },
+                      replace: true
+                    })
+                  }
+                >
+                  {t(labelKey)}
+                </Button>
+              );
+            })}
           </Paper>
 
-          {isFetching && !isFetchingNextPage && (
-            <Typography level="body-sm" textColor="muted" textAlign="center">
-              {t("home.searching")}
-            </Typography>
-          )}
-
-          {!isFetching &&
-            (trimmedQuery || effectiveFlag) &&
-            results.length === 0 &&
-            !isSnowflake && (
-              <Typography level="body-sm" textColor="muted" textAlign="center">
-                {t("home.noUsers")}
-              </Typography>
-            )}
-
-          {(isSnowflake || results.length > 0) && (
-            <Stack direction="column" spacing={0.5}>
-              {isSnowflake && (
-                <UserRow
-                  primary={t("home.goToUserId", { id: trimmedQuery })}
-                  secondary={t("home.exactIdLookup")}
-                  onClick={() => goToUser(trimmedQuery)}
-                />
-              )}
-              {results.map((user) => (
-                <UserRow
-                  key={user.id}
-                  avatarSrc={buildProfileAvatarUrl(user)}
-                  primary={getUserDisplayName(user)}
-                  secondary={`@${user.username}`}
-                  onClick={() => goToUser(user.id)}
-                />
-              ))}
-              {hasNextPage && (
-                <Button
-                  color="neutral"
-                  variant="soft"
-                  disabled={isFetchingNextPage}
-                  onClick={() => fetchNextPage()}
-                  css={{ alignSelf: "center", marginTop: "0.5rem" }}
-                >
-                  {isFetchingNextPage ? t("home.loading") : t("home.loadMore")}
-                </Button>
-              )}
-            </Stack>
+          {activeType === "spaces" ? (
+            <StaffSpaceLookup
+              filter={spaceFilter}
+              onFilterChange={setSpaceFilter}
+            />
+          ) : (
+            <StaffUserLookup
+              filter={userFilter}
+              onFilterChange={setUserFilter}
+            />
           )}
         </Stack>
       </Paper>

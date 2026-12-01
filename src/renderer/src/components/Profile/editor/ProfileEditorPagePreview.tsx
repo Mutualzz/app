@@ -14,10 +14,19 @@ interface Props {
   user: AccountStore;
   draft: ProfileDraftState;
   zoom: number;
+  displayNameOverride?: string;
+  avatarHashOverride?: string | null;
 }
 
 export const ProfileEditorPagePreview = observer(
-  ({ profile, user, draft, zoom }: Props) => (
+  ({
+    profile,
+    user,
+    draft,
+    zoom,
+    displayNameOverride,
+    avatarHashOverride
+  }: Props) => (
     <ProfileCanvasViewport
       zoom={zoom}
       contentHeight={getProfilePageHeight(
@@ -48,6 +57,8 @@ export const ProfileEditorPagePreview = observer(
                 bioOverride={draft.bio}
                 pronounsOverride={draft.pronouns}
                 bannerOverride={draft.banner}
+                displayNameOverride={displayNameOverride}
+                avatarHashOverride={avatarHashOverride}
                 readOnly
               />
             ))

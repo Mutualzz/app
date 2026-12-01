@@ -12,15 +12,18 @@ import { Route as rootRouteImport } from "./routes/__root"
 import { Route as TosRouteImport } from "./routes/tos"
 import { Route as SupportRouteImport } from "./routes/support"
 import { Route as ResetRouteImport } from "./routes/reset"
-import { Route as RegisterRouteImport } from "./routes/register"
 import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as LoginRouteImport } from "./routes/login"
+import { Route as GuidelinesRouteImport } from "./routes/guidelines"
 import { Route as DownloadRouteImport } from "./routes/download"
+import { Route as DisclaimerRouteImport } from "./routes/disclaimer"
 import { Route as CreditsRouteImport } from "./routes/credits"
 import { Route as AppealRouteImport } from "./routes/appeal"
 import { Route as AppRouteImport } from "./routes/app"
+import { Route as AboutRouteImport } from "./routes/about"
 import { Route as AuthenticatedRouteRouteImport } from "./routes/_authenticated/route"
 import { Route as IndexRouteImport } from "./routes/index"
+import { Route as RegisterIndexRouteImport } from "./routes/register/index"
 import { Route as RegisterDiscordRouteImport } from "./routes/register/discord"
 import { Route as InviteCodeRouteImport } from "./routes/invite/$code"
 import { Route as ConnectionsCallbackRouteImport } from "./routes/connections/callback"
@@ -36,26 +39,34 @@ import { Route as AuthenticatedAtmeRouteRouteImport } from "./routes/_authentica
 import { Route as AuthenticatedStaffIndexRouteImport } from "./routes/_authenticated/staff/index"
 import { Route as AuthenticatedFeedIndexRouteImport } from "./routes/_authenticated/feed/index"
 import { Route as AuthDiscordCallbackRouteImport } from "./routes/auth/discord/callback"
-import { Route as AuthenticatedStaffSupportRouteImport } from "./routes/_authenticated/staff/support"
 import { Route as AuthenticatedStaffPlaygroundRouteImport } from "./routes/_authenticated/staff/playground"
 import { Route as AuthenticatedStaffChangelogsRouteImport } from "./routes/_authenticated/staff/changelogs"
+import { Route as AuthenticatedStaffApplicationsRouteImport } from "./routes/_authenticated/staff/applications"
 import { Route as AuthenticatedStaffAppealsRouteImport } from "./routes/_authenticated/staff/appeals"
 import { Route as AuthenticatedStaffActivityRouteImport } from "./routes/_authenticated/staff/activity"
 import { Route as AuthenticatedFeedSavedRouteImport } from "./routes/_authenticated/feed/saved"
 import { Route as AuthenticatedFeedFriendsRouteImport } from "./routes/_authenticated/feed/friends"
 import { Route as AuthenticatedAtmeFriendsRouteImport } from "./routes/_authenticated/@me/friends"
+import { Route as AuthenticatedSupportTicketsRouteRouteImport } from "./routes/_authenticated/support/tickets/route"
+import { Route as AuthenticatedStaffSupportRouteRouteImport } from "./routes/_authenticated/staff/support/route"
 import { Route as AuthenticatedSpacesSpaceIdRouteRouteImport } from "./routes/_authenticated/spaces/$spaceId/route"
 import { Route as AuthenticatedAtmeChannelIdRouteRouteImport } from "./routes/_authenticated/@me/$channelId/route"
 import { Route as AuthenticatedSupportTicketsIndexRouteImport } from "./routes/_authenticated/support/tickets/index"
+import { Route as AuthenticatedStaffSupportIndexRouteImport } from "./routes/_authenticated/staff/support/index"
 import { Route as AuthenticatedStaffReportsIndexRouteImport } from "./routes/_authenticated/staff/reports/index"
 import { Route as AuthenticatedAtmeBridgesIndexRouteImport } from "./routes/_authenticated/@me/bridges/index"
+import { Route as AuthenticatedSupportTicketsNewRouteImport } from "./routes/_authenticated/support/tickets/new"
 import { Route as AuthenticatedSupportTicketsTicketIdRouteImport } from "./routes/_authenticated/support/tickets/$ticketId"
+import { Route as AuthenticatedStaffSupportTicketIdRouteImport } from "./routes/_authenticated/staff/support/$ticketId"
 import { Route as AuthenticatedStaffReportsReportIdRouteImport } from "./routes/_authenticated/staff/reports/$reportId"
 import { Route as AuthenticatedFeedPostsPostIdRouteImport } from "./routes/_authenticated/feed/posts/$postId"
 import { Route as AuthenticatedAtmeBridgesBridgeIdRouteImport } from "./routes/_authenticated/@me/bridges/$bridgeId"
+import { Route as AuthenticatedAtmeChannelIdMessageIdRouteImport } from "./routes/_authenticated/@me/$channelId/$messageId"
 import { Route as AuthenticatedStaffUsersUserIdRouteRouteImport } from "./routes/_authenticated/staff/users/$userId/route"
+import { Route as AuthenticatedStaffSpacesSpaceIdRouteRouteImport } from "./routes/_authenticated/staff/spaces/$spaceId/route"
 import { Route as AuthenticatedSpacesSpaceIdChannelIdRouteRouteImport } from "./routes/_authenticated/spaces/$spaceId/$channelId/route"
 import { Route as AuthenticatedSpacesSpaceIdBridgesBridgeIdRouteImport } from "./routes/_authenticated/spaces/$spaceId/bridges/$bridgeId"
+import { Route as AuthenticatedSpacesSpaceIdChannelIdMessageIdRouteImport } from "./routes/_authenticated/spaces/$spaceId/$channelId/$messageId"
 
 const TosRoute = TosRouteImport.update({
   id: "/tos",
@@ -72,11 +83,6 @@ const ResetRoute = ResetRouteImport.update({
   path: "/reset",
   getParentRoute: () => rootRouteImport,
 } as any)
-const RegisterRoute = RegisterRouteImport.update({
-  id: "/register",
-  path: "/register",
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: "/privacy",
   path: "/privacy",
@@ -87,9 +93,19 @@ const LoginRoute = LoginRouteImport.update({
   path: "/login",
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidelinesRoute = GuidelinesRouteImport.update({
+  id: "/guidelines",
+  path: "/guidelines",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DownloadRoute = DownloadRouteImport.update({
   id: "/download",
   path: "/download",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DisclaimerRoute = DisclaimerRouteImport.update({
+  id: "/disclaimer",
+  path: "/disclaimer",
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreditsRoute = CreditsRouteImport.update({
@@ -107,6 +123,11 @@ const AppRoute = AppRouteImport.update({
   path: "/app",
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: "/about",
+  path: "/about",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: "/_authenticated",
   getParentRoute: () => rootRouteImport,
@@ -116,10 +137,15 @@ const IndexRoute = IndexRouteImport.update({
   path: "/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegisterIndexRoute = RegisterIndexRouteImport.update({
+  id: "/register/",
+  path: "/register/",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterDiscordRoute = RegisterDiscordRouteImport.update({
-  id: "/discord",
-  path: "/discord",
-  getParentRoute: () => RegisterRoute,
+  id: "/register/discord",
+  path: "/register/discord",
+  getParentRoute: () => rootRouteImport,
 } as any)
 const InviteCodeRoute = InviteCodeRouteImport.update({
   id: "/invite/$code",
@@ -195,12 +221,6 @@ const AuthDiscordCallbackRoute = AuthDiscordCallbackRouteImport.update({
   path: "/auth/discord/callback",
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedStaffSupportRoute =
-  AuthenticatedStaffSupportRouteImport.update({
-    id: "/support",
-    path: "/support",
-    getParentRoute: () => AuthenticatedStaffRouteRoute,
-  } as any)
 const AuthenticatedStaffPlaygroundRoute =
   AuthenticatedStaffPlaygroundRouteImport.update({
     id: "/playground",
@@ -211,6 +231,12 @@ const AuthenticatedStaffChangelogsRoute =
   AuthenticatedStaffChangelogsRouteImport.update({
     id: "/changelogs",
     path: "/changelogs",
+    getParentRoute: () => AuthenticatedStaffRouteRoute,
+  } as any)
+const AuthenticatedStaffApplicationsRoute =
+  AuthenticatedStaffApplicationsRouteImport.update({
+    id: "/applications",
+    path: "/applications",
     getParentRoute: () => AuthenticatedStaffRouteRoute,
   } as any)
 const AuthenticatedStaffAppealsRoute =
@@ -242,6 +268,18 @@ const AuthenticatedAtmeFriendsRoute =
     path: "/friends",
     getParentRoute: () => AuthenticatedAtmeRouteRoute,
   } as any)
+const AuthenticatedSupportTicketsRouteRoute =
+  AuthenticatedSupportTicketsRouteRouteImport.update({
+    id: "/support/tickets",
+    path: "/support/tickets",
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffSupportRouteRoute =
+  AuthenticatedStaffSupportRouteRouteImport.update({
+    id: "/support",
+    path: "/support",
+    getParentRoute: () => AuthenticatedStaffRouteRoute,
+  } as any)
 const AuthenticatedSpacesSpaceIdRouteRoute =
   AuthenticatedSpacesSpaceIdRouteRouteImport.update({
     id: "/$spaceId",
@@ -256,9 +294,15 @@ const AuthenticatedAtmeChannelIdRouteRoute =
   } as any)
 const AuthenticatedSupportTicketsIndexRoute =
   AuthenticatedSupportTicketsIndexRouteImport.update({
-    id: "/support/tickets/",
-    path: "/support/tickets/",
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthenticatedSupportTicketsRouteRoute,
+  } as any)
+const AuthenticatedStaffSupportIndexRoute =
+  AuthenticatedStaffSupportIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthenticatedStaffSupportRouteRoute,
   } as any)
 const AuthenticatedStaffReportsIndexRoute =
   AuthenticatedStaffReportsIndexRouteImport.update({
@@ -272,11 +316,23 @@ const AuthenticatedAtmeBridgesIndexRoute =
     path: "/bridges/",
     getParentRoute: () => AuthenticatedAtmeRouteRoute,
   } as any)
+const AuthenticatedSupportTicketsNewRoute =
+  AuthenticatedSupportTicketsNewRouteImport.update({
+    id: "/new",
+    path: "/new",
+    getParentRoute: () => AuthenticatedSupportTicketsRouteRoute,
+  } as any)
 const AuthenticatedSupportTicketsTicketIdRoute =
   AuthenticatedSupportTicketsTicketIdRouteImport.update({
-    id: "/support/tickets/$ticketId",
-    path: "/support/tickets/$ticketId",
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: "/$ticketId",
+    path: "/$ticketId",
+    getParentRoute: () => AuthenticatedSupportTicketsRouteRoute,
+  } as any)
+const AuthenticatedStaffSupportTicketIdRoute =
+  AuthenticatedStaffSupportTicketIdRouteImport.update({
+    id: "/$ticketId",
+    path: "/$ticketId",
+    getParentRoute: () => AuthenticatedStaffSupportRouteRoute,
   } as any)
 const AuthenticatedStaffReportsReportIdRoute =
   AuthenticatedStaffReportsReportIdRouteImport.update({
@@ -296,10 +352,22 @@ const AuthenticatedAtmeBridgesBridgeIdRoute =
     path: "/bridges/$bridgeId",
     getParentRoute: () => AuthenticatedAtmeRouteRoute,
   } as any)
+const AuthenticatedAtmeChannelIdMessageIdRoute =
+  AuthenticatedAtmeChannelIdMessageIdRouteImport.update({
+    id: "/$messageId",
+    path: "/$messageId",
+    getParentRoute: () => AuthenticatedAtmeChannelIdRouteRoute,
+  } as any)
 const AuthenticatedStaffUsersUserIdRouteRoute =
   AuthenticatedStaffUsersUserIdRouteRouteImport.update({
     id: "/users/$userId",
     path: "/users/$userId",
+    getParentRoute: () => AuthenticatedStaffRouteRoute,
+  } as any)
+const AuthenticatedStaffSpacesSpaceIdRouteRoute =
+  AuthenticatedStaffSpacesSpaceIdRouteRouteImport.update({
+    id: "/spaces/$spaceId",
+    path: "/spaces/$spaceId",
     getParentRoute: () => AuthenticatedStaffRouteRoute,
   } as any)
 const AuthenticatedSpacesSpaceIdChannelIdRouteRoute =
@@ -314,16 +382,24 @@ const AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute =
     path: "/bridges/$bridgeId",
     getParentRoute: () => AuthenticatedSpacesSpaceIdRouteRoute,
   } as any)
+const AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute =
+  AuthenticatedSpacesSpaceIdChannelIdMessageIdRouteImport.update({
+    id: "/$messageId",
+    path: "/$messageId",
+    getParentRoute: () => AuthenticatedSpacesSpaceIdChannelIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
+  "/about": typeof AboutRoute
   "/app": typeof AppRoute
   "/appeal": typeof AppealRoute
   "/credits": typeof CreditsRoute
+  "/disclaimer": typeof DisclaimerRoute
   "/download": typeof DownloadRoute
+  "/guidelines": typeof GuidelinesRoute
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
-  "/register": typeof RegisterRouteWithChildren
   "/reset": typeof ResetRoute
   "/support": typeof SupportRoute
   "/tos": typeof TosRoute
@@ -339,39 +415,50 @@ export interface FileRoutesByFullPath {
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
   "/register/discord": typeof RegisterDiscordRoute
-  "/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRoute
+  "/register/": typeof RegisterIndexRoute
+  "/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRouteWithChildren
   "/spaces/$spaceId": typeof AuthenticatedSpacesSpaceIdRouteRouteWithChildren
+  "/staff/support": typeof AuthenticatedStaffSupportRouteRouteWithChildren
+  "/support/tickets": typeof AuthenticatedSupportTicketsRouteRouteWithChildren
   "/@me/friends": typeof AuthenticatedAtmeFriendsRoute
   "/feed/friends": typeof AuthenticatedFeedFriendsRoute
   "/feed/saved": typeof AuthenticatedFeedSavedRoute
   "/staff/activity": typeof AuthenticatedStaffActivityRoute
   "/staff/appeals": typeof AuthenticatedStaffAppealsRoute
+  "/staff/applications": typeof AuthenticatedStaffApplicationsRoute
   "/staff/changelogs": typeof AuthenticatedStaffChangelogsRoute
   "/staff/playground": typeof AuthenticatedStaffPlaygroundRoute
-  "/staff/support": typeof AuthenticatedStaffSupportRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
   "/feed/": typeof AuthenticatedFeedIndexRoute
   "/staff/": typeof AuthenticatedStaffIndexRoute
-  "/spaces/$spaceId/$channelId": typeof AuthenticatedSpacesSpaceIdChannelIdRouteRoute
+  "/spaces/$spaceId/$channelId": typeof AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren
+  "/staff/spaces/$spaceId": typeof AuthenticatedStaffSpacesSpaceIdRouteRoute
   "/staff/users/$userId": typeof AuthenticatedStaffUsersUserIdRouteRoute
+  "/@me/$channelId/$messageId": typeof AuthenticatedAtmeChannelIdMessageIdRoute
   "/@me/bridges/$bridgeId": typeof AuthenticatedAtmeBridgesBridgeIdRoute
   "/feed/posts/$postId": typeof AuthenticatedFeedPostsPostIdRoute
   "/staff/reports/$reportId": typeof AuthenticatedStaffReportsReportIdRoute
+  "/staff/support/$ticketId": typeof AuthenticatedStaffSupportTicketIdRoute
   "/support/tickets/$ticketId": typeof AuthenticatedSupportTicketsTicketIdRoute
+  "/support/tickets/new": typeof AuthenticatedSupportTicketsNewRoute
   "/@me/bridges/": typeof AuthenticatedAtmeBridgesIndexRoute
   "/staff/reports/": typeof AuthenticatedStaffReportsIndexRoute
+  "/staff/support/": typeof AuthenticatedStaffSupportIndexRoute
   "/support/tickets/": typeof AuthenticatedSupportTicketsIndexRoute
+  "/spaces/$spaceId/$channelId/$messageId": typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
   "/spaces/$spaceId/bridges/$bridgeId": typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
+  "/about": typeof AboutRoute
   "/app": typeof AppRoute
   "/appeal": typeof AppealRoute
   "/credits": typeof CreditsRoute
+  "/disclaimer": typeof DisclaimerRoute
   "/download": typeof DownloadRoute
+  "/guidelines": typeof GuidelinesRoute
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
-  "/register": typeof RegisterRouteWithChildren
   "/reset": typeof ResetRoute
   "/support": typeof SupportRoute
   "/tos": typeof TosRoute
@@ -385,41 +472,50 @@ export interface FileRoutesByTo {
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
   "/register/discord": typeof RegisterDiscordRoute
-  "/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRoute
+  "/register": typeof RegisterIndexRoute
+  "/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRouteWithChildren
   "/spaces/$spaceId": typeof AuthenticatedSpacesSpaceIdRouteRouteWithChildren
   "/@me/friends": typeof AuthenticatedAtmeFriendsRoute
   "/feed/friends": typeof AuthenticatedFeedFriendsRoute
   "/feed/saved": typeof AuthenticatedFeedSavedRoute
   "/staff/activity": typeof AuthenticatedStaffActivityRoute
   "/staff/appeals": typeof AuthenticatedStaffAppealsRoute
+  "/staff/applications": typeof AuthenticatedStaffApplicationsRoute
   "/staff/changelogs": typeof AuthenticatedStaffChangelogsRoute
   "/staff/playground": typeof AuthenticatedStaffPlaygroundRoute
-  "/staff/support": typeof AuthenticatedStaffSupportRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
   "/feed": typeof AuthenticatedFeedIndexRoute
   "/staff": typeof AuthenticatedStaffIndexRoute
-  "/spaces/$spaceId/$channelId": typeof AuthenticatedSpacesSpaceIdChannelIdRouteRoute
+  "/spaces/$spaceId/$channelId": typeof AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren
+  "/staff/spaces/$spaceId": typeof AuthenticatedStaffSpacesSpaceIdRouteRoute
   "/staff/users/$userId": typeof AuthenticatedStaffUsersUserIdRouteRoute
+  "/@me/$channelId/$messageId": typeof AuthenticatedAtmeChannelIdMessageIdRoute
   "/@me/bridges/$bridgeId": typeof AuthenticatedAtmeBridgesBridgeIdRoute
   "/feed/posts/$postId": typeof AuthenticatedFeedPostsPostIdRoute
   "/staff/reports/$reportId": typeof AuthenticatedStaffReportsReportIdRoute
+  "/staff/support/$ticketId": typeof AuthenticatedStaffSupportTicketIdRoute
   "/support/tickets/$ticketId": typeof AuthenticatedSupportTicketsTicketIdRoute
+  "/support/tickets/new": typeof AuthenticatedSupportTicketsNewRoute
   "/@me/bridges": typeof AuthenticatedAtmeBridgesIndexRoute
   "/staff/reports": typeof AuthenticatedStaffReportsIndexRoute
+  "/staff/support": typeof AuthenticatedStaffSupportIndexRoute
   "/support/tickets": typeof AuthenticatedSupportTicketsIndexRoute
+  "/spaces/$spaceId/$channelId/$messageId": typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
   "/spaces/$spaceId/bridges/$bridgeId": typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
   "/_authenticated": typeof AuthenticatedRouteRouteWithChildren
+  "/about": typeof AboutRoute
   "/app": typeof AppRoute
   "/appeal": typeof AppealRoute
   "/credits": typeof CreditsRoute
+  "/disclaimer": typeof DisclaimerRoute
   "/download": typeof DownloadRoute
+  "/guidelines": typeof GuidelinesRoute
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
-  "/register": typeof RegisterRouteWithChildren
   "/reset": typeof ResetRoute
   "/support": typeof SupportRoute
   "/tos": typeof TosRoute
@@ -435,41 +531,52 @@ export interface FileRoutesById {
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
   "/register/discord": typeof RegisterDiscordRoute
-  "/_authenticated/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRoute
+  "/register/": typeof RegisterIndexRoute
+  "/_authenticated/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRouteWithChildren
   "/_authenticated/spaces/$spaceId": typeof AuthenticatedSpacesSpaceIdRouteRouteWithChildren
+  "/_authenticated/staff/support": typeof AuthenticatedStaffSupportRouteRouteWithChildren
+  "/_authenticated/support/tickets": typeof AuthenticatedSupportTicketsRouteRouteWithChildren
   "/_authenticated/@me/friends": typeof AuthenticatedAtmeFriendsRoute
   "/_authenticated/feed/friends": typeof AuthenticatedFeedFriendsRoute
   "/_authenticated/feed/saved": typeof AuthenticatedFeedSavedRoute
   "/_authenticated/staff/activity": typeof AuthenticatedStaffActivityRoute
   "/_authenticated/staff/appeals": typeof AuthenticatedStaffAppealsRoute
+  "/_authenticated/staff/applications": typeof AuthenticatedStaffApplicationsRoute
   "/_authenticated/staff/changelogs": typeof AuthenticatedStaffChangelogsRoute
   "/_authenticated/staff/playground": typeof AuthenticatedStaffPlaygroundRoute
-  "/_authenticated/staff/support": typeof AuthenticatedStaffSupportRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
   "/_authenticated/feed/": typeof AuthenticatedFeedIndexRoute
   "/_authenticated/staff/": typeof AuthenticatedStaffIndexRoute
-  "/_authenticated/spaces/$spaceId/$channelId": typeof AuthenticatedSpacesSpaceIdChannelIdRouteRoute
+  "/_authenticated/spaces/$spaceId/$channelId": typeof AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren
+  "/_authenticated/staff/spaces/$spaceId": typeof AuthenticatedStaffSpacesSpaceIdRouteRoute
   "/_authenticated/staff/users/$userId": typeof AuthenticatedStaffUsersUserIdRouteRoute
+  "/_authenticated/@me/$channelId/$messageId": typeof AuthenticatedAtmeChannelIdMessageIdRoute
   "/_authenticated/@me/bridges/$bridgeId": typeof AuthenticatedAtmeBridgesBridgeIdRoute
   "/_authenticated/feed/posts/$postId": typeof AuthenticatedFeedPostsPostIdRoute
   "/_authenticated/staff/reports/$reportId": typeof AuthenticatedStaffReportsReportIdRoute
+  "/_authenticated/staff/support/$ticketId": typeof AuthenticatedStaffSupportTicketIdRoute
   "/_authenticated/support/tickets/$ticketId": typeof AuthenticatedSupportTicketsTicketIdRoute
+  "/_authenticated/support/tickets/new": typeof AuthenticatedSupportTicketsNewRoute
   "/_authenticated/@me/bridges/": typeof AuthenticatedAtmeBridgesIndexRoute
   "/_authenticated/staff/reports/": typeof AuthenticatedStaffReportsIndexRoute
+  "/_authenticated/staff/support/": typeof AuthenticatedStaffSupportIndexRoute
   "/_authenticated/support/tickets/": typeof AuthenticatedSupportTicketsIndexRoute
+  "/_authenticated/spaces/$spaceId/$channelId/$messageId": typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
   "/_authenticated/spaces/$spaceId/bridges/$bridgeId": typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | "/"
+    | "/about"
     | "/app"
     | "/appeal"
     | "/credits"
+    | "/disclaimer"
     | "/download"
+    | "/guidelines"
     | "/login"
     | "/privacy"
-    | "/register"
     | "/reset"
     | "/support"
     | "/tos"
@@ -485,39 +592,50 @@ export interface FileRouteTypes {
     | "/connections/callback"
     | "/invite/$code"
     | "/register/discord"
+    | "/register/"
     | "/@me/$channelId"
     | "/spaces/$spaceId"
+    | "/staff/support"
+    | "/support/tickets"
     | "/@me/friends"
     | "/feed/friends"
     | "/feed/saved"
     | "/staff/activity"
     | "/staff/appeals"
+    | "/staff/applications"
     | "/staff/changelogs"
     | "/staff/playground"
-    | "/staff/support"
     | "/auth/discord/callback"
     | "/feed/"
     | "/staff/"
     | "/spaces/$spaceId/$channelId"
+    | "/staff/spaces/$spaceId"
     | "/staff/users/$userId"
+    | "/@me/$channelId/$messageId"
     | "/@me/bridges/$bridgeId"
     | "/feed/posts/$postId"
     | "/staff/reports/$reportId"
+    | "/staff/support/$ticketId"
     | "/support/tickets/$ticketId"
+    | "/support/tickets/new"
     | "/@me/bridges/"
     | "/staff/reports/"
+    | "/staff/support/"
     | "/support/tickets/"
+    | "/spaces/$spaceId/$channelId/$messageId"
     | "/spaces/$spaceId/bridges/$bridgeId"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
+    | "/about"
     | "/app"
     | "/appeal"
     | "/credits"
+    | "/disclaimer"
     | "/download"
+    | "/guidelines"
     | "/login"
     | "/privacy"
-    | "/register"
     | "/reset"
     | "/support"
     | "/tos"
@@ -531,6 +649,7 @@ export interface FileRouteTypes {
     | "/connections/callback"
     | "/invite/$code"
     | "/register/discord"
+    | "/register"
     | "/@me/$channelId"
     | "/spaces/$spaceId"
     | "/@me/friends"
@@ -538,33 +657,41 @@ export interface FileRouteTypes {
     | "/feed/saved"
     | "/staff/activity"
     | "/staff/appeals"
+    | "/staff/applications"
     | "/staff/changelogs"
     | "/staff/playground"
-    | "/staff/support"
     | "/auth/discord/callback"
     | "/feed"
     | "/staff"
     | "/spaces/$spaceId/$channelId"
+    | "/staff/spaces/$spaceId"
     | "/staff/users/$userId"
+    | "/@me/$channelId/$messageId"
     | "/@me/bridges/$bridgeId"
     | "/feed/posts/$postId"
     | "/staff/reports/$reportId"
+    | "/staff/support/$ticketId"
     | "/support/tickets/$ticketId"
+    | "/support/tickets/new"
     | "/@me/bridges"
     | "/staff/reports"
+    | "/staff/support"
     | "/support/tickets"
+    | "/spaces/$spaceId/$channelId/$messageId"
     | "/spaces/$spaceId/bridges/$bridgeId"
   id:
     | "__root__"
     | "/"
     | "/_authenticated"
+    | "/about"
     | "/app"
     | "/appeal"
     | "/credits"
+    | "/disclaimer"
     | "/download"
+    | "/guidelines"
     | "/login"
     | "/privacy"
-    | "/register"
     | "/reset"
     | "/support"
     | "/tos"
@@ -580,47 +707,60 @@ export interface FileRouteTypes {
     | "/connections/callback"
     | "/invite/$code"
     | "/register/discord"
+    | "/register/"
     | "/_authenticated/@me/$channelId"
     | "/_authenticated/spaces/$spaceId"
+    | "/_authenticated/staff/support"
+    | "/_authenticated/support/tickets"
     | "/_authenticated/@me/friends"
     | "/_authenticated/feed/friends"
     | "/_authenticated/feed/saved"
     | "/_authenticated/staff/activity"
     | "/_authenticated/staff/appeals"
+    | "/_authenticated/staff/applications"
     | "/_authenticated/staff/changelogs"
     | "/_authenticated/staff/playground"
-    | "/_authenticated/staff/support"
     | "/auth/discord/callback"
     | "/_authenticated/feed/"
     | "/_authenticated/staff/"
     | "/_authenticated/spaces/$spaceId/$channelId"
+    | "/_authenticated/staff/spaces/$spaceId"
     | "/_authenticated/staff/users/$userId"
+    | "/_authenticated/@me/$channelId/$messageId"
     | "/_authenticated/@me/bridges/$bridgeId"
     | "/_authenticated/feed/posts/$postId"
     | "/_authenticated/staff/reports/$reportId"
+    | "/_authenticated/staff/support/$ticketId"
     | "/_authenticated/support/tickets/$ticketId"
+    | "/_authenticated/support/tickets/new"
     | "/_authenticated/@me/bridges/"
     | "/_authenticated/staff/reports/"
+    | "/_authenticated/staff/support/"
     | "/_authenticated/support/tickets/"
+    | "/_authenticated/spaces/$spaceId/$channelId/$messageId"
     | "/_authenticated/spaces/$spaceId/bridges/$bridgeId"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AppRoute: typeof AppRoute
   AppealRoute: typeof AppealRoute
   CreditsRoute: typeof CreditsRoute
+  DisclaimerRoute: typeof DisclaimerRoute
   DownloadRoute: typeof DownloadRoute
+  GuidelinesRoute: typeof GuidelinesRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
-  RegisterRoute: typeof RegisterRouteWithChildren
   ResetRoute: typeof ResetRoute
   SupportRoute: typeof SupportRoute
   TosRoute: typeof TosRoute
   UsersUsernameRouteRoute: typeof UsersUsernameRouteRoute
   ConnectionsCallbackRoute: typeof ConnectionsCallbackRoute
   InviteCodeRoute: typeof InviteCodeRoute
+  RegisterDiscordRoute: typeof RegisterDiscordRoute
+  RegisterIndexRoute: typeof RegisterIndexRoute
   AuthDiscordCallbackRoute: typeof AuthDiscordCallbackRoute
 }
 
@@ -647,13 +787,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ResetRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/register": {
-      id: "/register"
-      path: "/register"
-      fullPath: "/register"
-      preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     "/privacy": {
       id: "/privacy"
       path: "/privacy"
@@ -668,11 +801,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/guidelines": {
+      id: "/guidelines"
+      path: "/guidelines"
+      fullPath: "/guidelines"
+      preLoaderRoute: typeof GuidelinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/download": {
       id: "/download"
       path: "/download"
       fullPath: "/download"
       preLoaderRoute: typeof DownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/disclaimer": {
+      id: "/disclaimer"
+      path: "/disclaimer"
+      fullPath: "/disclaimer"
+      preLoaderRoute: typeof DisclaimerRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/credits": {
@@ -696,6 +843,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/about": {
+      id: "/about"
+      path: "/about"
+      fullPath: "/about"
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/_authenticated": {
       id: "/_authenticated"
       path: ""
@@ -710,12 +864,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/register/": {
+      id: "/register/"
+      path: "/register"
+      fullPath: "/register/"
+      preLoaderRoute: typeof RegisterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/register/discord": {
       id: "/register/discord"
-      path: "/discord"
+      path: "/register/discord"
       fullPath: "/register/discord"
       preLoaderRoute: typeof RegisterDiscordRouteImport
-      parentRoute: typeof RegisterRoute
+      parentRoute: typeof rootRouteImport
     }
     "/invite/$code": {
       id: "/invite/$code"
@@ -815,13 +976,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthDiscordCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/_authenticated/staff/support": {
-      id: "/_authenticated/staff/support"
-      path: "/support"
-      fullPath: "/staff/support"
-      preLoaderRoute: typeof AuthenticatedStaffSupportRouteImport
-      parentRoute: typeof AuthenticatedStaffRouteRoute
-    }
     "/_authenticated/staff/playground": {
       id: "/_authenticated/staff/playground"
       path: "/playground"
@@ -834,6 +988,13 @@ declare module "@tanstack/react-router" {
       path: "/changelogs"
       fullPath: "/staff/changelogs"
       preLoaderRoute: typeof AuthenticatedStaffChangelogsRouteImport
+      parentRoute: typeof AuthenticatedStaffRouteRoute
+    }
+    "/_authenticated/staff/applications": {
+      id: "/_authenticated/staff/applications"
+      path: "/applications"
+      fullPath: "/staff/applications"
+      preLoaderRoute: typeof AuthenticatedStaffApplicationsRouteImport
       parentRoute: typeof AuthenticatedStaffRouteRoute
     }
     "/_authenticated/staff/appeals": {
@@ -871,6 +1032,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedAtmeFriendsRouteImport
       parentRoute: typeof AuthenticatedAtmeRouteRoute
     }
+    "/_authenticated/support/tickets": {
+      id: "/_authenticated/support/tickets"
+      path: "/support/tickets"
+      fullPath: "/support/tickets"
+      preLoaderRoute: typeof AuthenticatedSupportTicketsRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    "/_authenticated/staff/support": {
+      id: "/_authenticated/staff/support"
+      path: "/support"
+      fullPath: "/staff/support"
+      preLoaderRoute: typeof AuthenticatedStaffSupportRouteRouteImport
+      parentRoute: typeof AuthenticatedStaffRouteRoute
+    }
     "/_authenticated/spaces/$spaceId": {
       id: "/_authenticated/spaces/$spaceId"
       path: "/$spaceId"
@@ -887,10 +1062,17 @@ declare module "@tanstack/react-router" {
     }
     "/_authenticated/support/tickets/": {
       id: "/_authenticated/support/tickets/"
-      path: "/support/tickets"
+      path: "/"
       fullPath: "/support/tickets/"
       preLoaderRoute: typeof AuthenticatedSupportTicketsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedSupportTicketsRouteRoute
+    }
+    "/_authenticated/staff/support/": {
+      id: "/_authenticated/staff/support/"
+      path: "/"
+      fullPath: "/staff/support/"
+      preLoaderRoute: typeof AuthenticatedStaffSupportIndexRouteImport
+      parentRoute: typeof AuthenticatedStaffSupportRouteRoute
     }
     "/_authenticated/staff/reports/": {
       id: "/_authenticated/staff/reports/"
@@ -906,12 +1088,26 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedAtmeBridgesIndexRouteImport
       parentRoute: typeof AuthenticatedAtmeRouteRoute
     }
+    "/_authenticated/support/tickets/new": {
+      id: "/_authenticated/support/tickets/new"
+      path: "/new"
+      fullPath: "/support/tickets/new"
+      preLoaderRoute: typeof AuthenticatedSupportTicketsNewRouteImport
+      parentRoute: typeof AuthenticatedSupportTicketsRouteRoute
+    }
     "/_authenticated/support/tickets/$ticketId": {
       id: "/_authenticated/support/tickets/$ticketId"
-      path: "/support/tickets/$ticketId"
+      path: "/$ticketId"
       fullPath: "/support/tickets/$ticketId"
       preLoaderRoute: typeof AuthenticatedSupportTicketsTicketIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedSupportTicketsRouteRoute
+    }
+    "/_authenticated/staff/support/$ticketId": {
+      id: "/_authenticated/staff/support/$ticketId"
+      path: "/$ticketId"
+      fullPath: "/staff/support/$ticketId"
+      preLoaderRoute: typeof AuthenticatedStaffSupportTicketIdRouteImport
+      parentRoute: typeof AuthenticatedStaffSupportRouteRoute
     }
     "/_authenticated/staff/reports/$reportId": {
       id: "/_authenticated/staff/reports/$reportId"
@@ -934,11 +1130,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedAtmeBridgesBridgeIdRouteImport
       parentRoute: typeof AuthenticatedAtmeRouteRoute
     }
+    "/_authenticated/@me/$channelId/$messageId": {
+      id: "/_authenticated/@me/$channelId/$messageId"
+      path: "/$messageId"
+      fullPath: "/@me/$channelId/$messageId"
+      preLoaderRoute: typeof AuthenticatedAtmeChannelIdMessageIdRouteImport
+      parentRoute: typeof AuthenticatedAtmeChannelIdRouteRoute
+    }
     "/_authenticated/staff/users/$userId": {
       id: "/_authenticated/staff/users/$userId"
       path: "/users/$userId"
       fullPath: "/staff/users/$userId"
       preLoaderRoute: typeof AuthenticatedStaffUsersUserIdRouteRouteImport
+      parentRoute: typeof AuthenticatedStaffRouteRoute
+    }
+    "/_authenticated/staff/spaces/$spaceId": {
+      id: "/_authenticated/staff/spaces/$spaceId"
+      path: "/spaces/$spaceId"
+      fullPath: "/staff/spaces/$spaceId"
+      preLoaderRoute: typeof AuthenticatedStaffSpacesSpaceIdRouteRouteImport
       parentRoute: typeof AuthenticatedStaffRouteRoute
     }
     "/_authenticated/spaces/$spaceId/$channelId": {
@@ -955,11 +1165,33 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRouteImport
       parentRoute: typeof AuthenticatedSpacesSpaceIdRouteRoute
     }
+    "/_authenticated/spaces/$spaceId/$channelId/$messageId": {
+      id: "/_authenticated/spaces/$spaceId/$channelId/$messageId"
+      path: "/$messageId"
+      fullPath: "/spaces/$spaceId/$channelId/$messageId"
+      preLoaderRoute: typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRouteImport
+      parentRoute: typeof AuthenticatedSpacesSpaceIdChannelIdRouteRoute
+    }
   }
 }
 
+interface AuthenticatedAtmeChannelIdRouteRouteChildren {
+  AuthenticatedAtmeChannelIdMessageIdRoute: typeof AuthenticatedAtmeChannelIdMessageIdRoute
+}
+
+const AuthenticatedAtmeChannelIdRouteRouteChildren: AuthenticatedAtmeChannelIdRouteRouteChildren =
+  {
+    AuthenticatedAtmeChannelIdMessageIdRoute:
+      AuthenticatedAtmeChannelIdMessageIdRoute,
+  }
+
+const AuthenticatedAtmeChannelIdRouteRouteWithChildren =
+  AuthenticatedAtmeChannelIdRouteRoute._addFileChildren(
+    AuthenticatedAtmeChannelIdRouteRouteChildren,
+  )
+
 interface AuthenticatedAtmeRouteRouteChildren {
-  AuthenticatedAtmeChannelIdRouteRoute: typeof AuthenticatedAtmeChannelIdRouteRoute
+  AuthenticatedAtmeChannelIdRouteRoute: typeof AuthenticatedAtmeChannelIdRouteRouteWithChildren
   AuthenticatedAtmeFriendsRoute: typeof AuthenticatedAtmeFriendsRoute
   AuthenticatedAtmeBridgesBridgeIdRoute: typeof AuthenticatedAtmeBridgesBridgeIdRoute
   AuthenticatedAtmeBridgesIndexRoute: typeof AuthenticatedAtmeBridgesIndexRoute
@@ -967,7 +1199,8 @@ interface AuthenticatedAtmeRouteRouteChildren {
 
 const AuthenticatedAtmeRouteRouteChildren: AuthenticatedAtmeRouteRouteChildren =
   {
-    AuthenticatedAtmeChannelIdRouteRoute: AuthenticatedAtmeChannelIdRouteRoute,
+    AuthenticatedAtmeChannelIdRouteRoute:
+      AuthenticatedAtmeChannelIdRouteRouteWithChildren,
     AuthenticatedAtmeFriendsRoute: AuthenticatedAtmeFriendsRoute,
     AuthenticatedAtmeBridgesBridgeIdRoute:
       AuthenticatedAtmeBridgesBridgeIdRoute,
@@ -999,15 +1232,30 @@ const AuthenticatedFeedRouteRouteWithChildren =
     AuthenticatedFeedRouteRouteChildren,
   )
 
+interface AuthenticatedSpacesSpaceIdChannelIdRouteRouteChildren {
+  AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute: typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
+}
+
+const AuthenticatedSpacesSpaceIdChannelIdRouteRouteChildren: AuthenticatedSpacesSpaceIdChannelIdRouteRouteChildren =
+  {
+    AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute:
+      AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute,
+  }
+
+const AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren =
+  AuthenticatedSpacesSpaceIdChannelIdRouteRoute._addFileChildren(
+    AuthenticatedSpacesSpaceIdChannelIdRouteRouteChildren,
+  )
+
 interface AuthenticatedSpacesSpaceIdRouteRouteChildren {
-  AuthenticatedSpacesSpaceIdChannelIdRouteRoute: typeof AuthenticatedSpacesSpaceIdChannelIdRouteRoute
+  AuthenticatedSpacesSpaceIdChannelIdRouteRoute: typeof AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren
   AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute: typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
 }
 
 const AuthenticatedSpacesSpaceIdRouteRouteChildren: AuthenticatedSpacesSpaceIdRouteRouteChildren =
   {
     AuthenticatedSpacesSpaceIdChannelIdRouteRoute:
-      AuthenticatedSpacesSpaceIdChannelIdRouteRoute,
+      AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren,
     AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute:
       AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute,
   }
@@ -1032,13 +1280,32 @@ const AuthenticatedSpacesRouteRouteWithChildren =
     AuthenticatedSpacesRouteRouteChildren,
   )
 
+interface AuthenticatedStaffSupportRouteRouteChildren {
+  AuthenticatedStaffSupportTicketIdRoute: typeof AuthenticatedStaffSupportTicketIdRoute
+  AuthenticatedStaffSupportIndexRoute: typeof AuthenticatedStaffSupportIndexRoute
+}
+
+const AuthenticatedStaffSupportRouteRouteChildren: AuthenticatedStaffSupportRouteRouteChildren =
+  {
+    AuthenticatedStaffSupportTicketIdRoute:
+      AuthenticatedStaffSupportTicketIdRoute,
+    AuthenticatedStaffSupportIndexRoute: AuthenticatedStaffSupportIndexRoute,
+  }
+
+const AuthenticatedStaffSupportRouteRouteWithChildren =
+  AuthenticatedStaffSupportRouteRoute._addFileChildren(
+    AuthenticatedStaffSupportRouteRouteChildren,
+  )
+
 interface AuthenticatedStaffRouteRouteChildren {
+  AuthenticatedStaffSupportRouteRoute: typeof AuthenticatedStaffSupportRouteRouteWithChildren
   AuthenticatedStaffActivityRoute: typeof AuthenticatedStaffActivityRoute
   AuthenticatedStaffAppealsRoute: typeof AuthenticatedStaffAppealsRoute
+  AuthenticatedStaffApplicationsRoute: typeof AuthenticatedStaffApplicationsRoute
   AuthenticatedStaffChangelogsRoute: typeof AuthenticatedStaffChangelogsRoute
   AuthenticatedStaffPlaygroundRoute: typeof AuthenticatedStaffPlaygroundRoute
-  AuthenticatedStaffSupportRoute: typeof AuthenticatedStaffSupportRoute
   AuthenticatedStaffIndexRoute: typeof AuthenticatedStaffIndexRoute
+  AuthenticatedStaffSpacesSpaceIdRouteRoute: typeof AuthenticatedStaffSpacesSpaceIdRouteRoute
   AuthenticatedStaffUsersUserIdRouteRoute: typeof AuthenticatedStaffUsersUserIdRouteRoute
   AuthenticatedStaffReportsReportIdRoute: typeof AuthenticatedStaffReportsReportIdRoute
   AuthenticatedStaffReportsIndexRoute: typeof AuthenticatedStaffReportsIndexRoute
@@ -1046,12 +1313,16 @@ interface AuthenticatedStaffRouteRouteChildren {
 
 const AuthenticatedStaffRouteRouteChildren: AuthenticatedStaffRouteRouteChildren =
   {
+    AuthenticatedStaffSupportRouteRoute:
+      AuthenticatedStaffSupportRouteRouteWithChildren,
     AuthenticatedStaffActivityRoute: AuthenticatedStaffActivityRoute,
     AuthenticatedStaffAppealsRoute: AuthenticatedStaffAppealsRoute,
+    AuthenticatedStaffApplicationsRoute: AuthenticatedStaffApplicationsRoute,
     AuthenticatedStaffChangelogsRoute: AuthenticatedStaffChangelogsRoute,
     AuthenticatedStaffPlaygroundRoute: AuthenticatedStaffPlaygroundRoute,
-    AuthenticatedStaffSupportRoute: AuthenticatedStaffSupportRoute,
     AuthenticatedStaffIndexRoute: AuthenticatedStaffIndexRoute,
+    AuthenticatedStaffSpacesSpaceIdRouteRoute:
+      AuthenticatedStaffSpacesSpaceIdRouteRoute,
     AuthenticatedStaffUsersUserIdRouteRoute:
       AuthenticatedStaffUsersUserIdRouteRoute,
     AuthenticatedStaffReportsReportIdRoute:
@@ -1064,6 +1335,26 @@ const AuthenticatedStaffRouteRouteWithChildren =
     AuthenticatedStaffRouteRouteChildren,
   )
 
+interface AuthenticatedSupportTicketsRouteRouteChildren {
+  AuthenticatedSupportTicketsTicketIdRoute: typeof AuthenticatedSupportTicketsTicketIdRoute
+  AuthenticatedSupportTicketsNewRoute: typeof AuthenticatedSupportTicketsNewRoute
+  AuthenticatedSupportTicketsIndexRoute: typeof AuthenticatedSupportTicketsIndexRoute
+}
+
+const AuthenticatedSupportTicketsRouteRouteChildren: AuthenticatedSupportTicketsRouteRouteChildren =
+  {
+    AuthenticatedSupportTicketsTicketIdRoute:
+      AuthenticatedSupportTicketsTicketIdRoute,
+    AuthenticatedSupportTicketsNewRoute: AuthenticatedSupportTicketsNewRoute,
+    AuthenticatedSupportTicketsIndexRoute:
+      AuthenticatedSupportTicketsIndexRoute,
+  }
+
+const AuthenticatedSupportTicketsRouteRouteWithChildren =
+  AuthenticatedSupportTicketsRouteRoute._addFileChildren(
+    AuthenticatedSupportTicketsRouteRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAtmeRouteRoute: typeof AuthenticatedAtmeRouteRouteWithChildren
   AuthenticatedAvatarRouteRoute: typeof AuthenticatedAvatarRouteRoute
@@ -1073,8 +1364,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStaffRouteRoute: typeof AuthenticatedStaffRouteRouteWithChildren
   AuthenticatedThemeCreatorRouteRoute: typeof AuthenticatedThemeCreatorRouteRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
-  AuthenticatedSupportTicketsTicketIdRoute: typeof AuthenticatedSupportTicketsTicketIdRoute
-  AuthenticatedSupportTicketsIndexRoute: typeof AuthenticatedSupportTicketsIndexRoute
+  AuthenticatedSupportTicketsRouteRoute: typeof AuthenticatedSupportTicketsRouteRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1086,42 +1376,33 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStaffRouteRoute: AuthenticatedStaffRouteRouteWithChildren,
   AuthenticatedThemeCreatorRouteRoute: AuthenticatedThemeCreatorRouteRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
-  AuthenticatedSupportTicketsTicketIdRoute:
-    AuthenticatedSupportTicketsTicketIdRoute,
-  AuthenticatedSupportTicketsIndexRoute: AuthenticatedSupportTicketsIndexRoute,
+  AuthenticatedSupportTicketsRouteRoute:
+    AuthenticatedSupportTicketsRouteRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface RegisterRouteChildren {
-  RegisterDiscordRoute: typeof RegisterDiscordRoute
-}
-
-const RegisterRouteChildren: RegisterRouteChildren = {
-  RegisterDiscordRoute: RegisterDiscordRoute,
-}
-
-const RegisterRouteWithChildren = RegisterRoute._addFileChildren(
-  RegisterRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AppRoute: AppRoute,
   AppealRoute: AppealRoute,
   CreditsRoute: CreditsRoute,
+  DisclaimerRoute: DisclaimerRoute,
   DownloadRoute: DownloadRoute,
+  GuidelinesRoute: GuidelinesRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
-  RegisterRoute: RegisterRouteWithChildren,
   ResetRoute: ResetRoute,
   SupportRoute: SupportRoute,
   TosRoute: TosRoute,
   UsersUsernameRouteRoute: UsersUsernameRouteRoute,
   ConnectionsCallbackRoute: ConnectionsCallbackRoute,
   InviteCodeRoute: InviteCodeRoute,
+  RegisterDiscordRoute: RegisterDiscordRoute,
+  RegisterIndexRoute: RegisterIndexRoute,
   AuthDiscordCallbackRoute: AuthDiscordCallbackRoute,
 }
 export const routeTree = rootRouteImport

@@ -4,6 +4,10 @@ import type { Role } from "@stores/objects/Role";
 import { ContextMenu } from "@components/ContextMenu";
 import { useAppStore } from "@hooks/useStores";
 import { generateMenuIDs } from "@contexts/ContextMenu.context";
+import {
+  canAssignRole,
+  getHierarchyContext
+} from "@components/SpaceSettings/pages/people/roles/roleHierarchy.utils";
 import { RoleActionConfirm } from "@components/Modals/RoleActionConfirm";
 import { useModal } from "@contexts/Modal.context";
 import { ContextItem } from "@components/ContextItem";
@@ -20,7 +24,13 @@ export const RoleContextMenu = observer(({ space, role }: Props) => {
   const { openModal } = useModal();
   const { t } = useTranslation("chat");
 
-  if (role.id === space.id) return null;
+  const hierarchyContext = getHierarchyContext(space, space.members.me);
+  const canDelete =
+    role.id !== space.id &&
+    hierarchyContext.canManageRoles &&
+    canAssignRole(hierarchyContext, role);
+
+  if (!canDelete) return null;
 
   return (
     <ContextMenu

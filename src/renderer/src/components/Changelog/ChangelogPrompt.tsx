@@ -17,6 +17,7 @@ export const ChangelogPrompt = observer(() => {
 
   useEffect(() => {
     if (!app.isGatewayReady || !app.token || !version) return;
+    if (app.needsOnboarding) return;
     if (inFlightRef.current) return;
 
     inFlightRef.current = true;
@@ -56,7 +57,7 @@ export const ChangelogPrompt = observer(() => {
         inFlightRef.current = false;
       }
     })();
-  }, [app.isGatewayReady, app.token, version]);
+  }, [app.isGatewayReady, app.token, version, app.needsOnboarding]);
 
   return null;
 });

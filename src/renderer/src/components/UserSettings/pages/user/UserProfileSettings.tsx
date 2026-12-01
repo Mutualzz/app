@@ -1,4 +1,4 @@
-import { SpaceProfilesSettings } from "@components/UserSettings/pages/user/SpaceProfilesSettings";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { AvatarDraw } from "@components/Avatar/AvatarEditor/AvatarDraw";
 import type { AvatarEditorMethod } from "@components/Avatar/avatarEditor.types";
 import { AvatarUpload } from "@components/Avatar/AvatarEditor/AvatarUpload";
@@ -6,14 +6,13 @@ import { Avatars } from "@components/Avatar/AvatarEditor/Avatars";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Button, Divider, Paper, Stack, Typography } from "@mutualzz/ui-web";
+import { Button, Paper, Stack, Typography } from "@mutualzz/ui-web";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import {
   ImagesIcon,
   PaintBrushIcon,
-  PaletteIcon,
   UploadSimpleIcon
 } from "@phosphor-icons/react";
 import { type ColorLike } from "@mutualzz/ui-core";
@@ -25,7 +24,6 @@ export const UserProfileSettings = observer(() => {
   const account = app.account;
   const navigate = useNavigate();
   const { openModal, closeModal } = useModal();
-  const embossed = app.settings?.preferEmbossed;
 
   const methodCards: {
     method: AvatarEditorMethod;
@@ -61,11 +59,6 @@ export const UserProfileSettings = observer(() => {
     }
   });
 
-  const openProfileEditor = () => {
-    closeModal();
-    navigate({ to: "/profile" });
-  };
-
   const openAvatarStudio = (method?: AvatarEditorMethod) => {
     closeModal();
     navigate({
@@ -89,24 +82,13 @@ export const UserProfileSettings = observer(() => {
   if (!account) return null;
 
   return (
-    <Stack
-      direction="column"
-      spacing={{ xs: 1.25, sm: 2 }}
-      width="100%"
-      maxWidth={520}
-    >
-      <Paper
-        direction="column"
-        borderRadius={12}
-        elevation={embossed ? 2 : 0}
-        boxShadow="none !important"
-      >
+    <Stack direction="column" spacing={{ xs: 1.25, sm: 2 }} width="100%">
+      <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
         <Paper
           variant="solid"
           color={account.accentColor as ColorLike}
           height={72}
           width="100%"
-          borderRadius="8px 8px 0 0"
         />
         <Stack
           direction="row"
@@ -136,42 +118,24 @@ export const UserProfileSettings = observer(() => {
             </Typography>
           </Stack>
         </Stack>
-      </Paper>
+      </SettingsCard>
 
-      <Paper
-        variant="soft"
-        borderRadius={12}
-        p={2}
-        direction="column"
-        spacing={1.25}
-        elevation={embossed ? 2 : 0}
-        boxShadow="none !important"
+      <SettingsCard
+        title={t("profile.avatarStudio")}
+        description={t("profile.avatarStudioDescriptionDesktop")}
       >
-        <Stack direction="column" spacing={0.5}>
-          <Typography level="title-sm" fontWeight={600}>
-            {t("profile.avatarStudio")}
-          </Typography>
-          <Typography level="body-sm" css={{ opacity: 0.75 }}>
-            {t("profile.avatarStudioDescriptionDesktop")}
-          </Typography>
-        </Stack>
         <Button color="primary" onClick={() => openAvatarStudio()}>
           {t("profile.openAvatarStudio")}
         </Button>
-      </Paper>
+      </SettingsCard>
 
       <Stack direction="column" spacing={1}>
         {methodCards.map((card) => (
-          <Paper
+          <SettingsCard
             key={card.method}
-            variant="soft"
-            borderRadius={12}
-            p={1.5}
             direction="row"
-            spacing={1.25}
             alignItems="center"
-            elevation={embossed ? 1 : 0}
-            boxShadow="none !important"
+            spacing={1.25}
             css={{ cursor: "pointer" }}
             onClick={() => openAvatarStudio(card.method)}
           >
@@ -203,7 +167,7 @@ export const UserProfileSettings = observer(() => {
             >
               {t("profile.quickEdit")}
             </Button>
-          </Paper>
+          </SettingsCard>
         ))}
       </Stack>
 
@@ -216,36 +180,6 @@ export const UserProfileSettings = observer(() => {
       >
         {t("profile.removeCurrentAvatar")}
       </Button>
-
-      <Divider css={{ opacity: 0.35 }} />
-
-      <Paper
-        variant="soft"
-        borderRadius={12}
-        p={2}
-        direction="column"
-        spacing={1.25}
-        elevation={embossed ? 2 : 0}
-        boxShadow="none !important"
-      >
-        <Stack direction="column" spacing={0.5}>
-          <Typography level="title-sm" fontWeight={600}>
-            {t("profile.profilePage")}
-          </Typography>
-          <Typography level="body-sm" css={{ opacity: 0.75 }}>
-            {t("profile.profilePageDescription")}
-          </Typography>
-        </Stack>
-        <Button
-          color="primary"
-          startDecorator={<PaletteIcon weight="fill" />}
-          onClick={openProfileEditor}
-        >
-          {t("profile.customizeProfile")}
-        </Button>
-      </Paper>
-
-      <SpaceProfilesSettings />
     </Stack>
   );
 });

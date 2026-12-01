@@ -39,7 +39,8 @@ export const TagPicker = observer(
     const ref = useRef<HTMLDivElement>(null);
     const [selected, setSelected] = useState(0);
     const [position, setPosition] = useState<{
-      top: number;
+      top?: number;
+      bottom?: number;
       left: number;
       width: number;
     } | null>(null);
@@ -121,9 +122,9 @@ export const TagPicker = observer(
         spaceAbove >= popupHeight + gap || spaceAbove > spaceBelow;
 
       setPosition({
-        top: showAbove
-          ? caretRect.top - popupHeight - gap
-          : caretRect.bottom + gap,
+        ...(showAbove
+          ? { bottom: window.innerHeight - caretRect.top + gap }
+          : { top: caretRect.bottom + gap }),
         left: editorRect.left,
         width: editorRect.width
       });
@@ -168,9 +169,7 @@ export const TagPicker = observer(
         display="block"
         css={{
           position: "fixed",
-          top: position?.top ?? -9999,
-          left: position?.left ?? 0,
-          width: position?.width ?? 0
+          ...(position ?? { top: -9999, left: 0, width: 0 })
         }}
         borderRadius={8}
         zIndex={theme.zIndex.tooltip}

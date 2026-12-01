@@ -1,3 +1,4 @@
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { ListSkeleton } from "@components/Skeletons";
 import { useModal } from "@contexts/Modal.context";
@@ -10,7 +11,6 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Virtuoso } from "react-virtuoso";
-import { BridgeSection } from "./BridgeSettingsParts";
 import type { BridgeMemberRow } from "./types";
 
 const MEMBERS_PAGE_SIZE = 30;
@@ -123,7 +123,7 @@ export const MembersSection = observer(
       membersQuery.data?.pages.flatMap((page) => page.members) ?? [];
 
     return (
-      <BridgeSection
+      <SettingsCard
         title={t("minecraftBridge.membersTitle")}
         description={t("minecraftBridge.membersHint")}
       >
@@ -165,7 +165,7 @@ export const MembersSection = observer(
             )}
           />
         )}
-      </BridgeSection>
+      </SettingsCard>
     );
   }
 );

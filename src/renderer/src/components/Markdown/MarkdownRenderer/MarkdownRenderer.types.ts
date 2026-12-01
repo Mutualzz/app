@@ -1,5 +1,10 @@
 import type { CSSObject } from "@emotion/react";
-import type { ColorLike, Responsive, TypographyColor, TypographyLevel } from "@mutualzz/ui-core";
+import type {
+  ColorLike,
+  Responsive,
+  TypographyColor,
+  TypographyLevel
+} from "@mutualzz/ui-core";
 
 export interface MarkdownRendererProps {
   value: string;
@@ -11,4 +16,6 @@ export interface MarkdownRendererProps {
   css?: CSSObject;
 
   enlargeEmojiOnly?: boolean;
+
+  spaceId?: string | null;
 }

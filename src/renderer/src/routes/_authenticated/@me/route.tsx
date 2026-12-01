@@ -11,6 +11,7 @@ import { UserBar } from "@components/User/UserBar";
 import { motion } from "motion/react";
 import { dynamicElevation } from "@mutualzz/ui-core";
 import { DMChannelList } from "@components/DMChannel/DMChannelList";
+import { QuickSwitcherButton } from "@components/QuickSwitcher/QuickSwitcherButton";
 import { Button } from "@components/Button";
 import { observer } from "mobx-react-lite";
 import { Paper } from "@components/Paper";
@@ -122,6 +123,7 @@ function RouteComponent() {
           >
             <Stack width="100%" height="100%" minHeight={0} direction="column">
               <Stack direction="column" p={1.75} spacing={1.25}>
+                <QuickSwitcherButton />
                 <Button
                   fullWidth
                   startDecorator={<UsersIcon weight="fill" />}

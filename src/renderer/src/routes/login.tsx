@@ -1,15 +1,18 @@
-import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
+import { LanguageSelect } from "@components/Onboarding/LanguageSelect";
+import { OnboardingFrame } from "@components/Onboarding/OnboardingFrame";
+import { OnboardingHeading } from "@components/Onboarding/OnboardingHeading";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { useAppStore } from "@hooks/useStores";
 import type { HttpException } from "@mutualzz/types";
 import {
-  Button,
+  Divider,
   Input,
   type InputProps,
   Stack,
   Typography
 } from "@mutualzz/ui-web";
 import { emailRegex } from "@mutualzz/validators";
+import { DiscordLogoIcon } from "@phosphor-icons/react";
 import { seo } from "@seo";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -17,11 +20,17 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 import { Link } from "@components/Link";
 import i18n from "../i18n";
 import { useModal } from "@contexts/Modal.context";
 import { SuccessForgotSent } from "@components/Modals/SuccessForgotSent";
 import { isElectron, openExternalLink } from "@utils/index";
+import { Button } from "@renderer/components/Button";
+import {
+  type OAuthStart,
+  rememberOAuthVerifier
+} from "@renderer/utils/oauthVerifier";
 
 export const Route = createFileRoute("/login")({
   component: observer(Login),
@@ -47,7 +56,7 @@ const InputWithLabel = ({
     spacing={{ xs: 0.5, sm: 0.75, md: 0.875 }}
     width="100%"
   >
-    <Typography fontWeight={500} level={{ xs: "body-sm", sm: "body-md" }}>
+    <Typography fontWeight={500} level="body-sm">
       {label}{" "}
       {props.required && (
         <Typography variant="plain" color="danger">
@@ -89,10 +98,14 @@ function Login() {
         requestBody.email = values.usernameOrEmail;
       else requestBody.username = values.usernameOrEmail;
 
-      return app.rest.post<{ token: string }, any>("auth/login", requestBody);
+      return app.rest.post<{ token: string; deletionCancelled?: boolean }, any>(
+        "auth/login",
+        requestBody
+      );
     },
-    onSuccess: ({ token }) => {
+    onSuccess: ({ token, deletionCancelled }) => {
       app.setToken(token);
+      if (deletionCancelled) toast.success(t("login.deletionCancelled"));
     },
     onError: (error: HttpException) => {
       setError(error.message);
@@ -134,49 +147,10 @@ function Login() {
   const space = app.joiningSpace;
 
   return (
-    <Stack
-      direction="column"
-      width="100%"
-      minHeight="100%"
-      alignItems="center"
-      justifyContent="center"
-    >
-      <AnimatedPaper
-        direction="column"
-        alignItems="center"
-        width={{
-          xs: "100%",
-          sm: "90%",
-          md: "70%",
-          lg: "50%",
-          xl: "40%"
-        }}
-        maxWidth={{
-          xs: "100%",
-          sm: "500px",
-          md: "520px",
-          lg: "600px"
-        }}
-        py={{ xs: "1.5rem", sm: "2rem", md: "2.5rem" }}
-        px={{ xs: "1rem", sm: "2rem", md: "2.5rem" }}
-        borderRadius={{ xs: "0.75rem", sm: "1.25rem", md: "1.5rem" }}
-        spacing={{ xs: "1rem", sm: "1.5rem", md: "2rem" }}
-        boxShadow={{ xs: 2, sm: 5, md: 8 }}
-        initial={{ opacity: 0, y: -200 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <Stack direction="column" spacing={1.5} width="100%">
-          <Typography
-            level={{ xs: "h5", sm: "h4", md: "h3" }}
-            fontSize={{
-              xs: "1.25rem",
-              sm: "1.5rem",
-              md: "1.75rem"
-            }}
-            textAlign="center"
-          >
-            {t("login.title")}
-          </Typography>
+    <OnboardingFrame width={480} footer={<LanguageSelect />}>
+      <Stack direction="column" spacing={6} alignItems="center">
+        <Stack direction="column" spacing={3} width="100%">
+          <OnboardingHeading title={t("login.title")} />
           {space && (
             <Stack
               direction="row"
@@ -206,7 +180,7 @@ function Login() {
             Form.handleSubmit();
           }}
         >
-          <Stack direction="column" spacing={2.5} width="100%">
+          <Stack direction="column" spacing={4} width="100%">
             <Form.Field
               name="usernameOrEmail"
               children={(field) => (
@@ -269,6 +243,7 @@ function Login() {
               selector={(state) => [state.isSubmitting]}
               children={([isSubmitting]) => (
                 <Button
+                  color="success"
                   type="submit"
                   size={{ xs: "md", sm: "lg", md: "lg" }}
                   disabled={isSubmitting || isPending}
@@ -277,15 +252,20 @@ function Login() {
                 </Button>
               )}
             />
+            <Divider lineColor="muted" textColor="muted">
+              {t("onboarding.joinSpace.or")}
+            </Divider>
             <Button
               variant="soft"
-              size={{ xs: "md", sm: "lg", md: "lg" }}
+              size={{ xs: "md", sm: "lg" }}
+              startDecorator={<DiscordLogoIcon weight="fill" />}
               onClick={() => {
                 const client = isElectron ? "desktop" : "web";
                 void app.rest
-                  .get<{ url: string }>(`auth/discord/url?client=${client}`)
-                  .then(({ url }) => {
-                    void openExternalLink(url);
+                  .get<OAuthStart>(`auth/discord/url?client=${client}&verify=1`)
+                  .then((start) => {
+                    rememberOAuthVerifier(start.state, start.verifier);
+                    void openExternalLink(start.url);
                   });
               }}
             >
@@ -300,8 +280,7 @@ function Login() {
           css={{
             cursor: "pointer"
           }}
-          level={{ xs: "body-sm", sm: "body-md", md: "body-lg" }}
-          fontSize={{ xs: "0.95rem", sm: "1.1rem", md: "1.2rem" }}
+          level="body-sm"
           textAlign="center"
         >
           {t("login.noAccount")}{" "}
@@ -309,13 +288,12 @@ function Login() {
             color="info"
             textDecoration="underline"
             variant="plain"
-            level={{ xs: "body-sm", sm: "body-md", md: "body-lg" }}
-            fontSize={{ xs: "0.95rem", sm: "1.1rem", md: "1.2rem" }}
+            level="body-sm"
           >
             {t("actions.register")}
           </Typography>
         </Typography>
-      </AnimatedPaper>
-    </Stack>
+      </Stack>
+    </OnboardingFrame>
   );
 }

@@ -1,4 +1,5 @@
 import { AnimatedStack } from "@components/Animated/AnimatedStack";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useModal } from "@contexts/Modal.context";
@@ -24,6 +25,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ClipboardIcon, TrashIcon } from "@phosphor-icons/react";
 import { useAppStore } from "@hooks/useStores";
 import { Tooltip } from "@components/Tooltip";
+import { canSpaceUseVanity } from "@mutualzz/bitfield";
+import { SpaceVanitySection } from "./SpaceVanitySection";
 
 interface Props {
   space: Space;
@@ -165,6 +168,9 @@ export const SpaceInvitesSettings = observer(({ space }: Props) => {
   const { openModal } = useModal();
 
   const invites = space.inviteList;
+  const canEditVanity =
+    (canSpaceUseVanity(space.flags.toBigInt()) || !!space.vanityCode) &&
+    space.members.me?.hasPermission("ManageSpace");
 
   useQuery({
     queryKey: ["space-invites", space.id],
@@ -178,9 +184,10 @@ export const SpaceInvitesSettings = observer(({ space }: Props) => {
   }, []);
 
   return (
-    <Stack direction="column" spacing={4} mt={1}>
+    <Stack direction="column" spacing={4}>
+      {canEditVanity && <SpaceVanitySection space={space} />}
       <Stack alignItems="center" justifyContent="space-between">
-        <Typography fontFamily="monospace">
+        <Typography level="title-sm" fontWeight={700}>
           {t("invites.activeLinks")}
         </Typography>
         <ButtonGroup spacing={10}>
@@ -196,7 +203,7 @@ export const SpaceInvitesSettings = observer(({ space }: Props) => {
             onClick={() =>
               openModal(
                 `invite-to-space-${space.id}`,
-                <SpaceInviteToSpaceModal />
+                <SpaceInviteToSpaceModal space={space} />
               )
             }
           >
@@ -204,9 +211,9 @@ export const SpaceInvitesSettings = observer(({ space }: Props) => {
           </Button>
         </ButtonGroup>
       </Stack>
-      <Stack direction="column">
+      <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
         {invites.length > 0 && (
-          <Stack direction="column" spacing={2}>
+          <Stack direction="column" spacing={2} pt={2.5}>
             <Stack
               flex={1}
               direction="row"
@@ -249,7 +256,7 @@ export const SpaceInvitesSettings = observer(({ space }: Props) => {
               />
             ))}
         </Stack>
-      </Stack>
+      </SettingsCard>
     </Stack>
   );
 });

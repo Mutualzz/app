@@ -41,15 +41,22 @@ export const DeleteBridgeModal = observer(
         borderRadius={12}
         direction="column"
         justifyContent="space-between"
-        spacing={1.25}
+        spacing={5}
+        width={460}
+        maxWidth="90vw"
       >
         <Stack direction="column" spacing={5}>
           <Typography level="h5" fontWeight="bold">
             {t("minecraftBridge.deleteTitle", { name: bridgeName })}
           </Typography>
-          <Typography level="body-sm" textColor="secondary">
-            {t("minecraftBridge.deleteConfirm", { name: bridgeName })}
-          </Typography>
+          <Stack direction="column" spacing={2}>
+            <Typography level="body-sm" textColor="secondary">
+              {t("minecraftBridge.deleteEverything")}
+            </Typography>
+            <Typography level="body-sm" textColor="secondary">
+              {t("minecraftBridge.deleteArchiveHint")}
+            </Typography>
+          </Stack>
         </Stack>
         <Stack direction="row" spacing={1.25}>
           <Button

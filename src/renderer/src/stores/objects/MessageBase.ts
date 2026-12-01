@@ -51,6 +51,7 @@ export class MessageBase {
         space: computed,
         channel: computed,
         repliedTo: computed,
+        isReplyBlocked: computed,
         member: computed
       }
     );
@@ -66,6 +67,10 @@ export class MessageBase {
     return (
       this.channel?.messages.get(this.repliedToId ?? "") || this._repliedTo
     );
+  }
+
+  get isReplyBlocked() {
+    return this.app.relationships.hasBlocked(this.repliedTo?.authorId);
   }
 
   get author() {

@@ -16,6 +16,7 @@ import {
   BookmarkSimpleIcon,
   CopyIcon,
   FlagIcon,
+  LinkIcon,
   PencilSimpleIcon,
   PushPinIcon,
   PushPinSlashIcon,
@@ -25,6 +26,7 @@ import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { isElectron } from "@renderer/utils";
 import { useTranslation } from "react-i18next";
+import { buildMessageUrl } from "@utils/appUrl";
 import { isChannelPinnedMessage } from "@mutualzz/client";
 
 const EMOJI_SIZE = 24;
@@ -193,6 +195,24 @@ export const MessageContextMenu = observer(({ message }: Props) => {
           }}
         >
           {t("actions.copyText")}
+        </ContextItem>
+      )}
+
+      {!message.flags.has("Ephemeral") && (
+        <ContextItem
+          endDecorator={<LinkIcon weight="fill" />}
+          onClick={() => {
+            const url = buildMessageUrl(
+              message.channel?.spaceId ?? message.spaceId,
+              message.channelId,
+              message.id
+            );
+            if (isElectron) window.api.clipboard.write(url);
+            else navigator.clipboard.writeText(url);
+            clearMenu();
+          }}
+        >
+          {t("actions.copyMessageLink")}
         </ContextItem>
       )}
 

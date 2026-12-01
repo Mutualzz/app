@@ -18,7 +18,7 @@ import {
   type ReactNode
 } from "react";
 
-interface ModalStackItem {
+export interface ModalStackItem {
   key: string;
   id: string;
   content: ReactNode;

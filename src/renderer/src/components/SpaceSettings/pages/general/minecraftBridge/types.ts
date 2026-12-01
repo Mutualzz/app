@@ -1,8 +1,4 @@
-export type BridgeTab = "bridges" | "discord" | "voice" | "link";
-
-export const tabs: BridgeTab[] = ["bridges", "discord", "voice", "link"];
-
-export const BRIDGE_LIMIT = 5;
+export type BridgeTab = "servers" | "players";
 
 export interface BridgeSummary {
   id: string;
@@ -39,6 +35,14 @@ export interface BridgeBanRow {
   } | null;
 }
 
+export interface BridgeServerSettings {
+  inventorySync: boolean;
+  remoteModeration: boolean;
+  remoteInventoryEdit: boolean;
+  banCommand: string;
+  unbanCommand: string;
+}
+
 export interface PluginConfig {
   hubUrl: string;
   token: string;
@@ -53,6 +57,8 @@ export interface BridgeDetail extends BridgeSummary {
     serverId: string;
     displayName: string;
     lastSeenAt?: string | null;
+    ownToken?: boolean;
+    settings?: BridgeServerSettings;
   }[];
   discordBindings: {
     id: string;
@@ -79,6 +85,10 @@ export interface BridgeDetail extends BridgeSummary {
   }[];
 }
 
+export type DiscordBinding = BridgeDetail["discordBindings"][number];
+
+export type VoiceBinding = BridgeDetail["voiceBindings"][number];
+
 export interface MinecraftLink {
   minecraftUuid: string;
   minecraftName: string;
@@ -95,9 +105,6 @@ export const sanitizeServerId = (value: string) =>
 
 export const isDiscordSnowflake = (value: string) =>
   /^\d{17,20}$/.test(value.trim());
-
-export const looksLikeDiscordSnowflake = (value: string) =>
-  /^\d{16,22}$/.test(value.trim());
 
 export const pluginConfigYaml = (config: PluginConfig) =>
   `hubUrl: ${config.hubUrl}\ntoken: ${config.token}\nserverId: ${config.serverId}\n`;

@@ -104,6 +104,8 @@ interface Props {
   bioOverride?: string | null;
   pronounsOverride?: string | null;
   bannerOverride?: string | null;
+  displayNameOverride?: string;
+  avatarHashOverride?: string | null;
   readOnly?: boolean;
   onSelect?: (blockId: string) => void;
   onPointerDown?: (
@@ -127,6 +129,8 @@ export const ProfileBlockRenderer = observer(
     bioOverride,
     pronounsOverride,
     bannerOverride,
+    displayNameOverride,
+    avatarHashOverride,
     readOnly,
     onSelect,
     onPointerDown,
@@ -152,6 +156,8 @@ export const ProfileBlockRenderer = observer(
               bioOverride={bioOverride}
               pronounsOverride={pronounsOverride}
               bannerOverride={bannerOverride}
+              displayNameOverride={displayNameOverride}
+              avatarHashOverride={avatarHashOverride}
             />
           );
         case "text":

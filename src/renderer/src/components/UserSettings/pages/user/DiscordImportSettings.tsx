@@ -1,5 +1,6 @@
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import type {
@@ -34,6 +35,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   DISCORD_IMPORT_GUILD_EVENT,
+  rememberDiscordImportStart,
   takePendingDiscordImportGuild
 } from "@renderer/utils/discordImportReturn";
 import type { DiscordImportResult } from "@stores/Gateway.store";
@@ -43,8 +45,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { isElectron, openExternalLink } from "@utils/index";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  type OAuthStart,
+  rememberOAuthVerifier
+} from "@renderer/utils/oauthVerifier";
 
 interface PreviewChannel {
   id: string;
@@ -78,6 +84,10 @@ interface ImportSelectionState {
   roles: Set<string>;
   emojis: Set<string>;
   stickers: Set<string>;
+}
+
+interface DiscordImportSettingsProps {
+  embedded?: boolean;
 }
 
 type SelectionKey = keyof ImportSelectionState;
@@ -149,12 +159,7 @@ function StepCard({
   children?: ReactNode;
 }) {
   return (
-    <Paper
-      borderRadius={12}
-      px={3}
-      py={2.5}
-      direction="column"
-      spacing={2}
+    <SettingsCard
       css={{ opacity: disabled ? 0.5 : 1, transition: "opacity 150ms" }}
     >
       <Stack
@@ -197,7 +202,7 @@ function StepCard({
         {action}
       </Stack>
       {children}
-    </Paper>
+    </SettingsCard>
   );
 }
 
@@ -516,654 +521,689 @@ function ImportProgressPanel({ progress }: { progress: ImportProgressState }) {
   );
 }
 
-export const DiscordImportSettings = observer(() => {
-  const app = useAppStore();
-  const account = app.account;
-  const navigate = useNavigate();
-  const { closeAllModals } = useModal();
-  const { t } = useTranslation("settings");
-  const [guildId, setGuildId] = useState("");
-  const [spaceName, setSpaceName] = useState("");
-  const [preview, setPreview] = useState<ImportPreview | null>(null);
-  const [selection, setSelection] = useState<ImportSelectionState | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [importResult, setImportResult] = useState<DiscordImportResult | null>(
-    null
-  );
-  const [progress, setProgress] = useState<ImportProgressState>(EMPTY_PROGRESS);
-  const [inviteCopied, setInviteCopied] = useState(false);
+export const DiscordImportSettings = observer(
+  ({ embedded }: DiscordImportSettingsProps) => {
+    const app = useAppStore();
+    const account = app.account;
+    const navigate = useNavigate();
+    const { closeAllModals } = useModal();
+    const { t } = useTranslation("settings");
+    const [guildId, setGuildId] = useState("");
+    const [spaceName, setSpaceName] = useState("");
+    const [preview, setPreview] = useState<ImportPreview | null>(null);
+    const [selection, setSelection] = useState<ImportSelectionState | null>(
+      null
+    );
+    const [previewError, setPreviewError] = useState<string | null>(null);
+    const [importError, setImportError] = useState<string | null>(null);
+    const [importResult, setImportResult] =
+      useState<DiscordImportResult | null>(null);
+    const [progress, setProgress] =
+      useState<ImportProgressState>(EMPTY_PROGRESS);
+    const [inviteCopied, setInviteCopied] = useState(false);
+    const [previewing, setPreviewing] = useState(false);
+    const previewGuildRef = useRef<string | null>(null);
 
-  const { mutate: startDiscordAuthorization, isPending: authorizing } =
-    useMutation({
-      mutationFn: async () => {
-        setPreviewError(null);
-        const { url } = await app.rest.get<{ url: string }>(
-          `/@me/discord/import?client=${isElectron ? "desktop" : "web"}`
-        );
-        if (isElectron) await openExternalLink(url);
-        else window.location.href = url;
+    const { mutate: startDiscordAuthorization, isPending: authorizing } =
+      useMutation({
+        mutationFn: async () => {
+          setPreviewError(null);
+          const { url, state, verifier } = await app.rest.get<OAuthStart>(
+            `/@me/discord/import?client=${isElectron ? "desktop" : "web"}&verify=1`
+          );
+          rememberOAuthVerifier(state, verifier);
+          if (isElectron) await openExternalLink(url);
+          else {
+            rememberDiscordImportStart(state);
+            window.location.href = url;
+          }
+        },
+        onError: (error: HttpException) => setPreviewError(error.message)
+      });
+
+    const loadPreview = useCallback(
+      async (targetGuildId: string) => {
+        previewGuildRef.current = targetGuildId;
+        const isStale = () => previewGuildRef.current !== targetGuildId;
+        setPreviewing(true);
+
+        try {
+          const data = await app.rest.post<ImportPreview>(
+            "/@me/discord-import/preview",
+            { guildId: targetGuildId }
+          );
+          if (isStale()) return;
+
+          setPreview(data);
+          setSelection(selectEverything(data));
+          setSpaceName((previous) =>
+            previous.trim() ? previous : data.guild.name.slice(0, 100)
+          );
+        } catch (error) {
+          if (isStale()) return;
+
+          setPreviewError((error as HttpException).message);
+        }
+
+        setPreviewing(false);
       },
-      onError: (error: HttpException) => setPreviewError(error.message)
+      [app.rest]
+    );
+
+    const { mutate: runImport, isPending: importing } = useMutation({
+      mutationFn: async () => {
+        if (!selection) throw new Error(t("discordImport.failed"));
+        setProgress(EMPTY_PROGRESS);
+        const ack = await app.gateway.importDiscordServer(
+          guildId.trim(),
+          spaceName.trim(),
+          {
+            channelIds: [...selection.channels],
+            roleIds: [...selection.roles],
+            emojiIds: [...selection.emojis],
+            stickerIds: [...selection.stickers]
+          },
+          (update: DiscordImportProgressPayload) =>
+            setProgress((previous) => ({
+              ...previous,
+              [update.stage]: {
+                completed: update.completed,
+                total: update.total
+              }
+            }))
+        );
+        if (!ack.ok) throw new Error(ack.message ?? t("discordImport.failed"));
+        return ack;
+      },
+      onSuccess: (result) => {
+        setImportResult(result);
+        setImportError(null);
+      },
+      onError: (error: Error) => setImportError(error.message)
     });
 
-  const { mutate: loadPreview, isPending: previewing } = useMutation({
-    mutationFn: (targetGuildId: string) =>
-      app.rest.post<ImportPreview>("/@me/discord-import/preview", {
-        guildId: targetGuildId
-      }),
-    onSuccess: (data) => {
-      setPreview(data);
-      setSelection(selectEverything(data));
+    useEffect(() => {
+      const loadPendingGuild = () => {
+        const pendingGuildId = takePendingDiscordImportGuild();
+        if (!pendingGuildId) return;
+
+        setGuildId(pendingGuildId);
+        setSpaceName("");
+        setPreview(null);
+        setSelection(null);
+        setPreviewError(null);
+        setImportError(null);
+        setImportResult(null);
+        setProgress(EMPTY_PROGRESS);
+        void loadPreview(pendingGuildId);
+      };
+
+      loadPendingGuild();
+      window.addEventListener(DISCORD_IMPORT_GUILD_EVENT, loadPendingGuild);
+      return () => {
+        window.removeEventListener(
+          DISCORD_IMPORT_GUILD_EVENT,
+          loadPendingGuild
+        );
+      };
+    }, [loadPreview]);
+
+    const resetImport = () => {
+      setPreview(null);
+      setSelection(null);
       setPreviewError(null);
       setImportError(null);
       setImportResult(null);
-      if (!spaceName.trim()) setSpaceName(data.guild.name.slice(0, 100));
-    },
-    onError: (error: HttpException) => {
-      setPreview(null);
-      setSelection(null);
-      setPreviewError(error.message);
-    }
-  });
-
-  const { mutate: runImport, isPending: importing } = useMutation({
-    mutationFn: async () => {
-      if (!selection) throw new Error(t("discordImport.failed"));
       setProgress(EMPTY_PROGRESS);
-      const ack = await app.gateway.importDiscordServer(
-        guildId.trim(),
-        spaceName.trim(),
-        {
-          channelIds: [...selection.channels],
-          roleIds: [...selection.roles],
-          emojiIds: [...selection.emojis],
-          stickerIds: [...selection.stickers]
-        },
-        (update: DiscordImportProgressPayload) =>
-          setProgress((previous) => ({
-            ...previous,
-            [update.stage]: {
-              completed: update.completed,
-              total: update.total
-            }
-          }))
+    };
+
+    const setSelectedIds = (key: SelectionKey, ids: Iterable<string>) =>
+      setSelection((previous) =>
+        previous ? { ...previous, [key]: new Set(ids) } : previous
       );
-      if (!ack.ok) throw new Error(ack.message ?? t("discordImport.failed"));
-      return ack;
-    },
-    onSuccess: (result) => {
-      setImportResult(result);
-      setImportError(null);
-    },
-    onError: (error: Error) => setImportError(error.message)
-  });
 
-  useEffect(() => {
-    const loadPendingGuild = () => {
-      const pendingGuildId = takePendingDiscordImportGuild();
-      if (!pendingGuildId) return;
-
-      setGuildId(pendingGuildId);
-      setSpaceName("");
-      setImportResult(null);
-      loadPreview(pendingGuildId);
-    };
-
-    loadPendingGuild();
-    window.addEventListener(DISCORD_IMPORT_GUILD_EVENT, loadPendingGuild);
-    return () => {
-      window.removeEventListener(DISCORD_IMPORT_GUILD_EVENT, loadPendingGuild);
-    };
-  }, [loadPreview]);
-
-  const resetImport = () => {
-    setPreview(null);
-    setSelection(null);
-    setPreviewError(null);
-    setImportError(null);
-    setImportResult(null);
-    setProgress(EMPTY_PROGRESS);
-  };
-
-  const setSelectedIds = (key: SelectionKey, ids: Iterable<string>) =>
-    setSelection((previous) =>
-      previous ? { ...previous, [key]: new Set(ids) } : previous
-    );
-
-  const toggleIds = (key: SelectionKey, ids: string[], include: boolean) =>
-    setSelection((previous) => {
-      if (!previous) return previous;
-      const next = new Set(previous[key]);
-      for (const id of ids) {
-        if (include) next.add(id);
-        else next.delete(id);
-      }
-      return { ...previous, [key]: next };
-    });
-
-  const toggleId = (key: SelectionKey, id: string) =>
-    toggleIds(key, [id], !selection?.[key].has(id));
-
-  const toggleChannel = (channel: PreviewChannel) => {
-    if (!preview) return;
-    const include = !selection?.channels.has(channel.id);
-    const childIds =
-      channel.type === ChannelType.Category
-        ? preview.channels
-            .filter((child) => child.parentId === channel.id)
-            .map((child) => child.id)
-        : [];
-    toggleIds("channels", [channel.id, ...childIds], include);
-  };
-
-  const copyInviteLink = async () => {
-    if (!importResult) return;
-    const inviteUrl = Invite.constructUrl(importResult.inviteCode);
-    if (isElectron) await window.api.clipboard.write(inviteUrl);
-    else await navigator.clipboard.writeText(inviteUrl);
-    setInviteCopied(true);
-    setTimeout(() => setInviteCopied(false), 2000);
-  };
-
-  const importedSpace = importResult
-    ? app.spaces.get(importResult.space.id)
-    : undefined;
-
-  const openImportedSpace = () => {
-    if (!importedSpace) return;
-    closeAllModals();
-    const firstChannel = app.channels.getFirstNavigableChannel(
-      importedSpace.id
-    );
-    if (firstChannel)
-      void navigate({
-        to: "/spaces/$spaceId/$channelId",
-        params: { spaceId: importedSpace.id, channelId: firstChannel.id }
-      });
-    else
-      void navigate({
-        to: "/spaces/$spaceId",
-        params: { spaceId: importedSpace.id }
-      });
-  };
-
-  const selectedChannelCount =
-    preview && selection
-      ? preview.channels.filter(
-          (channel) =>
-            channel.type !== ChannelType.Category &&
-            selection.channels.has(channel.id)
-        ).length
-      : 0;
-  const totalChannelCount =
-    preview?.channels.filter((channel) => channel.type !== ChannelType.Category)
-      .length ?? 0;
-  const selectedExpressionCount =
-    (selection?.emojis.size ?? 0) + (selection?.stickers.size ?? 0);
-  const maxExpressions = preview?.maxExpressions ?? 100;
-  const isOverExpressionLimit = selectedExpressionCount > maxExpressions;
-  const hasAnythingSelected =
-    selection !== null &&
-    (selection.channels.size > 0 ||
-      selection.roles.size > 0 ||
-      selectedExpressionCount > 0);
-
-  const canImport =
-    Boolean(preview) &&
-    Boolean(spaceName.trim()) &&
-    hasAnythingSelected &&
-    !isOverExpressionLimit &&
-    !importing;
-  const showProgress =
-    importing || Boolean(importResult) || Boolean(importError);
-  const isSelectionLocked = importing || Boolean(importResult);
-
-  if (!account) return null;
-
-  return (
-    <Stack spacing={2.5} pt={2.5} pb={5} mx={20} direction="column">
-      <Typography level="body-sm" textColor="muted">
-        {t("discordImport.intro")}
-      </Typography>
-
-      <StepCard
-        step={1}
-        title={t("discordImport.chooseServer")}
-        description={t("discordImport.authorizeHint")}
-        done={Boolean(preview)}
-        action={
-          <Button
-            variant={preview ? "outlined" : "solid"}
-            size="sm"
-            disabled={importing || previewing}
-            loading={authorizing || previewing}
-            startDecorator={<DiscordLogoIcon weight="fill" />}
-            endDecorator={isElectron ? <ArrowSquareOutIcon /> : undefined}
-            onClick={() => startDiscordAuthorization()}
-          >
-            {preview
-              ? t("discordImport.chooseDifferentServer")
-              : t("discordImport.importFromDiscord")}
-          </Button>
+    const toggleIds = (key: SelectionKey, ids: string[], include: boolean) =>
+      setSelection((previous) => {
+        if (!previous) return previous;
+        const next = new Set(previous[key]);
+        for (const id of ids) {
+          if (include) next.add(id);
+          else next.delete(id);
         }
-      >
-        {previewError || preview ? (
-          <Stack direction="column" spacing={2}>
-            {previewError ? (
-              <Paper
-                variant="soft"
-                color="danger"
-                borderRadius={10}
-                px={2.5}
-                py={2}
-                direction="row"
-                spacing={1.5}
-                alignItems="center"
-              >
-                <WarningCircleIcon size={20} weight="fill" />
-                <Stack direction="column" spacing={0.5}>
-                  <Typography level="body-sm">{previewError}</Typography>
-                  <Typography level="body-xs" textColor="muted">
-                    {t("discordImport.previewErrorHint")}
-                  </Typography>
-                </Stack>
-              </Paper>
-            ) : null}
+        return { ...previous, [key]: next };
+      });
 
-            {preview && selection ? (
-              <Stack
-                direction="column"
-                spacing={2}
-                css={{
-                  pointerEvents: isSelectionLocked ? "none" : undefined,
-                  opacity: isSelectionLocked ? 0.6 : 1
-                }}
-              >
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  {preview.guild.iconUrl ? (
-                    <img
-                      src={preview.guild.iconUrl}
-                      alt=""
-                      width={44}
-                      height={44}
-                      css={{ borderRadius: 14, flexShrink: 0 }}
-                    />
-                  ) : (
-                    <Paper
-                      variant="soft"
-                      width={44}
-                      height={44}
-                      borderRadius={14}
-                      alignItems="center"
-                      justifyContent="center"
-                      css={{ flexShrink: 0 }}
-                    >
-                      <Typography level="body-md" fontWeight="bold">
-                        {preview.guild.name.charAt(0).toUpperCase()}
-                      </Typography>
-                    </Paper>
-                  )}
-                  <Stack direction="column" spacing={0.25} minWidth={0}>
-                    <Typography level="title-md" fontWeight="bold">
-                      {preview.guild.name}
+    const toggleId = (key: SelectionKey, id: string) =>
+      toggleIds(key, [id], !selection?.[key].has(id));
+
+    const toggleChannel = (channel: PreviewChannel) => {
+      if (!preview) return;
+      const include = !selection?.channels.has(channel.id);
+      const childIds =
+        channel.type === ChannelType.Category
+          ? preview.channels
+              .filter((child) => child.parentId === channel.id)
+              .map((child) => child.id)
+          : [];
+      toggleIds("channels", [channel.id, ...childIds], include);
+    };
+
+    const copyInviteLink = async () => {
+      if (!importResult) return;
+      const inviteUrl = Invite.constructUrl(importResult.inviteCode);
+      if (isElectron) await window.api.clipboard.write(inviteUrl);
+      else await navigator.clipboard.writeText(inviteUrl);
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2000);
+    };
+
+    const importedSpace = importResult
+      ? app.spaces.get(importResult.space.id)
+      : undefined;
+
+    const openImportedSpace = () => {
+      if (!importedSpace) return;
+      closeAllModals();
+      const firstChannel = app.channels.getFirstNavigableChannel(
+        importedSpace.id
+      );
+      if (firstChannel)
+        void navigate({
+          to: "/spaces/$spaceId/$channelId",
+          params: { spaceId: importedSpace.id, channelId: firstChannel.id }
+        });
+      else
+        void navigate({
+          to: "/spaces/$spaceId",
+          params: { spaceId: importedSpace.id }
+        });
+    };
+
+    const selectedChannelCount =
+      preview && selection
+        ? preview.channels.filter(
+            (channel) =>
+              channel.type !== ChannelType.Category &&
+              selection.channels.has(channel.id)
+          ).length
+        : 0;
+    const totalChannelCount =
+      preview?.channels.filter(
+        (channel) => channel.type !== ChannelType.Category
+      ).length ?? 0;
+    const selectedExpressionCount =
+      (selection?.emojis.size ?? 0) + (selection?.stickers.size ?? 0);
+    const maxExpressions = preview?.maxExpressions ?? 100;
+    const isOverExpressionLimit = selectedExpressionCount > maxExpressions;
+    const hasAnythingSelected =
+      selection !== null &&
+      (selection.channels.size > 0 ||
+        selection.roles.size > 0 ||
+        selectedExpressionCount > 0);
+
+    const canImport =
+      Boolean(preview) &&
+      Boolean(spaceName.trim()) &&
+      hasAnythingSelected &&
+      !isOverExpressionLimit &&
+      !importing;
+    const showProgress =
+      importing || Boolean(importResult) || Boolean(importError);
+    const isSelectionLocked = importing || Boolean(importResult);
+
+    if (!account) return null;
+
+    return (
+      <Stack spacing={2.5} direction="column">
+        <Typography level="body-sm" textColor="muted">
+          {t("discordImport.intro")}
+        </Typography>
+
+        <StepCard
+          step={1}
+          title={t("discordImport.chooseServer")}
+          description={t("discordImport.authorizeHint")}
+          done={Boolean(preview)}
+          action={
+            <Button
+              variant={preview ? "outlined" : "solid"}
+              size="sm"
+              disabled={importing || previewing}
+              loading={authorizing || previewing}
+              startDecorator={<DiscordLogoIcon weight="fill" />}
+              endDecorator={isElectron ? <ArrowSquareOutIcon /> : undefined}
+              onClick={() => startDiscordAuthorization()}
+            >
+              {preview
+                ? t("discordImport.chooseDifferentServer")
+                : t("discordImport.importFromDiscord")}
+            </Button>
+          }
+        >
+          {previewError || preview ? (
+            <Stack direction="column" spacing={2}>
+              {previewError ? (
+                <Paper
+                  variant="soft"
+                  color="danger"
+                  borderRadius={10}
+                  px={2.5}
+                  py={2}
+                  direction="row"
+                  spacing={1.5}
+                  alignItems="center"
+                >
+                  <WarningCircleIcon size={20} weight="fill" />
+                  <Stack direction="column" spacing={0.5}>
+                    <Typography level="body-sm">{previewError}</Typography>
+                    <Typography level="body-xs" textColor="muted">
+                      {t("discordImport.previewErrorHint")}
                     </Typography>
-                    {preview.guild.description ? (
-                      <Typography level="body-xs" textColor="muted">
-                        {preview.guild.description}
-                      </Typography>
-                    ) : null}
                   </Stack>
-                </Stack>
+                </Paper>
+              ) : null}
 
-                <Stack direction="row" spacing={1.5} flexWrap="wrap">
-                  <PreviewStat
-                    icon={<HashIcon size={18} />}
-                    selected={selectedChannelCount}
-                    total={totalChannelCount}
-                    label={t("discordImport.channels")}
-                  />
-                  <PreviewStat
-                    icon={<UsersThreeIcon size={18} />}
-                    selected={selection.roles.size}
-                    total={preview.roles.length}
-                    label={t("discordImport.roles")}
-                  />
-                  <PreviewStat
-                    icon={<SmileyIcon size={18} />}
-                    selected={selection.emojis.size}
-                    total={preview.emojis.length}
-                    label={t("discordImport.emojis")}
-                  />
-                  <PreviewStat
-                    icon={<StickerIcon size={18} />}
-                    selected={selection.stickers.size}
-                    total={preview.stickers.length}
-                    label={t("discordImport.stickers")}
-                  />
-                </Stack>
-
-                <Stack direction="column" spacing={0.5}>
-                  <Stack direction="row" spacing={0.75} alignItems="center">
-                    <ShieldCheckIcon size={14} />
-                    <Typography level="body-xs" textColor="muted">
-                      {t("discordImport.permissionsNote")}
-                    </Typography>
-                  </Stack>
-                  {preview.skippedChannelCount > 0 ? (
-                    <Typography level="body-xs" textColor="muted">
-                      {t("discordImport.skippedChannels", {
-                        count: preview.skippedChannelCount
-                      })}
-                    </Typography>
-                  ) : null}
-                  {preview.skippedStickerCount > 0 ? (
-                    <Typography level="body-xs" textColor="muted">
-                      {t("discordImport.skippedStickers", {
-                        count: preview.skippedStickerCount
-                      })}
-                    </Typography>
-                  ) : null}
-                </Stack>
-
-                <Stack direction="row" spacing={2} flexWrap="wrap">
-                  <Stack direction="column" flex={1} minWidth={260}>
-                    <SelectionPanel
-                      title={t("discordImport.channels")}
-                      selected={selection.channels.size}
-                      total={preview.channels.length}
-                      onSelectAll={() =>
-                        setSelectedIds(
-                          "channels",
-                          preview.channels.map((channel) => channel.id)
-                        )
-                      }
-                      onSelectNone={() => setSelectedIds("channels", [])}
-                    >
-                      <ChannelSelectionTree
-                        channels={preview.channels}
-                        selected={selection.channels}
-                        onToggle={toggleChannel}
+              {preview && selection ? (
+                <Stack
+                  direction="column"
+                  spacing={2}
+                  css={{
+                    pointerEvents: isSelectionLocked ? "none" : undefined,
+                    opacity: isSelectionLocked ? 0.6 : 1
+                  }}
+                >
+                  <Stack direction="row" spacing={1.5} alignItems="center">
+                    {preview.guild.iconUrl ? (
+                      <img
+                        src={preview.guild.iconUrl}
+                        alt=""
+                        width={44}
+                        height={44}
+                        css={{ borderRadius: 14, flexShrink: 0 }}
                       />
-                    </SelectionPanel>
+                    ) : (
+                      <Paper
+                        variant="soft"
+                        width={44}
+                        height={44}
+                        borderRadius={14}
+                        alignItems="center"
+                        justifyContent="center"
+                        css={{ flexShrink: 0 }}
+                      >
+                        <Typography level="body-md" fontWeight="bold">
+                          {preview.guild.name.charAt(0).toUpperCase()}
+                        </Typography>
+                      </Paper>
+                    )}
+                    <Stack direction="column" spacing={0.25} minWidth={0}>
+                      <Typography level="title-md" fontWeight="bold">
+                        {preview.guild.name}
+                      </Typography>
+                      {preview.guild.description ? (
+                        <Typography level="body-xs" textColor="muted">
+                          {preview.guild.description}
+                        </Typography>
+                      ) : null}
+                    </Stack>
                   </Stack>
 
-                  <Stack direction="column" spacing={2} flex={1} minWidth={260}>
-                    <SelectionPanel
-                      title={t("discordImport.roles")}
+                  <Stack direction="row" spacing={1.5} flexWrap="wrap">
+                    <PreviewStat
+                      icon={<HashIcon size={18} />}
+                      selected={selectedChannelCount}
+                      total={totalChannelCount}
+                      label={t("discordImport.channels")}
+                    />
+                    <PreviewStat
+                      icon={<UsersThreeIcon size={18} />}
                       selected={selection.roles.size}
                       total={preview.roles.length}
-                      onSelectAll={() =>
-                        setSelectedIds(
-                          "roles",
-                          preview.roles.map((role) => role.id)
-                        )
-                      }
-                      onSelectNone={() => setSelectedIds("roles", [])}
-                    >
-                      <Stack
-                        direction="row"
-                        flexWrap="wrap"
-                        gap={0.75}
-                        maxHeight={140}
-                        css={{ overflowY: "auto" }}
-                      >
-                        {preview.roles.map((role) => {
-                          const isChecked = selection.roles.has(role.id);
-                          return (
-                            <button
-                              key={role.id}
-                              type="button"
-                              onClick={() => toggleId("roles", role.id)}
-                              css={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 6,
-                                padding: "2px 10px",
-                                borderRadius: 999,
-                                border: "1px solid rgba(127, 127, 127, 0.35)",
-                                background: "transparent",
-                                color: "inherit",
-                                cursor: "pointer",
-                                opacity: isChecked ? 1 : 0.4,
-                                textDecoration: isChecked
-                                  ? "none"
-                                  : "line-through",
-                                transition: "opacity 120ms"
-                              }}
-                            >
-                              <span
-                                css={{
-                                  width: 10,
-                                  height: 10,
-                                  borderRadius: "50%",
-                                  background: role.color ?? "#99aab5",
-                                  flexShrink: 0
-                                }}
-                              />
-                              <Typography level="body-xs">
-                                {role.name}
-                              </Typography>
-                            </button>
-                          );
-                        })}
-                      </Stack>
-                    </SelectionPanel>
-
-                    {preview.emojis.length ? (
-                      <SelectionPanel
-                        title={t("discordImport.emojis")}
-                        selected={selection.emojis.size}
-                        total={preview.emojis.length}
-                        onSelectAll={() =>
-                          setSelectedIds(
-                            "emojis",
-                            preview.emojis.map((emoji) => emoji.id)
-                          )
-                        }
-                        onSelectNone={() => setSelectedIds("emojis", [])}
-                      >
-                        <ImageSelectionGrid
-                          images={preview.emojis}
-                          selected={selection.emojis}
-                          onToggle={(emojiId) => toggleId("emojis", emojiId)}
-                          imageSize={28}
-                        />
-                      </SelectionPanel>
-                    ) : null}
-
-                    {preview.stickers.length ? (
-                      <SelectionPanel
-                        title={t("discordImport.stickers")}
-                        selected={selection.stickers.size}
-                        total={preview.stickers.length}
-                        onSelectAll={() =>
-                          setSelectedIds(
-                            "stickers",
-                            preview.stickers.map((sticker) => sticker.id)
-                          )
-                        }
-                        onSelectNone={() => setSelectedIds("stickers", [])}
-                      >
-                        <ImageSelectionGrid
-                          images={preview.stickers}
-                          selected={selection.stickers}
-                          onToggle={(stickerId) =>
-                            toggleId("stickers", stickerId)
-                          }
-                          imageSize={56}
-                        />
-                      </SelectionPanel>
-                    ) : null}
-                  </Stack>
-                </Stack>
-
-                <Typography
-                  level="body-xs"
-                  textColor={isOverExpressionLimit ? undefined : "muted"}
-                  color={isOverExpressionLimit ? "danger" : undefined}
-                >
-                  {isOverExpressionLimit
-                    ? t("discordImport.expressionLimit", {
-                        max: maxExpressions,
-                        over: selectedExpressionCount - maxExpressions
-                      })
-                    : t("discordImport.expressionCount", {
-                        selected: selectedExpressionCount,
-                        max: maxExpressions
-                      })}
-                </Typography>
-              </Stack>
-            ) : null}
-          </Stack>
-        ) : null}
-      </StepCard>
-
-      <StepCard
-        step={2}
-        title={t("discordImport.importStep")}
-        description={t("discordImport.importStepHint")}
-        done={Boolean(importResult)}
-        disabled={!preview}
-      >
-        {preview ? (
-          <Stack direction="column" spacing={2}>
-            {!importResult ? (
-              <>
-                <Stack direction="row" spacing={1.5} alignItems="flex-end">
-                  <Stack direction="column" spacing={0.75} flex={1}>
-                    <Typography level="body-sm" fontWeight="bold">
-                      {t("discordImport.spaceName")}
-                    </Typography>
-                    <Input
-                      fullWidth
-                      placeholder={t("discordImport.spaceNamePlaceholder")}
-                      value={spaceName}
-                      disabled={importing}
-                      maxLength={100}
-                      onChange={(event) => {
-                        setSpaceName(event.target.value);
-                        setImportError(null);
-                      }}
+                      label={t("discordImport.roles")}
+                    />
+                    <PreviewStat
+                      icon={<SmileyIcon size={18} />}
+                      selected={selection.emojis.size}
+                      total={preview.emojis.length}
+                      label={t("discordImport.emojis")}
+                    />
+                    <PreviewStat
+                      icon={<StickerIcon size={18} />}
+                      selected={selection.stickers.size}
+                      total={preview.stickers.length}
+                      label={t("discordImport.stickers")}
                     />
                   </Stack>
-                  <Button
-                    variant="solid"
-                    disabled={!canImport}
-                    loading={importing}
-                    onClick={() => runImport()}
-                  >
-                    {importError
-                      ? t("discordImport.retry")
-                      : t("discordImport.import")}
-                  </Button>
-                </Stack>
-                <Typography level="body-xs" textColor="muted">
-                  {hasAnythingSelected
-                    ? t("discordImport.importSummary", {
-                        channels: selectedChannelCount,
-                        roles: selection?.roles.size ?? 0,
-                        expressions: selectedExpressionCount
-                      })
-                    : t("discordImport.nothingSelected")}
-                </Typography>
-              </>
-            ) : null}
 
-            {showProgress ? (
-              <>
-                <Divider textColor="muted" css={{ opacity: 0.35 }} />
-                <ImportProgressPanel progress={progress} />
-              </>
-            ) : null}
-
-            {importError ? (
-              <Paper
-                variant="soft"
-                color="danger"
-                borderRadius={10}
-                px={2.5}
-                py={2}
-                direction="row"
-                spacing={1.5}
-                alignItems="center"
-              >
-                <WarningCircleIcon size={20} weight="fill" />
-                <Typography level="body-sm">{importError}</Typography>
-              </Paper>
-            ) : null}
-
-            {importResult ? (
-              <Paper
-                variant="soft"
-                color="success"
-                borderRadius={10}
-                px={2.5}
-                py={2}
-                direction="column"
-                spacing={1.5}
-              >
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <CheckCircleIcon size={22} weight="fill" />
-                  <Stack direction="column" spacing={0.25}>
-                    <Typography level="body-md" fontWeight="bold">
-                      {t("discordImport.successTitle", {
-                        name: importResult.space.name
-                      })}
-                    </Typography>
-                    <Typography level="body-sm">
-                      {t("discordImport.inviteReady", {
-                        code: importResult.inviteCode
-                      })}
-                    </Typography>
-                    {importResult.skippedExpressionCount > 0 ? (
-                      <Typography level="body-xs">
-                        {t("discordImport.expressionsSkipped", {
-                          count: importResult.skippedExpressionCount
+                  <Stack direction="column" spacing={0.5}>
+                    <Stack direction="row" spacing={0.75} alignItems="center">
+                      <ShieldCheckIcon size={14} />
+                      <Typography level="body-xs" textColor="muted">
+                        {t("discordImport.permissionsNote")}
+                      </Typography>
+                    </Stack>
+                    {preview.skippedChannelCount > 0 ? (
+                      <Typography level="body-xs" textColor="muted">
+                        {t("discordImport.skippedChannels", {
+                          count: preview.skippedChannelCount
+                        })}
+                      </Typography>
+                    ) : null}
+                    {preview.skippedStickerCount > 0 ? (
+                      <Typography level="body-xs" textColor="muted">
+                        {t("discordImport.skippedStickers", {
+                          count: preview.skippedStickerCount
                         })}
                       </Typography>
                     ) : null}
                   </Stack>
+
+                  <Stack direction="row" spacing={2} flexWrap="wrap">
+                    <Stack direction="column" flex={1} minWidth={260}>
+                      <SelectionPanel
+                        title={t("discordImport.channels")}
+                        selected={selection.channels.size}
+                        total={preview.channels.length}
+                        onSelectAll={() =>
+                          setSelectedIds(
+                            "channels",
+                            preview.channels.map((channel) => channel.id)
+                          )
+                        }
+                        onSelectNone={() => setSelectedIds("channels", [])}
+                      >
+                        <ChannelSelectionTree
+                          channels={preview.channels}
+                          selected={selection.channels}
+                          onToggle={toggleChannel}
+                        />
+                      </SelectionPanel>
+                    </Stack>
+
+                    <Stack
+                      direction="column"
+                      spacing={2}
+                      flex={1}
+                      minWidth={260}
+                    >
+                      <SelectionPanel
+                        title={t("discordImport.roles")}
+                        selected={selection.roles.size}
+                        total={preview.roles.length}
+                        onSelectAll={() =>
+                          setSelectedIds(
+                            "roles",
+                            preview.roles.map((role) => role.id)
+                          )
+                        }
+                        onSelectNone={() => setSelectedIds("roles", [])}
+                      >
+                        <Stack
+                          direction="row"
+                          flexWrap="wrap"
+                          gap={0.75}
+                          maxHeight={140}
+                          css={{ overflowY: "auto" }}
+                        >
+                          {preview.roles.map((role) => {
+                            const isChecked = selection.roles.has(role.id);
+                            return (
+                              <button
+                                key={role.id}
+                                type="button"
+                                onClick={() => toggleId("roles", role.id)}
+                                css={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  padding: "2px 10px",
+                                  borderRadius: 999,
+                                  border: "1px solid rgba(127, 127, 127, 0.35)",
+                                  background: "transparent",
+                                  color: "inherit",
+                                  cursor: "pointer",
+                                  opacity: isChecked ? 1 : 0.4,
+                                  textDecoration: isChecked
+                                    ? "none"
+                                    : "line-through",
+                                  transition: "opacity 120ms"
+                                }}
+                              >
+                                <span
+                                  css={{
+                                    width: 10,
+                                    height: 10,
+                                    borderRadius: "50%",
+                                    background: role.color ?? "#99aab5",
+                                    flexShrink: 0
+                                  }}
+                                />
+                                <Typography level="body-xs">
+                                  {role.name}
+                                </Typography>
+                              </button>
+                            );
+                          })}
+                        </Stack>
+                      </SelectionPanel>
+
+                      {preview.emojis.length ? (
+                        <SelectionPanel
+                          title={t("discordImport.emojis")}
+                          selected={selection.emojis.size}
+                          total={preview.emojis.length}
+                          onSelectAll={() =>
+                            setSelectedIds(
+                              "emojis",
+                              preview.emojis.map((emoji) => emoji.id)
+                            )
+                          }
+                          onSelectNone={() => setSelectedIds("emojis", [])}
+                        >
+                          <ImageSelectionGrid
+                            images={preview.emojis}
+                            selected={selection.emojis}
+                            onToggle={(emojiId) => toggleId("emojis", emojiId)}
+                            imageSize={28}
+                          />
+                        </SelectionPanel>
+                      ) : null}
+
+                      {preview.stickers.length ? (
+                        <SelectionPanel
+                          title={t("discordImport.stickers")}
+                          selected={selection.stickers.size}
+                          total={preview.stickers.length}
+                          onSelectAll={() =>
+                            setSelectedIds(
+                              "stickers",
+                              preview.stickers.map((sticker) => sticker.id)
+                            )
+                          }
+                          onSelectNone={() => setSelectedIds("stickers", [])}
+                        >
+                          <ImageSelectionGrid
+                            images={preview.stickers}
+                            selected={selection.stickers}
+                            onToggle={(stickerId) =>
+                              toggleId("stickers", stickerId)
+                            }
+                            imageSize={56}
+                          />
+                        </SelectionPanel>
+                      ) : null}
+                    </Stack>
+                  </Stack>
+
+                  <Typography
+                    level="body-xs"
+                    textColor={isOverExpressionLimit ? undefined : "muted"}
+                    color={isOverExpressionLimit ? "danger" : undefined}
+                  >
+                    {isOverExpressionLimit
+                      ? t("discordImport.expressionLimit", {
+                          max: maxExpressions,
+                          over: selectedExpressionCount - maxExpressions
+                        })
+                      : t("discordImport.expressionCount", {
+                          selected: selectedExpressionCount,
+                          max: maxExpressions
+                        })}
+                  </Typography>
                 </Stack>
-                <Stack direction="row" spacing={1} flexWrap="wrap">
-                  <Button
-                    variant="solid"
-                    size="sm"
-                    loading={!importedSpace}
-                    disabled={!importedSpace}
-                    onClick={openImportedSpace}
-                  >
-                    {t("discordImport.openSpace")}
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="sm"
-                    startDecorator={
-                      inviteCopied ? <CheckCircleIcon /> : <CopyIcon />
-                    }
-                    onClick={() => void copyInviteLink()}
-                  >
-                    {inviteCopied
-                      ? t("discordImport.copied")
-                      : t("discordImport.copyInvite")}
-                  </Button>
-                  <Button
-                    variant="plain"
-                    size="sm"
-                    onClick={() => {
-                      setGuildId("");
-                      setSpaceName("");
-                      resetImport();
-                    }}
-                  >
-                    {t("discordImport.importAnother")}
-                  </Button>
-                </Stack>
-              </Paper>
-            ) : null}
-          </Stack>
-        ) : null}
-      </StepCard>
-    </Stack>
-  );
-});
+              ) : null}
+            </Stack>
+          ) : null}
+        </StepCard>
+
+        <StepCard
+          step={2}
+          title={t("discordImport.importStep")}
+          description={t("discordImport.importStepHint")}
+          done={Boolean(importResult)}
+          disabled={!preview}
+        >
+          {preview ? (
+            <Stack direction="column" spacing={2}>
+              {!importResult ? (
+                <>
+                  <Stack direction="row" spacing={1.5} alignItems="flex-end">
+                    <Stack direction="column" spacing={0.75} flex={1}>
+                      <Typography level="body-sm" fontWeight="bold">
+                        {t("discordImport.spaceName")}
+                      </Typography>
+                      <Input
+                        fullWidth
+                        placeholder={t("discordImport.spaceNamePlaceholder")}
+                        value={spaceName}
+                        disabled={importing}
+                        maxLength={100}
+                        onChange={(event) => {
+                          setSpaceName(event.target.value);
+                          setImportError(null);
+                        }}
+                      />
+                    </Stack>
+                    <Button
+                      variant="solid"
+                      disabled={!canImport}
+                      loading={importing}
+                      onClick={() => runImport()}
+                    >
+                      {importError
+                        ? t("discordImport.retry")
+                        : t("discordImport.import")}
+                    </Button>
+                  </Stack>
+                  <Typography level="body-xs" textColor="muted">
+                    {hasAnythingSelected
+                      ? t("discordImport.importSummary", {
+                          channels: selectedChannelCount,
+                          roles: selection?.roles.size ?? 0,
+                          expressions: selectedExpressionCount
+                        })
+                      : t("discordImport.nothingSelected")}
+                  </Typography>
+                </>
+              ) : null}
+
+              {showProgress ? (
+                <>
+                  <Divider textColor="muted" css={{ opacity: 0.35 }} />
+                  <ImportProgressPanel progress={progress} />
+                </>
+              ) : null}
+
+              {importError ? (
+                <Paper
+                  variant="soft"
+                  color="danger"
+                  borderRadius={10}
+                  px={2.5}
+                  py={2}
+                  direction="row"
+                  spacing={1.5}
+                  alignItems="center"
+                >
+                  <WarningCircleIcon size={20} weight="fill" />
+                  <Typography level="body-sm">{importError}</Typography>
+                </Paper>
+              ) : null}
+
+              {importResult ? (
+                <Paper
+                  variant="soft"
+                  color="success"
+                  borderRadius={10}
+                  px={2.5}
+                  py={2}
+                  direction="column"
+                  spacing={1.5}
+                >
+                  <Stack direction="row" spacing={1.5} alignItems="center">
+                    <CheckCircleIcon size={22} weight="fill" />
+                    <Stack direction="column" spacing={0.25}>
+                      <Typography level="body-md" fontWeight="bold">
+                        {t("discordImport.successTitle", {
+                          name: importResult.space.name
+                        })}
+                      </Typography>
+                      <Typography level="body-sm">
+                        {t("discordImport.inviteReady", {
+                          code: importResult.inviteCode
+                        })}
+                      </Typography>
+                      {importResult.skippedExpressionCount > 0 ? (
+                        <Typography level="body-xs">
+                          {t("discordImport.expressionsSkipped", {
+                            count: importResult.skippedExpressionCount
+                          })}
+                        </Typography>
+                      ) : null}
+                    </Stack>
+                  </Stack>
+                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                    {!embedded && (
+                      <Button
+                        variant="solid"
+                        size="sm"
+                        loading={!importedSpace}
+                        disabled={!importedSpace}
+                        onClick={openImportedSpace}
+                      >
+                        {t("discordImport.openSpace")}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      startDecorator={
+                        inviteCopied ? <CheckCircleIcon /> : <CopyIcon />
+                      }
+                      onClick={() => void copyInviteLink()}
+                    >
+                      {inviteCopied
+                        ? t("discordImport.copied")
+                        : t("discordImport.copyInvite")}
+                    </Button>
+                    <Button
+                      variant="plain"
+                      size="sm"
+                      onClick={() => {
+                        setGuildId("");
+                        setSpaceName("");
+                        resetImport();
+                      }}
+                    >
+                      {t("discordImport.importAnother")}
+                    </Button>
+                  </Stack>
+                </Paper>
+              ) : null}
+            </Stack>
+          ) : null}
+        </StepCard>
+      </Stack>
+    );
+  }
+);

@@ -133,8 +133,7 @@ export const PickTimeModal = observer(
             fullWidth
             value={value}
             min={toDatetimeLocalValue(new Date())}
-            onChange={(event) => setValue(event.target.value)}
-            css={{ colorScheme: "dark light" }}
+            onChange={setValue}
           />
           {!isValid && value && (
             <Typography level="body-xs" textColor="muted">

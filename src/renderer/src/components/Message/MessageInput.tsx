@@ -412,6 +412,8 @@ export const MessageInput = observer(
               : undefined
           }));
 
+          if (channel.messages.historyWindow) channel.messages.jumpToPresent();
+
           const msg = app.queue.add({
             id: nonce,
             content: trimmed,

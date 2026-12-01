@@ -32,10 +32,11 @@ interface CreateSpace {
 }
 
 interface Props {
-  setCreating: (creating: boolean) => void;
+  setCreating?: (creating: boolean) => void;
+  stayOnPage?: boolean;
 }
 
-export const SpaceCreate = observer(({ setCreating }: Props) => {
+export const SpaceCreate = observer(({ setCreating, stayOnPage }: Props) => {
   const { t } = useTranslation("auth");
   const { t: tSpace } = useTranslation("space");
   const app = useAppStore();
@@ -47,7 +48,9 @@ export const SpaceCreate = observer(({ setCreating }: Props) => {
   const userDisplay = app.account?.displayName;
   const [name, setName] = useState(
     userDisplay
-      ? t("onboarding.createSpace.defaultSpaceName", { displayName: userDisplay })
+      ? t("onboarding.createSpace.defaultSpaceName", {
+          displayName: userDisplay
+        })
       : ""
   );
 
@@ -72,9 +75,11 @@ export const SpaceCreate = observer(({ setCreating }: Props) => {
       return app.rest.postFormData<APISpace>("spaces", formData);
     },
     onSuccess: (space) => {
-      if (space.channels && space.channels.length > 1)
-        navigate({ to: `/spaces/${space.id}/${space.channels[0].id}` });
-      else navigate({ to: `/spaces/${space.id}/` });
+      if (!stayOnPage) {
+        if (space.channels && space.channels.length > 1)
+          navigate({ to: `/spaces/${space.id}/${space.channels[0].id}` });
+        else navigate({ to: `/spaces/${space.id}/` });
+      }
 
       setImageFile(null);
       setError(null);
@@ -302,18 +307,22 @@ export const SpaceCreate = observer(({ setCreating }: Props) => {
           </Button>
         </ButtonGroup>
       </Stack>
-      <Stack mt={2.5} alignItems="center" spacing={2}>
-        <Typography>{t("onboarding.createSpace.alreadyHaveInvite")}</Typography>
-        <Link
-          variant="plain"
-          color="success"
-          disabled={creating}
-          underline="always"
-          onClick={() => setCreating(false)}
-        >
-          {t("onboarding.createSpace.backToJoin")}
-        </Link>
-      </Stack>
+      {setCreating && (
+        <Stack mt={2.5} alignItems="center" spacing={2}>
+          <Typography>
+            {t("onboarding.createSpace.alreadyHaveInvite")}
+          </Typography>
+          <Link
+            variant="plain"
+            color="success"
+            disabled={creating}
+            underline="always"
+            onClick={() => setCreating(false)}
+          >
+            {t("onboarding.createSpace.backToJoin")}
+          </Link>
+        </Stack>
+      )}
     </AnimatedPaper>
   );
 });

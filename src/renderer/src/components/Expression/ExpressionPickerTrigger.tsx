@@ -1,5 +1,6 @@
 import { Portal, Stack } from "@mutualzz/ui-web";
 import { EmojiPicker } from "./EmojiPicker";
+import { TimestampPicker } from "./TimestampPicker";
 import type { Expression } from "@stores/objects/Expression";
 import { ReactEditor, useSlate } from "slate-react";
 import { useExpressionPicker } from "@renderer/hooks/useExpressionPicker";
@@ -16,12 +17,14 @@ interface Props {
   emojiPicker?: boolean;
   gifPicker?: boolean;
   stickerPicker?: boolean;
+  timestampPicker?: boolean;
 }
 
 export const ExpressionPickerTrigger = ({
   emojiPicker,
   gifPicker,
-  stickerPicker
+  stickerPicker,
+  timestampPicker
 }: Props) => {
   const { t } = useTranslation("chat");
   const editor = useSlate();
@@ -83,6 +86,7 @@ export const ExpressionPickerTrigger = ({
 
   return (
     <Stack spacing={0.75} alignItems="center" css={{ alignSelf: "center" }}>
+      {timestampPicker && <TimestampPicker />}
       {stickerPicker && (
         <IconButton
           ref={stickerTriggerRef}

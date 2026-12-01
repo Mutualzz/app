@@ -152,15 +152,6 @@ export class ChannelStore {
     );
   }
 
-  get quickSwitcherChannels(): Channel[] {
-    return [
-      ...this.dms,
-      ...this.app.spaces.all.flatMap((space) =>
-        this.getNavigableSpaceChannels(space.id)
-      )
-    ];
-  }
-
   getAdjacentUnreadChannel(direction: 1 | -1): Channel | null {
     const candidates = this.navigableChannelsForActiveContext;
     const total = candidates.length;
@@ -182,41 +173,6 @@ export class ChannelStore {
     }
 
     return null;
-  }
-
-  searchQuickSwitcher(rawQuery: string, limit = 20): Channel[] {
-    let query = rawQuery.trim().toLowerCase();
-    let candidates = this.quickSwitcherChannels;
-
-    if (query.startsWith("#")) {
-      candidates = candidates.filter((channel) => channel.spaceId);
-      query = query.slice(1);
-    } else if (query.startsWith("@")) {
-      candidates = candidates.filter((channel) => !channel.spaceId);
-      query = query.slice(1);
-    }
-
-    if (!query) return candidates.slice(0, limit);
-
-    const matches = candidates.flatMap((channel) => {
-      const name = channel.searchableName?.toLowerCase();
-      if (!name) return [];
-
-      const score = name.startsWith(query) ? 2 : name.includes(query) ? 1 : 0;
-      if (score === 0) return [];
-
-      const isUnread = !!this.app.readStates.get(channel.id)?.isUnread;
-      return [{ channel, score, isUnread }];
-    });
-
-    return matches
-      .sort(
-        (first, second) =>
-          second.score - first.score ||
-          Number(second.isUnread) - Number(first.isUnread)
-      )
-      .slice(0, limit)
-      .map((match) => match.channel);
   }
 
   get dmMentionCount() {
@@ -331,6 +287,13 @@ export class ChannelStore {
     this.setActive(channel.id);
     this.setMostRecentChannelForSpace("@me", channel.id);
     return channel;
+  }
+
+  async reopenDM(channelId: Snowflake) {
+    const data = await this.app.rest.post<APIChannel>(
+      `/channels/@me/${channelId}/open`
+    );
+    return this.add(data);
   }
 
   closeDM(channelId: Snowflake) {

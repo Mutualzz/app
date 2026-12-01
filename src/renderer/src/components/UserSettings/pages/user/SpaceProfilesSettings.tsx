@@ -1,61 +1,71 @@
-import { SpaceProfileEditor } from "@components/Space/SpaceProfileEditor";
+import { Button } from "@components/Button";
+import { SettingsCard } from "@components/Settings/SettingsCard";
+import { SpaceIcon } from "@components/Space/SpaceIcon";
+import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Option, Paper, Select, Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography } from "@mutualzz/ui-web";
+import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export const SpaceProfilesSettings = observer(() => {
   const { t } = useTranslation("space");
   const app = useAppStore();
-  const spaces = app.spaces.all;
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(
-    spaces[0]?.id ?? null
-  );
-  const selectedSpace =
-    spaces.find((space) => space.id === selectedSpaceId) ?? null;
+  const navigate = useNavigate();
+  const { closeModal } = useModal();
+  const spaces = app.spaces.positioned;
+
+  const openSpaceProfile = (spaceId: string) => {
+    closeModal();
+    navigate({ to: "/profile", search: { spaceId } });
+  };
 
   return (
-    <Paper
-      variant="soft"
-      borderRadius={12}
-      p={2}
-      direction="column"
-      spacing={1.75}
-    >
-      <Stack direction="column" spacing={0.5}>
-        <Typography level="title-sm" fontWeight={600}>
-          {t("spaceProfile.settingsTitle")}
-        </Typography>
-        <Typography level="body-sm" css={{ opacity: 0.75 }}>
-          {t("spaceProfile.description")}
-        </Typography>
-      </Stack>
-
+    <SettingsCard>
       {spaces.length === 0 ? (
         <Typography level="body-sm" textColor="muted">
           {t("spaceProfile.noSpaces")}
         </Typography>
       ) : (
-        <>
-          <Select
-            value={selectedSpaceId ?? undefined}
-            placeholder={t("spaceProfile.pickSpace")}
-            onValueChange={(value) => {
-              if (typeof value === "string") setSelectedSpaceId(value);
-            }}
-          >
-            {spaces.map((space) => (
-              <Option key={space.id} value={space.id}>
-                {space.name}
-              </Option>
-            ))}
-          </Select>
-          {selectedSpace && (
-            <SpaceProfileEditor key={selectedSpace.id} space={selectedSpace} />
-          )}
-        </>
+        <Stack direction="column" spacing={3}>
+          {spaces.map((space) => (
+            <Stack
+              key={space.id}
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+              spacing={3}
+            >
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={3}
+                minWidth={0}
+              >
+                <SpaceIcon space={space} size={32} />
+                <Typography
+                  level="body-sm"
+                  fontWeight={500}
+                  css={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap"
+                  }}
+                >
+                  {space.name}
+                </Typography>
+              </Stack>
+              <Button
+                size="sm"
+                color="neutral"
+                onClick={() => openSpaceProfile(space.id)}
+              >
+                {t("spaceProfile.openInEditor")}
+              </Button>
+            </Stack>
+          ))}
+        </Stack>
       )}
-    </Paper>
+    </SettingsCard>
   );
 });

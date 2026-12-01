@@ -1,4 +1,5 @@
 import {
+  type APIDisplayNameStyle,
   type APISpaceMember,
   type Sizes,
   type Snowflake,
@@ -36,6 +37,7 @@ export class SpaceMember {
   banner?: string | null;
   bio?: string | null;
   pronouns?: string | null;
+  displayNameStyle: APIDisplayNameStyle | null;
   roles = observable.set<string>();
   joinedAt: Date;
   updatedAt: Date;
@@ -63,6 +65,7 @@ export class SpaceMember {
     this.banner = member.banner;
     this.bio = member.bio ?? null;
     this.pronouns = member.pronouns ?? null;
+    this.displayNameStyle = member.displayNameStyle ?? null;
 
     this.joinedAt = new Date(member.joinedAt);
     this.updatedAt = new Date(member.updatedAt);
@@ -209,6 +212,7 @@ export class SpaceMember {
     this.banner = member.banner ?? null;
     this.bio = member.bio ?? null;
     this.pronouns = member.pronouns ?? null;
+    this.displayNameStyle = member.displayNameStyle ?? null;
 
     this.flags = BitField.fromString(memberFlags, member.flags.toString());
 
@@ -398,7 +402,7 @@ export class SpaceMember {
     this.invalidateChannelPermCache();
 
     try {
-      return this.app.rest.put(
+      return await this.app.rest.put(
         `/spaces/${this.spaceId}/members/${this.userId}/roles/${role.id}`
       );
     } catch (e) {
@@ -414,7 +418,7 @@ export class SpaceMember {
     this.invalidateChannelPermCache();
 
     try {
-      return this.app.rest.delete(
+      return await this.app.rest.delete(
         `/spaces/${this.spaceId}/members/${this.userId}/roles/${role.id}`
       );
     } catch (e) {

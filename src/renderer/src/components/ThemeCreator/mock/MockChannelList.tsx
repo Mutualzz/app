@@ -1,17 +1,9 @@
-import { Button } from "@components/Button";
 import { ChannelIcon } from "@components/Channel/ChannelIcon";
 import { IconButton } from "@components/IconButton";
 import { UnreadIndicator } from "@components/UnreadIndicator";
 import { formatVoiceElapsed } from "@mutualzz/client";
 import { type ColorLike, resolveWallpaperDivider } from "@mutualzz/ui-core";
-import {
-  ButtonGroup,
-  IconSlot,
-  Paper,
-  Stack,
-  Typography,
-  useTheme
-} from "@mutualzz/ui-web";
+import { IconSlot, Paper, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   CaretDownIcon,
   CaretRightIcon,
@@ -20,12 +12,63 @@ import {
   HashIcon,
   UserPlusIcon
 } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PreviewAvatar, PreviewName } from "./MockParts";
 import { MOCK_MEMBER_NAME_COLOR } from "./mockData";
 import type { PreviewChannelRow } from "./usePreviewData";
 
 const MOCK_VOICE_ELAPSED_MS = 754_000;
+
+const MockNavRow = ({
+  icon,
+  label,
+  active
+}: {
+  icon: ReactNode;
+  label: string;
+  active: boolean;
+}) => {
+  const { theme } = useTheme();
+
+  return (
+    <Stack ml={1.5} mr={2.5} px={1.5} direction="column">
+      <Paper
+        width="100%"
+        direction="row"
+        alignItems="center"
+        borderRadius={6}
+        px={1.5}
+        py={0.5}
+        minHeight={24}
+        justifyContent="space-between"
+        variant={active ? "soft" : "plain"}
+        color={active ? theme.typography.colors.primary : undefined}
+      >
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1.5}
+          flex={1}
+          minWidth={0}
+        >
+          <IconSlot size={14}>{icon}</IconSlot>
+          <Typography
+            level="label-sm"
+            textColor="secondary"
+            weight={active ? 700 : 600}
+            css={{ minWidth: 0 }}
+            whiteSpace="nowrap"
+            overflow="hidden"
+            textOverflow="ellipsis"
+          >
+            {label}
+          </Typography>
+        </Stack>
+      </Paper>
+    </Stack>
+  );
+};
 
 const MockChannelRow = ({ row }: { row: PreviewChannelRow }) => {
   const { theme } = useTheme();
@@ -248,30 +291,17 @@ export const MockChannelList = ({
         </Stack>
       </Paper>
 
-      <Stack direction="column" px={1.5} pt={1.25} pb={0.5}>
-        <ButtonGroup
-          size="sm"
-          orientation="horizontal"
-          variant="plain"
-          spacing={4}
-        >
-          <Button
-            expand
-            startDecorator={<HashIcon weight="fill" />}
-            horizontalAlign="center"
-            variant="soft"
-          >
-            {tSpace("sidebar.channels")}
-          </Button>
-          <Button
-            expand
-            startDecorator={<CubeIcon weight="fill" />}
-            horizontalAlign="center"
-            variant="plain"
-          >
-            {tSpace("sidebar.bridges")}
-          </Button>
-        </ButtonGroup>
+      <Stack direction="column" pt={1.25} pb={0.5} css={{ gap: "0.375rem" }}>
+        <MockNavRow
+          icon={<HashIcon weight="fill" />}
+          label={tSpace("sidebar.channels")}
+          active
+        />
+        <MockNavRow
+          icon={<CubeIcon weight="fill" />}
+          label={tSpace("sidebar.bridges")}
+          active={false}
+        />
       </Stack>
 
       <Stack

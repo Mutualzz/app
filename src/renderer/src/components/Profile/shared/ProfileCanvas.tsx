@@ -1,5 +1,6 @@
 import type { UserProfile } from "@stores/objects/UserProfile";
 import { useGoogleFont } from "@hooks/useGoogleFont";
+import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import {
   getProfileBackgroundImageLayer,
   resolveProfileBackgroundFill
@@ -7,11 +8,12 @@ import {
 import { Box, useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { forwardRef, type PropsWithChildren, type Ref } from "react";
-import type {
-  APIBadgeSettings,
-  APIDisplayNameStyle,
-  APIProfileTheme,
-  ProfileBackgroundImageFit
+import {
+  ImageFormat,
+  type APIBadgeSettings,
+  type APIDisplayNameStyle,
+  type APIProfileTheme,
+  type ProfileBackgroundImageFit
 } from "@mutualzz/types";
 import {
   getScopedThemeCss,
@@ -51,6 +53,7 @@ export const ProfileCanvas = observer(
     ref: Ref<HTMLDivElement>
   ) {
     const { theme } = useTheme();
+    const prefersReducedMotion = usePrefersReducedMotion();
 
     const profileTheme =
       themeOverride !== undefined ? themeOverride : profile.theme;
@@ -79,7 +82,10 @@ export const ProfileCanvas = observer(
         : profile.backgroundImage;
 
     const backgroundImageUrl = profile.constructBackgroundUrlFrom(
-      backgroundImageSource
+      backgroundImageSource,
+      ImageFormat.WebP,
+      1024,
+      !prefersReducedMotion && backgroundImageSource?.startsWith("a_")
     );
 
     const backgroundFallback = scopedTheme

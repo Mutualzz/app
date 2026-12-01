@@ -49,7 +49,6 @@ export class Channel {
   private readonly logger = new Logger({
     tag: "Channel"
   });
-  private hasFetchedInitialMessages = false;
 
   constructor(
     private readonly app: AppStore,
@@ -320,11 +319,12 @@ export class Channel {
     if (channel.recipients)
       this._recipients.replace(this.app.users.addAll(channel.recipients));
 
-    this.overwrites = observable.array(
-      (channel.overwrites || []).map(
-        (ow) => new ChannelPermissionOverwrite(this.app, ow)
-      )
-    );
+    if (channel.overwrites)
+      this.overwrites = observable.array(
+        channel.overwrites.map(
+          (overwrite) => new ChannelPermissionOverwrite(this.app, overwrite)
+        )
+      );
 
     if (channel.flags != null) {
       this.flags = BitField.fromString(channelFlags, channel.flags.toString());
@@ -374,48 +374,6 @@ export class Channel {
 
   setLastMentionMessage(message: Message) {
     this.lastMentionMessage = message;
-  }
-
-  getMessages(
-    isInitial: boolean,
-    limit?: number,
-    before?: string,
-    after?: string,
-    around?: string
-  ): Promise<number> {
-    return new Promise((resolve, reject) => {
-      if (isInitial && this.hasFetchedInitialMessages) {
-        resolve(Math.min(this.messages.count, limit ?? 50));
-        return;
-      }
-
-      let opts: Record<string, any> = {
-        limit: limit || 50
-      };
-
-      if (before) opts = { ...opts, before };
-
-      if (after) opts = { ...opts, after };
-
-      if (around) opts = { ...opts, around };
-
-      if (isInitial)
-        this.logger.info(`Fetching initial messages for ${this.id}`);
-      else
-        this.logger.info(`Fetching messages for ${this.id} before ${before}`);
-
-      this.app.rest
-        .get<APIMessage[]>(`/channels/${this.id}/messages`, opts)
-        .then((res) => {
-          this.messages.addAll(res.filter((x) => !this.messages.has(x.id)));
-          this.hasFetchedInitialMessages = true;
-          resolve(res.length);
-        })
-        .catch((err) => {
-          this.logger.error(err);
-          reject(err);
-        });
-    });
   }
 
   async sendMessage(

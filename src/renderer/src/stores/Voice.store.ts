@@ -1,9 +1,16 @@
-import { makeAutoObservable, observable, runInAction } from "mobx";
+import {
+  comparer,
+  makeAutoObservable,
+  observable,
+  reaction,
+  runInAction
+} from "mobx";
 import * as mediasoupClient from "mediasoup-client";
 import {
   GatewayOpcodes,
   type Snowflake,
   VoiceDispatchEvents,
+  type VoiceJoinError,
   type VoiceOpcode,
   VoiceOpcodes
 } from "@mutualzz/types";
@@ -40,6 +47,7 @@ import {
 } from "@utils/rnnoiseFilter";
 import i18n from "@renderer/i18n";
 import { isElectron } from "@utils/index";
+import { toast } from "react-toastify";
 
 export type VoiceConnectionStatus =
   | "idle"
@@ -67,7 +75,57 @@ interface SpeakingDetector {
   lastBelow: number;
 }
 
+const CAMERA_CAPTURE = {
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  frameRate: { ideal: 30 }
+};
+const LARGE_CAMERA_ENCODINGS = [
+  { scaleResolutionDownBy: 4, maxBitrate: 120_000 },
+  { scaleResolutionDownBy: 2, maxBitrate: 300_000 },
+  { scaleResolutionDownBy: 1, maxBitrate: 1_000_000 }
+];
+const MEDIUM_CAMERA_ENCODINGS = [
+  { scaleResolutionDownBy: 2, maxBitrate: 250_000 },
+  { scaleResolutionDownBy: 1, maxBitrate: 1_000_000 }
+];
+
+const cameraEncodings = (track: MediaStreamTrack) => {
+  const { width = 0, height = 0 } = track.getSettings();
+  const longSide = Math.max(width, height);
+  if (longSide >= 1280) return LARGE_CAMERA_ENCODINGS;
+  if (longSide >= 640) return MEDIUM_CAMERA_ENCODINGS;
+  return undefined;
+};
+
+class VoiceRpcError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message);
+  }
+}
+
+const isVideoLimitError = (error: unknown) =>
+  error instanceof VoiceRpcError && error.code === "TOO_MANY_VIDEOS";
+
+const showVideoLimitError = (error: unknown) => {
+  if (!isVideoLimitError(error)) return;
+  toast.error(i18n.t("voice.errors.tooManyVideos", { ns: "chat" }));
+};
+
+const showCameraError = (error: unknown, signal: AbortSignal) => {
+  if (signal.aborted) return;
+  if (isVideoLimitError(error)) {
+    showVideoLimitError(error);
+    return;
+  }
+  toast.error(i18n.t("voice.errors.cameraFailed", { ns: "chat" }));
+};
+
 const SPEAKING_ON_DELAY_MS = 50;
+const VIDEO_STATE_SYNC_DELAY_MS = 250;
 const SPEAKING_OFF_DELAY_MS = 250;
 const SPEAKING_TICK_MS = 75;
 const VOICE_JOIN_TIMEOUT_MS = 30_000;
@@ -159,6 +217,7 @@ class MediasoupSession {
     string,
     mediasoupClient.types.Consumer
   >();
+  private pendingConsumes = new Map<string, Promise<void>>();
   private streamMetadata = new Map<string, StreamMetadata>();
 
   private pendingRequests = new Map<
@@ -299,6 +358,14 @@ class MediasoupSession {
     }
 
     this.onAudioBlocked(this.blockedAudioProducers.size > 0);
+  }
+
+  get isCameraLive() {
+    return this.cameraProducer != null;
+  }
+
+  get isScreenLive() {
+    return this.screenProducer != null;
   }
 
   getLocalCameraStream() {
@@ -539,9 +606,12 @@ class MediasoupSession {
 
     const media = await this.getUserMedia(
       {
-        video: this.currentCameraDeviceId
-          ? { deviceId: { exact: this.currentCameraDeviceId } }
-          : true,
+        video: {
+          ...CAMERA_CAPTURE,
+          ...(this.currentCameraDeviceId && {
+            deviceId: { exact: this.currentCameraDeviceId }
+          })
+        },
         audio: false
       },
       signal
@@ -560,6 +630,7 @@ class MediasoupSession {
         this.sendTransport!.produce({
           track: videoTrack,
           appData: { mediaKind: "camera" },
+          encodings: cameraEncodings(videoTrack),
           codecOptions: {
             videoGoogleStartBitrate: 1000,
             videoGoogleMaxBitrate: 9000
@@ -908,8 +979,8 @@ class MediasoupSession {
     ) {
       if (this.micProcessContext && this.micProcessContext.state !== "closed") {
         void this.micProcessContext.close().catch(() => {
-        // ignore
-      });
+          // ignore
+        });
       }
       this.micProcessContext = createMicAudioContext();
     }
@@ -1042,6 +1113,7 @@ class MediasoupSession {
     this.setupComplete = false;
     this.consumeAbortSignal = null;
     this.pendingProducerIds.clear();
+    this.pendingConsumes.clear();
     this.producerUserMap.clear();
     this.stopAllSpeakingDetection();
 
@@ -1664,6 +1736,26 @@ class MediasoupSession {
     signal: AbortSignal,
     mediaKind: MediaKind = "audio"
   ) {
+    const pending = this.pendingConsumes.get(producerId);
+    if (pending) return pending;
+
+    const consuming = this.startConsumer(producerId, userId, signal, mediaKind);
+    this.pendingConsumes.set(producerId, consuming);
+
+    try {
+      await consuming;
+    } finally {
+      if (this.pendingConsumes.get(producerId) === consuming)
+        this.pendingConsumes.delete(producerId);
+    }
+  }
+
+  private async startConsumer(
+    producerId: string,
+    userId: string,
+    signal: AbortSignal,
+    mediaKind: MediaKind
+  ) {
     if (!this.device || !this.receiverTransport) return;
     if (this.consumersByProducerId.has(producerId)) return;
     if (signal.aborted) return;
@@ -1676,12 +1768,18 @@ class MediasoupSession {
     if (signal.aborted) return;
 
     const opts = response.consumerOptions;
-    const consumer = await this.receiverTransport.consume({
-      id: opts.id,
-      producerId: opts.producerId,
-      kind: opts.kind,
-      rtpParameters: opts.rtpParameters
-    });
+    let consumer: mediasoupClient.types.Consumer;
+    try {
+      consumer = await this.receiverTransport.consume({
+        id: opts.id,
+        producerId: opts.producerId,
+        kind: opts.kind,
+        rtpParameters: opts.rtpParameters
+      });
+    } catch (err) {
+      if (!signal.aborted) this.closeServerConsumer(opts.id);
+      throw err;
+    }
     if (signal.aborted) {
       try {
         consumer.close();
@@ -1792,8 +1890,15 @@ class MediasoupSession {
       }
     } catch (err) {
       this.cleanupProducer(producerId);
+      if (!signal.aborted) this.closeServerConsumer(consumer.id);
       throw err;
     }
+  }
+
+  private closeServerConsumer(consumerId: string) {
+    this.rpc(VoiceOpcodes.VoiceCloseConsumer, { consumerId }).catch((err) =>
+      this.logger.debug("Closing consumer failed", err)
+    );
   }
 
   private async flushPendingProducers(signal: AbortSignal) {
@@ -1845,7 +1950,9 @@ class MediasoupSession {
   }
 
   releaseConsumer(producerId: string) {
+    const consumer = this.consumersByProducerId.get(producerId);
     this.cleanupProducer(producerId);
+    if (consumer) this.closeServerConsumer(consumer.id);
   }
 
   private onMessage(raw: string) {
@@ -1871,7 +1978,12 @@ class MediasoupSession {
 
     if (envelope.ok) pending.resolve(envelope.data ?? {});
     else
-      pending.reject(new Error(envelope.error?.message ?? "Voice RPC error"));
+      pending.reject(
+        new VoiceRpcError(
+          envelope.error?.message ?? "Voice RPC error",
+          envelope.error?.code
+        )
+      );
   }
 
   private async onPush(op: string, data: any) {
@@ -2145,6 +2257,8 @@ export class VoiceStore {
           } catch {
             // ignore
           }
+
+          this.startJoinTimeout();
           return;
         }
 
@@ -2282,6 +2396,18 @@ export class VoiceStore {
     );
 
     makeAutoObservable(this, {}, { autoBind: true });
+
+    reaction(
+      () => ({
+        camera: this.session.isCameraLive,
+        screen: this.session.isScreenLive
+      }),
+      () => {
+        if (this.connectionStatus === "connected")
+          void this.sendVoiceStateUpdate();
+      },
+      { equals: comparer.structural, delay: VIDEO_STATE_SYNC_DELAY_MS }
+    );
 
     void warmRnnoiseAssets();
 
@@ -2583,7 +2709,14 @@ export class VoiceStore {
   private shouldAcceptVoiceServerUpdate(payload: VoiceServerUpdatePayload) {
     if (this.matchesVoiceTarget(this.currentVoiceTarget, payload)) return true;
 
-    if (this.currentVoiceTarget) return false;
+    if (this.currentVoiceTarget) {
+      return (
+        payload.sessionId === this.currentSessionId &&
+        (this.connectionStatus === "connected" || this.channelSwitchInProgress)
+      );
+    }
+
+    if (payload.sessionId !== this.app.gateway.currentSessionId) return false;
 
     const selfId = this.app.account?.id;
     const selfState = selfId ? this.app.voiceStates.get(selfId) : null;
@@ -2726,6 +2859,14 @@ export class VoiceStore {
       return;
     }
 
+    if (
+      this.currentVoiceTarget &&
+      !this.matchesVoiceTarget(this.currentVoiceTarget, payload)
+    ) {
+      this.speakingUsers.clear();
+      this.clearRemoteProducerIndexes();
+    }
+
     this.pendingEndpoint = payload.voiceEndpoint;
     this.pendingToken = payload.voiceToken;
 
@@ -2785,9 +2926,14 @@ export class VoiceStore {
     }
   }
 
-  onVoiceStateUpdate(state: VoiceState) {
+  onVoiceStateUpdate(state: VoiceState & { joinError?: VoiceJoinError }) {
     const channelId = state.channelId === "null" ? null : state.channelId;
     const accountId = this.app.account?.id;
+    const isFull =
+      state.joinError === "channelFull" && state.userId === accountId;
+
+    if (isFull) toast.error(i18n.t("voice.errors.channelFull", { ns: "chat" }));
+
     const existing = this.app.voiceStates.get(state.userId);
 
     if (
@@ -2836,9 +2982,12 @@ export class VoiceStore {
       state.userId === accountId &&
       this.connectionStatus === "connecting"
     ) {
-      this.failJoin(i18n.t("voice.errors.unableToJoin", { ns: "chat" }), {
-        notifyServer: false
-      });
+      this.failJoin(
+        isFull
+          ? i18n.t("voice.errors.channelFull", { ns: "chat" })
+          : i18n.t("voice.errors.unableToJoin", { ns: "chat" }),
+        { notifyServer: false }
+      );
       return;
     }
 
@@ -2919,6 +3068,9 @@ export class VoiceStore {
           "screen-audio"
         );
       }
+
+      if (this.availableScreenShares.get(userId) !== producerId)
+        throw new Error("Screen share ended");
 
       runInAction(() => {
         this.watchedScreenShares.add(userId);
@@ -3057,12 +3209,21 @@ export class VoiceStore {
       return;
     }
 
+    const signal = this.abortController.signal;
     await this.session.consumeRemoteProducer(
       producerId,
       userId,
-      this.abortController.signal,
+      signal,
       "screen-audio"
     );
+
+    if (!signal.aborted && !this.watchedScreenShares.has(userId)) {
+      this.session.releaseConsumer(producerId);
+      runInAction(() => {
+        if (this.screenAudioProducerByUser.get(userId) === producerId)
+          this.screenAudioProducerByUser.delete(userId);
+      });
+    }
   }
 
   async join(target: VoiceTarget) {
@@ -3078,6 +3239,7 @@ export class VoiceStore {
       this.speakingUsers.clear();
       this.clearRemoteProducerIndexes();
       runInAction(() => {
+        this.channelSwitchInProgress = false;
         this.cameraEnabled = false;
         this.screenShareEnabled = false;
         this.screenShareStarting = false;
@@ -3134,6 +3296,7 @@ export class VoiceStore {
       this.speakingUsers.clear();
       this.clearRemoteProducerIndexes();
       runInAction(() => {
+        this.channelSwitchInProgress = false;
         this.cameraEnabled = false;
         this.screenShareEnabled = false;
         this.screenShareStarting = false;
@@ -3167,31 +3330,7 @@ export class VoiceStore {
     this.session.unlockBlockedAudio();
   }
 
-  async hangupCurrentDmCall() {
-    const target = this.currentVoiceTarget;
-    if (target != null && target.spaceId == null) {
-      const channelId = target.channelId;
-      const call = this.app.calls.getCall(channelId);
-      const selfId = this.app.account?.id ? String(this.app.account.id) : null;
-      const othersInVoice = this.app.voiceStates
-        .getAllByChannel(channelId)
-        .filter((state) => !selfId || String(state.userId) !== selfId);
-
-      if (othersInVoice.length === 0) {
-        await this.app.calls.endOnVoiceLeave(channelId);
-      } else if (
-        call &&
-        selfId &&
-        String(call.initiatorId) !== selfId &&
-        (call.accepted.includes(selfId) || call.ringing.includes(selfId))
-      ) {
-        await this.app.calls.abandon(channelId);
-      }
-    }
-    await this.leave({ skipCallCleanup: true });
-  }
-
-  async leave(options?: { skipCallCleanup?: boolean }) {
+  async leave() {
     if (this.connectionStatus === "failed" && !this.currentVoiceTarget) {
       runInAction(() => {
         this.connectionStatus = "idle";
@@ -3241,7 +3380,7 @@ export class VoiceStore {
 
     this.clearLocalVoiceStateForMe();
 
-    if (leavingDmCall && !options?.skipCallCleanup) {
+    if (leavingDmCall) {
       await this.app.calls.endOnVoiceLeave(leavingDmCall);
     }
 
@@ -3504,6 +3643,7 @@ export class VoiceStore {
       this.app.sounds.play("stream_start");
     } catch (err) {
       this.logger.warn("startScreenShare failed", err);
+      showVideoLimitError(err);
       void this.session.stopScreenShare().catch(() => {
         // ignore
       });
@@ -3535,14 +3675,14 @@ export class VoiceStore {
           });
       }
       if (this.connectionStatus === "connected" && this.abortController) {
-        void this.session
-          .startCamera(this.abortController.signal)
-          .catch((err) => {
-            this.logger.warn("startCamera failed", err);
-            runInAction(() => {
-              this.cameraEnabled = false;
-            });
+        const { signal } = this.abortController;
+        void this.session.startCamera(signal).catch((err) => {
+          this.logger.warn("startCamera failed", err);
+          showCameraError(err, signal);
+          runInAction(() => {
+            this.cameraEnabled = false;
           });
+        });
       }
     } else {
       void this.session.stopCamera().catch((err) => {
@@ -3587,14 +3727,14 @@ export class VoiceStore {
       this.connectionStatus === "connected" &&
       this.abortController
     ) {
-      void this.session
-        .restartCamera(this.abortController.signal)
-        .catch((err) => {
-          this.logger.warn("restartCamera failed", err);
-          runInAction(() => {
-            this.cameraEnabled = false;
-          });
+      const { signal } = this.abortController;
+      void this.session.restartCamera(signal).catch((err) => {
+        this.logger.warn("restartCamera failed", err);
+        showCameraError(err, signal);
+        runInAction(() => {
+          this.cameraEnabled = false;
         });
+      });
     }
   }
 
@@ -3819,6 +3959,7 @@ export class VoiceStore {
       if (this.cameraEnabled) {
         void this.session.startCamera(signal).catch((err) => {
           this.logger.warn("startCamera after connect failed", err);
+          showCameraError(err, signal);
           runInAction(() => {
             this.cameraEnabled = false;
           });
@@ -3851,6 +3992,7 @@ export class VoiceStore {
           })
           .catch((err) => {
             this.logger.warn("startScreenShare after connect failed", err);
+            showVideoLimitError(err);
             runInAction(() => {
               this.screenShareEnabled = false;
               this.screenShareStarting = false;
@@ -4018,6 +4160,8 @@ export class VoiceStore {
         channelId,
         selfMute: this.spaceMute ? true : this.selfMute,
         selfDeaf: this.spaceDeaf ? true : this.selfDeaf,
+        selfVideo: this.session.isCameraLive,
+        selfStream: this.session.isScreenLive,
         client: isElectron ? "desktop" : "web",
         ...(options?.refreshRtc ? { refreshRtc: true } : {})
       }

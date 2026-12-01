@@ -14,10 +14,11 @@ import { UserAvatar } from "@components/User/UserAvatar";
 import { dynamicElevation } from "@mutualzz/ui-core";
 import { Button } from "@components/Button";
 import { useModal } from "@contexts/Modal.context";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
+import { invalidateRoleMembers } from "./roleMembers";
 
 const MAX_BULK_MEMBERS = 30;
 
@@ -30,6 +31,7 @@ export const SpaceRoleEditAddMembers = observer(({ role }: Props) => {
   const { t: tCommon } = useTranslation("common");
   const app = useAppStore();
   const { closeModal } = useModal();
+  const queryClient = useQueryClient();
   const { theme } = useTheme();
 
   const [search, setSearch] = useState("");
@@ -76,6 +78,7 @@ export const SpaceRoleEditAddMembers = observer(({ role }: Props) => {
     mutationKey: ["add-role-members-bulk", role.id, userIds],
     mutationFn: () => role.addMembers(userIds),
     onSuccess: () => {
+      void invalidateRoleMembers(queryClient, role.spaceId, role.id);
       toast.success(
         t("roles.members.addSuccess", {
           count: userIds.length,

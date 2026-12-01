@@ -1,7 +1,8 @@
 import { Button } from "@components/Button";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { DeleteApplicationConfirm } from "@components/Modals/DeleteApplicationConfirm";
-import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
+import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
 import { ListSkeleton } from "@components/Skeletons";
 import { SettingsSection } from "@components/UserSettings/SettingsField";
 import { useModal } from "@contexts/Modal.context";
@@ -73,6 +74,8 @@ const ApplicationCard = observer(
         }),
       onSuccess: (updated) => {
         replaceInCache(updated);
+        setName(updated.name);
+        setDescription(updated.description ?? "");
         toast.success(t("applications.saved"));
       },
       onError: (error) =>
@@ -138,14 +141,19 @@ const ApplicationCard = observer(
       description.trim() !== (application.description ?? "");
     const busy = saving || uploading || removingIcon;
 
+    useSettingsDraft({
+      dirty,
+      saving,
+      canSave: !busy && name.trim().length >= 2,
+      onSave: () => save(),
+      onReset: () => {
+        setName(application.name);
+        setDescription(application.description ?? "");
+      }
+    });
+
     return (
-      <Paper
-        variant="outlined"
-        borderRadius={10}
-        p={2.5}
-        spacing={2}
-        direction="column"
-      >
+      <SettingsCard>
         <Stack direction="row" spacing={2} alignItems="center">
           <ApplicationIcon application={application} />
           <Stack direction="column" spacing={0.75} flex={1} minWidth={0}>
@@ -221,27 +229,17 @@ const ApplicationCard = observer(
           />
         </Stack>
 
-        <Stack direction="row" justifyContent="space-between">
-          <Button
-            size="sm"
-            variant="outlined"
-            color="danger"
-            disabled={busy}
-            onClick={handleDelete}
-          >
-            {t("applications.delete")}
-          </Button>
-          <Button
-            size="sm"
-            color="success"
-            disabled={!dirty || busy || name.trim().length < 2}
-            loading={saving}
-            onClick={() => save()}
-          >
-            {t("applications.save")}
-          </Button>
-        </Stack>
-      </Paper>
+        <Button
+          size="sm"
+          variant="outlined"
+          color="danger"
+          disabled={busy}
+          onClick={handleDelete}
+          css={{ alignSelf: "flex-start" }}
+        >
+          {t("applications.delete")}
+        </Button>
+      </SettingsCard>
     );
   }
 );
@@ -276,7 +274,7 @@ export const UserApplicationsSettings = observer(() => {
   const atLimit = applications.length >= MAX_APPLICATIONS_PER_USER;
 
   return (
-    <Stack pt={2.5} pb={5} mx={20} direction="column" spacing={2.5}>
+    <Stack direction="column" spacing={2.5}>
       <SettingsSection description={t("applications.intro")}>
         <Stack direction="row" spacing={1.25} alignItems="flex-end">
           <InputWithLabel

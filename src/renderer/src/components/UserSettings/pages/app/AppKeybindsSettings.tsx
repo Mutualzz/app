@@ -16,11 +16,8 @@ export const AppKeybindsSettings = observer(() => {
   if (!isElectron) return null;
 
   return (
-    <Stack spacing={7.5} pt={2.5} pb={5} direction="column">
-      <SettingsSection
-        title={t("keybinds.title")}
-        description={t("keybinds.description")}
-      >
+    <Stack spacing={7.5} direction="column">
+      <SettingsSection>
         <SettingsToggleRow
           title={t("keybinds.voiceEverywhere.title")}
           description={t("keybinds.voiceEverywhere.description")}

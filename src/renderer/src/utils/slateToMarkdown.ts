@@ -1,3 +1,4 @@
+import { appUrlFollowRegex } from "@utils/appUrl";
 import type { Descendant, Text } from "slate";
 
 const HEADING_PREFIX = /^#{1,3} /;
@@ -6,11 +7,23 @@ export function slateToMarkdown(value: Descendant[]): string {
   return value.map(serializeNode).join("\n");
 }
 
+function serializeChildren(children: Descendant[]): string {
+  return children.reduceRight((following, child) => {
+    const text = serializeNode(child);
+    const needsSpace =
+      "type" in child &&
+      child.type === "appLink" &&
+      !appUrlFollowRegex.test(following);
+
+    return `${text}${needsSpace ? " " : ""}${following}`;
+  }, "");
+}
+
 function serializeNode(node: Descendant): string {
   if ("text" in node) return serializeText(node);
 
   const element = node;
-  const children = element.children.map(serializeNode).join("");
+  const children = serializeChildren(element.children);
 
   switch (element.type) {
     case "heading":
@@ -35,6 +48,12 @@ function serializeNode(node: Descendant): string {
       if (mentionType === "here") return `@here`;
       return `<@${mentionId}>`;
     }
+    case "channelLink":
+      return `<#${element.id}>`;
+    case "appLink":
+      return element.url;
+    case "timestamp":
+      return element.raw;
     case "line":
     default:
       return children;

@@ -6,7 +6,7 @@ import { MessageEmbed } from "@components/Message/MessageEmbed";
 import { MessageSticker } from "@components/Message/MessageSticker";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { ExpressionType } from "@mutualzz/types";
-import { Button, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Button, Input, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import type { Post } from "@stores/objects/Post";
 import { useMutation } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -124,19 +124,13 @@ export const ScheduledPostCard = observer(({ post }: Props) => {
 
       {rescheduling && (
         <Stack direction="row" spacing={1.5} alignItems="center">
-          <input
+          <Input
             type="datetime-local"
+            size="sm"
+            fullWidth
             value={nextDate}
             min={toDatetimeLocalValue(new Date())}
-            onChange={(e) => setNextDate(e.target.value)}
-            style={{
-              flex: 1,
-              padding: "6px 10px",
-              borderRadius: 6,
-              border: `1px solid ${theme.colors.surface}`,
-              background: "transparent",
-              color: "inherit"
-            }}
+            onChange={setNextDate}
           />
           <IconButton size="sm" onClick={() => setRescheduling(false)}>
             <XIcon size={12} />

@@ -2,7 +2,7 @@ import {
   CALL_SOLO_TIMEOUT_MS,
   GatewayOpcodes,
   type APICall,
-  type Snowflake,
+  type Snowflake
 } from "@mutualzz/types";
 import type { AppStore } from "@stores/App.store";
 import { makeAutoObservable, observable, runInAction } from "mobx";
@@ -11,13 +11,13 @@ function cloneCall(call: APICall): APICall {
   return {
     ...call,
     ringing: [...call.ringing],
-    accepted: [...call.accepted],
+    accepted: [...call.accepted]
   };
 }
 
 export class CallStore {
   callsByChannel = observable.map<string, APICall>();
-  private dismissedChannels = new Map<string, number>();
+  private dismissedCallIds = new Map<string, string>();
   private pendingCancelChannels = new Set<string>();
 
   constructor(private readonly app: AppStore) {
@@ -28,31 +28,26 @@ export class CallStore {
     return this.callsByChannel.get(String(channelId)) ?? null;
   }
 
-  private dismissChannel(channelId: Snowflake) {
-    this.dismissedChannels.set(String(channelId), Date.now());
+  private dismissCall(call: APICall) {
+    this.dismissedCallIds.set(String(call.channelId), String(call.id));
   }
 
   private clearDismissed(channelId: Snowflake) {
-    this.dismissedChannels.delete(String(channelId));
+    this.dismissedCallIds.delete(String(channelId));
   }
 
   private markPendingCancel(channelId: Snowflake) {
-    const key = String(channelId);
-    this.pendingCancelChannels.add(key);
-    this.dismissChannel(key);
+    this.pendingCancelChannels.add(String(channelId));
   }
 
   private clearPendingCancel(channelId: Snowflake) {
     this.pendingCancelChannels.delete(String(channelId));
   }
 
-  private isDismissed(channelId: Snowflake, call?: APICall | null) {
-    const key = String(channelId);
-    if (this.pendingCancelChannels.has(key)) return true;
-    const dismissedAt = this.dismissedChannels.get(key);
-    if (dismissedAt == null) return false;
-    if (call && call.createdAt > dismissedAt) return false;
-    return true;
+  private isDismissed(call: APICall) {
+    const channelId = String(call.channelId);
+    if (this.pendingCancelChannels.has(channelId)) return true;
+    return this.dismissedCallIds.get(channelId) === String(call.id);
   }
 
   private async flushPendingCancel(call: APICall) {
@@ -65,14 +60,14 @@ export class CallStore {
       return false;
     }
 
-    this.dismissChannel(channelId);
+    this.dismissCall(call);
     try {
       await this.app.gateway.send({
         op: GatewayOpcodes.CallRespond,
         d: {
           callId: call.id,
-          action: "cancel",
-        },
+          action: "cancel"
+        }
       });
       this.clearPendingCancel(channelId);
     } catch {
@@ -91,8 +86,7 @@ export class CallStore {
   getIncomingRingingChannelId() {
     const selfId = this.app.account?.id;
     if (!selfId) return null;
-    const status =
-      this.app.presence.get(String(selfId))?.status ?? "online";
+    const status = this.app.presence.get(String(selfId))?.status ?? "online";
     if (status === "dnd") return null;
     for (const call of this.callsByChannel.values()) {
       if (call.status === "ended") continue;
@@ -110,14 +104,7 @@ export class CallStore {
     const selfId = this.app.account?.id;
     if (!selfId) return null;
     for (const call of this.callsByChannel.values()) {
-      if (call.status === "ended") continue;
-      if (
-        String(call.initiatorId) === String(selfId) &&
-        Array.isArray(call.ringing) &&
-        call.ringing.length > 0
-      ) {
-        return String(call.channelId);
-      }
+      if (this.isOutgoing(call.channelId)) return String(call.channelId);
     }
     return null;
   }
@@ -127,6 +114,7 @@ export class CallStore {
     const selfId = this.app.account?.id;
     if (!call || !selfId || !Array.isArray(call.ringing)) return false;
     return (
+      call.status === "ringing" &&
       String(call.initiatorId) === String(selfId) &&
       call.ringing.length > 0
     );
@@ -139,7 +127,7 @@ export class CallStore {
 
   hydrate(calls: APICall[] | undefined) {
     const previousChannelIds = new Set(this.callsByChannel.keys());
-    this.dismissedChannels.clear();
+    this.dismissedCallIds.clear();
     this.pendingCancelChannels.clear();
     this.callsByChannel.clear();
     for (const call of calls ?? []) {
@@ -149,7 +137,7 @@ export class CallStore {
       this.callsByChannel.set(channelId, {
         ...call,
         ringing: Array.isArray(call.ringing) ? call.ringing : [],
-        accepted: Array.isArray(call.accepted) ? call.accepted : [],
+        accepted: Array.isArray(call.accepted) ? call.accepted : []
       });
     }
     for (const channelId of previousChannelIds) {
@@ -168,12 +156,12 @@ export class CallStore {
       }
       this.clearPendingCancel(channelId);
     }
-    if (this.isDismissed(call.channelId, call)) return;
+    if (this.isDismissed(call)) return;
     this.clearDismissed(call.channelId);
     this.callsByChannel.set(channelId, {
       ...call,
       ringing: Array.isArray(call.ringing) ? call.ringing : [],
-      accepted: Array.isArray(call.accepted) ? call.accepted : [],
+      accepted: Array.isArray(call.accepted) ? call.accepted : []
     });
   }
 
@@ -193,7 +181,7 @@ export class CallStore {
       this.clearPendingCancel(channelId);
     }
 
-    if (this.isDismissed(call.channelId, call)) return;
+    if (this.isDismissed(call)) return;
 
     const selfId = this.app.account?.id;
     const previous = selfId ? this.getCall(channelId) : null;
@@ -201,7 +189,7 @@ export class CallStore {
     this.callsByChannel.set(channelId, {
       ...call,
       ringing: Array.isArray(call.ringing) ? call.ringing : [],
-      accepted: Array.isArray(call.accepted) ? call.accepted : [],
+      accepted: Array.isArray(call.accepted) ? call.accepted : []
     });
 
     if (!selfId || !previous) return;
@@ -211,14 +199,14 @@ export class CallStore {
     if (!next) return;
     const wasIn =
       previous.accepted.includes(uid) || previous.ringing.includes(uid);
-    const stillIn =
-      next.accepted.includes(uid) || next.ringing.includes(uid);
+    const stillIn = next.accepted.includes(uid) || next.ringing.includes(uid);
     if (wasIn && !stillIn) {
       const joiningHere =
         String(this.app.voice.currentChannelId) === channelId &&
         this.app.voice.connectionStatus === "connecting";
       if (joiningHere) return;
-      this.app.voiceStates.remove(uid);
+      if (String(this.app.voiceStates.get(uid)?.channelId) === channelId)
+        this.app.voiceStates.remove(uid);
       this.app.voice.onRemoteCallEnded(channelId);
     }
   }
@@ -235,7 +223,7 @@ export class CallStore {
         this.callsByChannel.set(channelId, {
           ...existing,
           ringing: existing.ringing.filter((id) => String(id) !== uid),
-          accepted: existing.accepted.filter((id) => String(id) !== uid),
+          accepted: existing.accepted.filter((id) => String(id) !== uid)
         });
       }
       if (selfId) this.app.voiceStates.remove(selfId);
@@ -243,7 +231,7 @@ export class CallStore {
       return;
     }
 
-    this.dismissedChannels.delete(channelId);
+    this.dismissedCallIds.delete(channelId);
     this.clearPendingCancel(channelId);
     this.callsByChannel.delete(channelId);
 
@@ -259,7 +247,7 @@ export class CallStore {
     const preferredSelfDeaf = this.app.settings?.preferredSelfDeaf ?? false;
     return {
       selfMute: preferredSelfMute || preferredSelfDeaf,
-      selfDeaf: preferredSelfDeaf,
+      selfDeaf: preferredSelfDeaf
     };
   }
 
@@ -283,7 +271,7 @@ export class CallStore {
       const ringing = silent
         ? []
         : this.recipientIdsForChannel(channelId).filter(
-            (id) => id !== String(selfId),
+            (id) => id !== String(selfId)
           );
       runInAction(() => {
         this.callsByChannel.set(key, {
@@ -297,14 +285,14 @@ export class CallStore {
           createdAt: Date.now(),
           aloneSince: Date.now(),
           soloTimeoutMs: CALL_SOLO_TIMEOUT_MS,
-          connected: false,
+          connected: false
         });
       });
     }
 
     this.app.voice.primeJoin({
       spaceId: null,
-      channelId: key,
+      channelId: key
     });
 
     void this.app.gateway
@@ -313,8 +301,8 @@ export class CallStore {
         d: {
           channelId: key,
           silent,
-          ...this.preferredMutePayload(),
-        },
+          ...this.preferredMutePayload()
+        }
       })
       .catch(() => {
         this.revertOptimisticJoin(channelId);
@@ -341,14 +329,14 @@ export class CallStore {
           ringing: current.ringing.filter((id) => String(id) !== uid),
           accepted: current.accepted.includes(uid)
             ? current.accepted
-            : [...current.accepted, uid],
+            : [...current.accepted, uid]
         });
       });
     }
 
     this.app.voice.primeJoin({
       spaceId: null,
-      channelId: String(channelId),
+      channelId: String(channelId)
     });
 
     try {
@@ -357,8 +345,8 @@ export class CallStore {
         d: {
           callId: call.id,
           action: "accept",
-          ...this.preferredMutePayload(),
-        },
+          ...this.preferredMutePayload()
+        }
       });
     } catch {
       runInAction(() => {
@@ -381,26 +369,21 @@ export class CallStore {
       call.accepted.some((id) => String(id) !== uid) ||
       call.ringing.some((id) => String(id) !== uid);
 
+    const callContinues =
+      isInitiator ||
+      (inAccepted && othersRemain) ||
+      !!this.app.channels.get(channelId)?.isGroupDM;
+
     runInAction(() => {
-      if (!isInitiator) {
-        if (inAccepted && othersRemain) {
-          this.callsByChannel.set(String(channelId), {
-            ...call,
-            ringing: call.ringing.filter((id) => String(id) !== uid),
-            accepted: call.accepted.filter((id) => String(id) !== uid),
-          });
-          return;
-        }
-        this.dismissChannel(channelId);
+      if (!callContinues) {
+        this.dismissCall(call);
         this.callsByChannel.delete(String(channelId));
         return;
       }
-      const current = this.getCall(channelId);
-      if (!current) return;
       this.callsByChannel.set(String(channelId), {
-        ...current,
-        ringing: current.ringing.filter((id) => String(id) !== uid),
-        accepted: current.accepted.filter((id) => String(id) !== uid),
+        ...call,
+        ringing: call.ringing.filter((id) => String(id) !== uid),
+        accepted: call.accepted.filter((id) => String(id) !== uid)
       });
     });
 
@@ -411,8 +394,8 @@ export class CallStore {
         op: GatewayOpcodes.CallRespond,
         d: {
           callId: call.id,
-          action: "decline",
-        },
+          action: "decline"
+        }
       });
     } catch {
       runInAction(() => {
@@ -434,8 +417,8 @@ export class CallStore {
           op: GatewayOpcodes.CallRespond,
           d: {
             callId,
-            action: "cancel",
-          },
+            action: "cancel"
+          }
         });
       } catch {
         return;
@@ -454,11 +437,12 @@ export class CallStore {
           ...call,
           ringing: [],
           status: "active",
-          connected: true,
+          connected: true
         });
         return;
       }
       this.markPendingCancel(channelId);
+      this.dismissCall(call);
       this.callsByChannel.delete(String(channelId));
     });
 
@@ -468,8 +452,8 @@ export class CallStore {
           op: GatewayOpcodes.CallRespond,
           d: {
             callId: call.id,
-            action: "cancel",
-          },
+            action: "cancel"
+          }
         });
       } catch {
         runInAction(() => {
@@ -486,10 +470,10 @@ export class CallStore {
         op: GatewayOpcodes.CallRespond,
         d: {
           callId: call.id,
-          action: "cancel",
-        },
+          action: "cancel"
+        }
       });
-      this.clearPendingCancel(channelId);
+      if (!call.id.startsWith("pending:")) this.clearPendingCancel(channelId);
     } catch {
       runInAction(() => {
         this.callsByChannel.set(String(channelId), snapshot);
@@ -565,9 +549,7 @@ export class CallStore {
       const othersInVoice = this.app.voiceStates
         .getAllByChannel(channelId)
         .filter((state) => String(state.userId) !== uid);
-      const otherAccepted = call.accepted.filter(
-        (id) => String(id) !== uid,
-      );
+      const otherAccepted = call.accepted.filter((id) => String(id) !== uid);
       const shouldCancel =
         othersInVoice.length === 0 && otherAccepted.length === 0;
 
@@ -581,15 +563,15 @@ export class CallStore {
         if (!current) return;
         this.callsByChannel.set(String(channelId), {
           ...current,
-          accepted: current.accepted.filter((id) => String(id) !== uid),
+          accepted: current.accepted.filter((id) => String(id) !== uid)
         });
       });
       await this.app.gateway.send({
         op: GatewayOpcodes.CallRespond,
         d: {
           callId: call.id,
-          action: "decline",
-        },
+          action: "decline"
+        }
       });
       return;
     }
@@ -618,7 +600,7 @@ export class CallStore {
 
       if (isInitiator) {
         const otherAccepted = current.accepted.filter(
-          (id) => String(id) !== uid,
+          (id) => String(id) !== uid
         );
         const othersInVoice = this.app.voiceStates
           .getAllByChannel(channelId)
@@ -629,7 +611,7 @@ export class CallStore {
         }
         this.callsByChannel.set(String(channelId), {
           ...current,
-          accepted: otherAccepted,
+          accepted: otherAccepted
         });
         return;
       }
@@ -642,35 +624,13 @@ export class CallStore {
         ...current,
         status: ringing.length > 0 ? "ringing" : current.status,
         ringing,
-        accepted,
+        accepted
       });
     });
   }
 
-  clearIfLastLocal(channelId: Snowflake, selfId?: Snowflake | null) {
-    const call = this.getCall(channelId);
-    if (!call) return;
-
-    const remaining = this.app.voiceStates
-      .getAllByChannel(channelId)
-      .filter(
-        (state) => !selfId || String(state.userId) !== String(selfId),
-      );
-
-    if (remaining.length > 0) return;
-
-    for (const state of this.app.voiceStates.getAllByChannel(channelId)) {
-      this.app.voiceStates.remove(state.userId);
-    }
-
-    this.markPendingCancel(channelId);
-    runInAction(() => {
-      this.callsByChannel.delete(String(channelId));
-    });
-  }
-
   clear() {
-    this.dismissedChannels.clear();
+    this.dismissedCallIds.clear();
     this.pendingCancelChannels.clear();
     this.callsByChannel.clear();
   }

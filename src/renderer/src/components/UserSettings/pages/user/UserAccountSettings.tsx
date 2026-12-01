@@ -1,28 +1,28 @@
 import { maskEmail } from "@mutualzz/client";
-import { Box, Button, Paper, Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useAppStore } from "@hooks/useStores";
-import { UserAvatar } from "@components/User/UserAvatar";
-import { useUserSettings } from "@components/UserSettings/UserSettings.context";
+import { useSettings } from "@components/Settings/Settings.context";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useModal } from "@contexts/Modal.context";
 import { EmailVerifyCode } from "@components/Modals/EmailVerifyCode";
-import { ChangePassword } from "@components/Modals/ChangePassword";
 import { Link } from "@components/Link";
 import { EmailChange } from "@components/Modals/EmailChange";
 import { UsernameChange } from "@components/Modals/UsernameChange";
 import { DeleteAccount } from "@components/Modals/DeleteAccount";
-import { SettingsActionRow } from "@components/UserSettings/SettingsField";
-import { useNavigate } from "@tanstack/react-router";
-import { type ColorLike } from "@mutualzz/ui-core";
+import {
+  SettingsActionRow,
+  SettingsSection
+} from "@components/UserSettings/SettingsField";
 import { useTranslation } from "react-i18next";
 
 export const UserAccountSettings = observer(() => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
-  const { setCurrentPage } = useUserSettings();
-  const { openModal, closeModal } = useModal();
+  const { navigate: navigateSettings } = useSettings();
+  const { openModal, closeAllModals } = useModal();
   const navigate = useNavigate();
   const account = app.account;
 
@@ -50,12 +50,7 @@ export const UserAccountSettings = observer(() => {
   });
 
   const switchToProfile = () => {
-    setCurrentPage("profile");
-  };
-
-  const openAvatarStudio = () => {
-    closeModal();
-    navigate({ to: "/avatar", search: { method: "upload" } });
+    navigateSettings("profile/page");
   };
 
   const toggleEmail = () => setHideEmail(!hideEmail);
@@ -65,121 +60,89 @@ export const UserAccountSettings = observer(() => {
   const maskedEmail = maskEmail(account.email ?? "");
 
   return (
-    <Stack mx={20} direction="column" flex={1} spacing={2.5}>
-      <Paper my={10} direction="column" borderRadius={8}>
-        <Paper
-          position="relative"
-          variant="solid"
-          color={account.accentColor as ColorLike}
-          py={12.5}
-          width="100%"
-          borderRadius={8}
-        >
-          <Box position="absolute" top={20} left={2.5}>
-            <UserAvatar user={account} size={72} badge />
-          </Box>
-        </Paper>
-        <Stack direction="column" spacing={1.25} my={2.5}>
-          <Stack justifyContent="space-between" width="100%" pr={2.5}>
-            <Typography level="title-md" ml={22.5}>
-              {account.displayName}
-            </Typography>
-            <Button color="primary" onClick={openAvatarStudio}>
-              {t("account.editAvatar")}
-            </Button>
-          </Stack>
-          <Paper
-            borderRadius={8}
-            spacing={5}
-            elevation={-2}
-            p={2}
-            m={7.5}
-            direction="column"
-          >
-            <SettingsActionRow
-              title={t("account.displayName")}
-              description={account.globalName ?? t("account.notSet")}
-              actionLabel={t("account.edit")}
-              onClick={switchToProfile}
-            />
-            <SettingsActionRow
-              title={t("account.username")}
-              description={account.username}
-              actionLabel={t("account.edit")}
-              onClick={() => openModal("change-username", <UsernameChange />)}
-            />
-            <SettingsActionRow
-              title={t("account.email")}
-              description={
-                <Stack direction="column" spacing={1.25}>
-                  {!account.flags.has("Verified") && (
-                    <Typography level="body-sm" variant="plain" color="danger">
-                      {t("account.unverified")}
-                    </Typography>
-                  )}
-                  <Stack direction="row" spacing={1.25} alignItems="center">
-                    <Typography level="body-sm">
-                      {hideEmail && account.flags.has("Verified")
-                        ? maskedEmail
-                        : account.email}
-                    </Typography>
-                    {account.flags.has("Verified") && (
-                      <Link
-                        level="body-xs"
-                        onClick={toggleEmail}
-                        color="info"
-                        variant="plain"
-                      >
-                        {hideEmail ? t("account.show") : t("account.hide")}
-                      </Link>
-                    )}
-                    {!account.flags.has("Verified") && (
-                      <Link
-                        level="body-xs"
-                        onClick={() => sendEmailVerification()}
-                        disabled={sendingCode}
-                        variant="solid"
-                        color="success"
-                        css={{
-                          padding: "2px 8px",
-                          borderRadius: 16
-                        }}
-                        underline="none"
-                      >
-                        {t("account.verify")}
-                      </Link>
-                    )}
-                  </Stack>
-                </Stack>
-              }
-              actionLabel={t("account.edit")}
-              actionDisabled={confirmingEmail}
-              onClick={() => sendConfirmEmail()}
-            />
-          </Paper>
-        </Stack>
-      </Paper>
-      <SettingsActionRow
-        title={t("account.password")}
-        actionLabel={t("account.changePassword")}
-        onClick={() => openModal("change-password", <ChangePassword />)}
-      />
-      <Stack direction="column" spacing={1.25} mt={5}>
-        <Typography fontWeight="bold" color="danger">
-          {t("account.dangerZone")}
-        </Typography>
-        <Typography level="body-sm">
-          {t("account.dangerZoneDescription")}
-        </Typography>
-        <Box>
-          <Button
-            color="danger"
-            onClick={() => openModal("delete-account", <DeleteAccount />)}
-          >
-            {t("account.deleteAccount")}
-          </Button>
-        </Box>
-      </Stack>
+    <Stack direction="column" flex={1} spacing={2.5}>
+      <SettingsSection>
+        <SettingsActionRow
+          title={t("account.displayName")}
+          description={account.globalName ?? t("account.notSet")}
+          actionLabel={t("account.edit")}
+          onClick={switchToProfile}
+        />
+        <SettingsActionRow
+          title={t("account.username")}
+          description={account.username}
+          actionLabel={t("account.edit")}
+          onClick={() => openModal("change-username", <UsernameChange />)}
+        />
+        <SettingsActionRow
+          title={t("account.email")}
+          description={
+            <Stack direction="column" spacing={1.25}>
+              {!account.flags.has("Verified") && (
+                <Typography level="body-sm" variant="plain" color="danger">
+                  {t("account.unverified")}
+                </Typography>
+              )}
+              <Stack direction="row" spacing={1.25} alignItems="center">
+                <Typography level="body-sm">
+                  {hideEmail && account.flags.has("Verified")
+                    ? maskedEmail
+                    : account.email}
+                </Typography>
+                {account.flags.has("Verified") && (
+                  <Link
+                    level="body-xs"
+                    onClick={toggleEmail}
+                    color="info"
+                    variant="plain"
+                  >
+                    {hideEmail ? t("account.show") : t("account.hide")}
+                  </Link>
+                )}
+                {!account.flags.has("Verified") && (
+                  <Link
+                    level="body-xs"
+                    onClick={() => sendEmailVerification()}
+                    disabled={sendingCode}
+                    variant="solid"
+                    color="success"
+                    css={{
+                      padding: "2px 8px",
+                      borderRadius: 16
+                    }}
+                    underline="none"
+                  >
+                    {t("account.verify")}
+                  </Link>
+                )}
+              </Stack>
+            </Stack>
+          }
+          actionLabel={t("account.edit")}
+          actionDisabled={confirmingEmail}
+          onClick={() => sendConfirmEmail()}
+        />
+      </SettingsSection>
+      <SettingsSection>
+        <SettingsActionRow
+          title={t("onboarding.runAgain")}
+          description={t("onboarding.runAgainHint")}
+          actionLabel={t("onboarding.runAgainAction")}
+          onClick={() => {
+            closeAllModals();
+            void navigate({ to: "/onboarding", search: { again: true } });
+          }}
+        />
+      </SettingsSection>
+      <SettingsSection title={t("account.dangerZone")}>
+        <SettingsActionRow
+          title={t("account.deleteAccount")}
+          description={t("account.dangerZoneDescription")}
+          actionLabel={t("account.deleteAccount")}
+          actionColor="danger"
+          onClick={() => openModal("delete-account", <DeleteAccount />)}
+        />
+      </SettingsSection>
     </Stack>
   );
 });

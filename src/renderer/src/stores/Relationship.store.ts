@@ -129,6 +129,15 @@ export class RelationshipStore {
     return this.getForMe(userId)?.isBlocked ?? false;
   }
 
+  hasBlocked(userId?: Snowflake | null) {
+    if (!userId) return false;
+
+    const relationship = this.getForMe(userId);
+    return (
+      !!relationship?.isBlocked && relationship.userId === this.app.account?.id
+    );
+  }
+
   async resolveAll(force = false) {
     if (!force && this.count > 0) return this.all;
     const data =

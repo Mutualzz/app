@@ -19,9 +19,15 @@ export const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
     effect,
     codeBlock,
     codeColor,
-    isMarker
+    isMarker,
+    small
   } = leaf;
-  const colorProps = color ? { textColor: color as ColorLike } : {};
+  const colorProps = color
+    ? { textColor: color as ColorLike }
+    : small
+      ? { textColor: "muted" as const }
+      : {};
+  const fontSize = small ? "0.8em" : "inherit";
   const effectCss = effect
     ? getDisplayNameCss({ effect: effect as DisplayNameEffect }, theme, {
         animateOnHover: true
@@ -34,6 +40,7 @@ export const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
         {...attributes}
         fontWeight="normal"
         fontStyle="normal"
+        fontSize={small ? fontSize : undefined}
         fontFamily={codeBlock ? "monospace" : "inherit"}
         textDecoration="none"
         whiteSpace="pre-wrap"
@@ -62,7 +69,7 @@ export const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
                   : undefined
           }
           fontFamily="monospace"
-          fontSize="inherit"
+          fontSize={fontSize}
           whiteSpace="pre-wrap"
           {...colorProps}
         >
@@ -88,7 +95,7 @@ export const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
                   : undefined
           }
           fontFamily="inherit"
-          fontSize="inherit"
+          fontSize={fontSize}
           whiteSpace="pre-wrap"
           color={theme.typography.colors.secondary}
           variant="plain"
@@ -113,7 +120,7 @@ export const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
               : undefined
       }
       fontFamily={codeBlock ? "monospace" : "inherit"}
-      fontSize="inherit"
+      fontSize={fontSize}
       whiteSpace="pre-wrap"
       {...colorProps}
       css={{ ...effectCss, ...(codeColor ? { color: codeColor } : {}) }}

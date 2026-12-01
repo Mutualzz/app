@@ -31,8 +31,16 @@ function ProfileNotFoundRoute() {
   );
 }
 
+interface ProfileRouteSearch {
+  spaceId?: string;
+}
+
 export const Route = createFileRoute("/users/$username")({
   notFoundComponent: ProfileNotFoundRoute,
+  validateSearch: (search: Record<string, unknown>): ProfileRouteSearch =>
+    typeof search.spaceId === "string" && /^\d{1,20}$/.test(search.spaceId)
+      ? { spaceId: search.spaceId }
+      : {},
   beforeLoad: async ({ params }) => {
     const user = await fetchUserByIdentifier(params.username);
     if (!user) return;
@@ -72,11 +80,13 @@ export const Route = createFileRoute("/users/$username")({
 
 function RouteComponent() {
   const { username } = Route.useParams();
+  const { spaceId } = Route.useSearch();
   const loaderData = Route.useLoaderData();
 
   return (
     <ProfileViewerPage
       username={username}
+      spaceId={spaceId}
       initialUser={loaderData.user ?? undefined}
       initialProfile={loaderData.profile ?? undefined}
     />

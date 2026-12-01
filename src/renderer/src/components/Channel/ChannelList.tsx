@@ -1,4 +1,3 @@
-import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import {
   closestCenter,
@@ -21,13 +20,14 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType } from "@mutualzz/types";
-import { ButtonGroup, Portal, Stack, useTheme } from "@mutualzz/ui-web";
+import { Portal, Stack } from "@mutualzz/ui-web";
 import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
 import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { ChannelListItem } from "./ChannelListItem";
+import { SidebarNavRow } from "./SidebarNavRow";
 import { VoiceMemberDragOverlay } from "./VoiceMemberDragOverlay";
 import { ChannelListContextMenu } from "@components/ContextMenu/ChannelListContextMenu";
 import { useMenu } from "@contexts/ContextMenu.context";
@@ -181,7 +181,6 @@ const voiceMemberCollisionDetection: CollisionDetection = (args) => {
 export const ChannelList = observer(() => {
   const { t } = useTranslation("space");
   const app = useAppStore();
-  const { theme } = useTheme();
   const navigate = useNavigate();
   const { openContextMenu } = useMenu();
   const [activeDragType, setActiveDragType] = useState<string | null>(null);
@@ -372,44 +371,20 @@ export const ChannelList = observer(() => {
         elevation={0}
       >
         <ChannelListHeader space={space} />
-        <Stack direction="column" px={1.5} pt={1.25} pb={0.5}>
-          <ButtonGroup
-            size="sm"
-            orientation="horizontal"
-            variant="plain"
-            spacing={4}
-          >
-            <Button
-              expand
-              startDecorator={<HashIcon weight="fill" />}
-              horizontalAlign="center"
-              variant={sidebarTab === "channels" ? "soft" : "plain"}
-              onClick={() => setSidebarTab("channels")}
-            >
-              {t("sidebar.channels")}
-            </Button>
-            <Button
-              expand
-              startDecorator={<CubeIcon weight="fill" />}
-              horizontalAlign="center"
-              variant={sidebarTab === "bridges" ? "soft" : "plain"}
-              onClick={() => setSidebarTab("bridges")}
-              endDecorator={
-                bridgesUnread && sidebarTab !== "bridges" ? (
-                  <Stack
-                    css={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: 999,
-                      backgroundColor: theme.colors.primary
-                    }}
-                  />
-                ) : undefined
-              }
-            >
-              {t("sidebar.bridges")}
-            </Button>
-          </ButtonGroup>
+        <Stack direction="column" pt={1.25} pb={0.5} css={{ gap: "0.375rem" }}>
+          <SidebarNavRow
+            icon={<HashIcon weight="fill" />}
+            label={t("sidebar.channels")}
+            active={sidebarTab === "channels"}
+            onClick={() => setSidebarTab("channels")}
+          />
+          <SidebarNavRow
+            icon={<CubeIcon weight="fill" />}
+            label={t("sidebar.bridges")}
+            active={sidebarTab === "bridges"}
+            unread={bridgesUnread}
+            onClick={() => setSidebarTab("bridges")}
+          />
         </Stack>
         {sidebarTab === "bridges" ? (
           <BridgeChannelList spaceId={space.id} />

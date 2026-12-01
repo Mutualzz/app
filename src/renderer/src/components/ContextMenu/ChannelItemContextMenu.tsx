@@ -11,7 +11,14 @@ import { ChannelType } from "@mutualzz/types";
 import { generateMenuIDs } from "@contexts/ContextMenu.context";
 import { ChannelActionConfirm } from "@components/Modals/ChannelActionConfirm";
 import { ContextItem } from "@components/ContextItem";
-import { GearIcon, PaperPlaneTiltIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  GearIcon,
+  LinkIcon,
+  PaperPlaneTiltIcon,
+  TrashIcon
+} from "@phosphor-icons/react";
+import { isElectron } from "@renderer/utils";
+import { buildChannelUrl } from "@utils/appUrl";
 import { ChannelSettingsModal } from "@components/ChannelSettings/ChannelSettingsModal";
 import { ChannelNotificationSettingsMenu } from "@components/Channel/ChannelNotificationSettingsMenu";
 import { useTranslation } from "react-i18next";
@@ -30,11 +37,21 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
     "ManageChannels",
     channel
   );
+  const canOpenSettings = space.members.me?.hasAnyPermission(
+    ["ManageChannels", "ManageRoles"],
+    channel
+  );
   const canInvite = space.members.me?.hasPermission("CreateInvites", channel);
 
   const isCategory = channel.type === ChannelType.Category;
 
   const readState = app.readStates.get(channel.id);
+
+  const copyLink = () => {
+    const url = buildChannelUrl(space.id, channel.id);
+    if (isElectron) window.api.clipboard.write(url);
+    else navigator.clipboard.writeText(url);
+  };
 
   return (
     <ContextMenu
@@ -73,43 +90,52 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
         </ContextItem>
       )}
 
+      {!isCategory && (
+        <ContextItem
+          onClick={copyLink}
+          endDecorator={<LinkIcon weight="fill" />}
+        >
+          {t("contextMenu.copyLink")}
+        </ContextItem>
+      )}
+
+      {canOpenSettings && (
+        <ContextItem
+          onClick={() =>
+            openModal(
+              `channel-settings-${channel.id}`,
+              <ChannelSettingsModal space={space} channel={channel} />
+            )
+          }
+          size="sm"
+          endDecorator={<GearIcon weight="fill" />}
+        >
+          {channel.type === ChannelType.Category
+            ? t("contextMenu.editCategory")
+            : t("contextMenu.editChannel")}
+        </ContextItem>
+      )}
       {canModifyChannel && (
-        <>
-          <ContextItem
-            onClick={() =>
-              openModal(
-                `channel-settings-${channel.id}`,
-                <ChannelSettingsModal space={space} channel={channel} />
-              )
-            }
-            size="sm"
-            endDecorator={<GearIcon weight="fill" />}
-          >
-            {channel.type === ChannelType.Category
-              ? t("contextMenu.editCategory")
-              : t("contextMenu.editChannel")}
-          </ContextItem>
-          <ContextItem
-            onClick={() =>
-              isCategory && channel.hasChildren
-                ? openModal(
-                    `delete-category-${channel.id}`,
-                    <CategoryDeleteModal channel={channel} />
-                  )
-                : openModal(
-                    `delete-channel-${channel.id}`,
-                    <ChannelActionConfirm channel={channel} />
-                  )
-            }
-            color="danger"
-            size="sm"
-            endDecorator={<TrashIcon weight="fill" />}
-          >
-            {isCategory
-              ? t("contextMenu.deleteCategory")
-              : t("contextMenu.deleteChannel")}
-          </ContextItem>
-        </>
+        <ContextItem
+          onClick={() =>
+            isCategory && channel.hasChildren
+              ? openModal(
+                  `delete-category-${channel.id}`,
+                  <CategoryDeleteModal channel={channel} />
+                )
+              : openModal(
+                  `delete-channel-${channel.id}`,
+                  <ChannelActionConfirm channel={channel} />
+                )
+          }
+          color="danger"
+          size="sm"
+          endDecorator={<TrashIcon weight="fill" />}
+        >
+          {isCategory
+            ? t("contextMenu.deleteCategory")
+            : t("contextMenu.deleteChannel")}
+        </ContextItem>
       )}
     </ContextMenu>
   );

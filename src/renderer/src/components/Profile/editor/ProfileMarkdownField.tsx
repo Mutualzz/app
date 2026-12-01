@@ -28,6 +28,7 @@ export const ProfileMarkdownField = ({
         onChange={handleChange}
         placeholder={placeholder}
         gifPicker={false}
+        timestampPicker={false}
         stickerPicker={false}
         mentions={false}
         css={{

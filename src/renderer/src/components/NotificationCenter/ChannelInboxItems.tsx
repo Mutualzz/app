@@ -8,6 +8,7 @@ import type { AppStore } from "@stores/App.store";
 import type { Channel } from "@stores/objects/Channel";
 import type { Message } from "@stores/objects/Message";
 import type { QueuedMessage } from "@stores/objects/QueuedMessage";
+import { plainMessagePreview } from "@utils/plainMessagePreview";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 import {
@@ -47,7 +48,8 @@ export async function markChannelsAsRead(app: AppStore, channels: Channel[]) {
 
 const MessagePreviewBody = observer(
   ({ message }: { message: Message | QueuedMessage | null | undefined }) => {
-    const { t } = useTranslation("common");
+    const app = useAppStore();
+    const { t, i18n } = useTranslation("common");
 
     if (!message)
       return (
@@ -59,7 +61,12 @@ const MessagePreviewBody = observer(
     const authorName =
       ("member" in message ? message.member?.displayName : undefined) ||
       message.author?.displayName;
-    const plainContent = message.content?.replace(MENTION_REGEX, "").trim();
+    const plainContent = plainMessagePreview(
+      message.content?.replace(MENTION_REGEX, "") ?? "",
+      app,
+      i18n.t,
+      i18n.language
+    ).trim();
     const preview =
       plainContent && plainContent.length > PREVIEW_MAX_CHARS
         ? `${plainContent.slice(0, PREVIEW_MAX_CHARS)}…`

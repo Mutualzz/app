@@ -8,8 +8,18 @@ import { ProfileEditorSidePanel } from "@components/Profile/editor/ProfileEditor
 import { ProfileLayersPanel } from "@components/Profile/editor/ProfileLayersPanel";
 import {
   PROFILE_VERSIONS_QUERY_KEY,
-  ProfileVersionHistoryPanel
+  ProfileVersionHistoryPanel,
+  type ProfileVersionEntry
 } from "@components/Profile/editor/ProfileVersionHistoryPanel";
+import { ProfileSpaceFieldsPanel } from "@components/Profile/editor/ProfileSpaceFieldsPanel";
+import {
+  buildSpaceProfileSavePayload,
+  createSpaceDraft,
+  createSpaceDraftFromSnapshot,
+  getDraftAvatarOverride,
+  getDraftDisplayNameOverride,
+  validateSpaceDraftForSave
+} from "@components/Profile/editor/utils/spaceProfileDraft.utils";
 import { ProfileBlockPalette } from "@components/Profile/editor/ProfileBlockPalette";
 import { getDraftProfileMusic } from "@components/Profile/shared/profileMusicPlayer.utils";
 import { ProfileLeaveConfirm } from "@components/Profile/editor/ProfileLeaveConfirm";
@@ -31,6 +41,7 @@ import {
 import { ProfileEditorPagePreview } from "@components/Profile/editor/ProfileEditorPagePreview";
 import { UserProfilePopout } from "@components/Profile/popout/UserProfilePopout";
 import {
+  buildProfileMusicSaveFields,
   createDraftFromProfile,
   createEmptyDraft,
   getApiErrorMessage,
@@ -66,9 +77,14 @@ import { useAppStore } from "@hooks/useStores";
 import type {
   ProfileBlockType,
   APIProfileBlock,
-  APIUserProfileVersion
+  APISpaceMemberProfileSnapshot,
+  APIUserProfileSnapshot
 } from "@mutualzz/types";
 import { Box, Stack } from "@mutualzz/ui-web";
+import {
+  SPACE_BIO_MAX_LENGTH,
+  SPACE_PRONOUNS_MAX_LENGTH
+} from "@mutualzz/validators";
 import {
   DndContext,
   type DragEndEvent,
@@ -80,7 +96,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { navigateToResumeRoute } from "@utils/index";
 import { observer } from "mobx-react-lite";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import Loading from "@components/Loader/Loading";
@@ -97,7 +113,11 @@ import {
 } from "./utils/profileBlockArrange.utils";
 import { contextMenu } from "@mutualzz/contexify";
 
-export const ProfileEditorPage = observer(() => {
+interface Props {
+  initialSpaceId?: string;
+}
+
+export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
   const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
   const app = useAppStore();
@@ -121,6 +141,66 @@ export const ProfileEditorPage = observer(() => {
   const profile = account?.id
     ? (app.profiles.get(account.id) ?? fetchedProfile)
     : undefined;
+
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(
+    () =>
+      initialSpaceId ??
+      (account ? app.profiles.getPreviewSpaceId(account.id) : null)
+  );
+  const selectedSpace = selectedSpaceId
+    ? app.spaces.get(selectedSpaceId)
+    : undefined;
+  const spaceMember =
+    selectedSpace && account
+      ? (selectedSpace.members.get(account.id) ?? null)
+      : null;
+  const canChangeNickname =
+    !!spaceMember &&
+    (spaceMember.hasPermission("ChangeNickname") ||
+      spaceMember.hasPermission("ManageNicknames"));
+
+  const { isSuccess: isSpaceProfileLoaded, isError: isSpaceProfileError } =
+    useQuery({
+      queryKey: ["space-profile", selectedSpaceId, account?.id, "edit"],
+      enabled: !!account?.id && !!selectedSpaceId,
+      retry: 1,
+      queryFn: async () =>
+        (await app.profiles.fetchOwnSpaceProfile(selectedSpaceId!)) ?? null
+    });
+
+  const spaceProfile =
+    selectedSpaceId && account
+      ? app.profiles.getSpaceProfile(selectedSpaceId, account.id)
+      : undefined;
+  const isSpaceReady =
+    !selectedSpaceId ||
+    ((!!spaceProfile || isSpaceProfileLoaded) && !!spaceMember);
+
+  useEffect(() => {
+    if (selectedSpaceId && !selectedSpace) setSelectedSpaceId(null);
+  }, [selectedSpaceId, selectedSpace]);
+
+  useEffect(() => {
+    if (!selectedSpaceId || !isSpaceProfileError || spaceProfile) return;
+    toast.error(t("profile.spaceProfile.loadFailed"));
+    queryClient.removeQueries({
+      queryKey: ["space-profile", selectedSpaceId, account?.id, "edit"]
+    });
+    setSelectedSpaceId(null);
+  }, [selectedSpaceId, isSpaceProfileError, spaceProfile]);
+
+  const mainDraft = useMemo(
+    () => (profile ? createDraftFromProfile(profile) : null),
+    [profile, profile?.updatedAt]
+  );
+
+  const buildBaseDraft = () => {
+    if (!profile) return null;
+    if (!selectedSpaceId) return createDraftFromProfile(profile);
+    return createSpaceDraft(profile, spaceProfile, spaceMember);
+  };
+  const buildBaseDraftRef = useRef(buildBaseDraft);
+  buildBaseDraftRef.current = buildBaseDraft;
 
   const { draft, setDraft, resetDraft, undo, redo, canUndo, canRedo } =
     useProfileDraftHistory(() => {
@@ -151,13 +231,24 @@ export const ProfileEditorPage = observer(() => {
   const clipboardRef = useRef<APIProfileBlock[]>([]);
 
   useEffect(() => {
-    if (!profile) return;
-    const preview = app.profiles.getPreviewDraft(profile.userId);
-    resetDraft(preview ?? createDraftFromProfile(profile));
+    if (!profile || !isSpaceReady) return;
+    if (selectedSpaceId) {
+      const preview = app.profiles.getPreviewDraft(
+        profile.userId,
+        selectedSpaceId
+      );
+      resetDraft(
+        preview ?? createSpaceDraft(profile, spaceProfile, spaceMember)
+      );
+    } else {
+      const preview = app.profiles.getPreviewDraft(profile.userId);
+      resetDraft(preview ?? createDraftFromProfile(profile));
+    }
     setSelectedBlockIds([]);
-  }, [profile?.userId]);
+  }, [profile?.userId, selectedSpaceId, isSpaceReady]);
 
-  const isEditorReady = !!account && !isLoading && !!profile && !!draft;
+  const isEditorReady =
+    !!account && !isLoading && !!profile && !!draft && isSpaceReady;
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -200,11 +291,11 @@ export const ProfileEditorPage = observer(() => {
   }, [canGoBack, router, app, navigate]);
 
   const handleBack = useCallback(() => {
-    const d = draftRef.current;
-    const p = profileRef.current;
+    const currentDraft = draftRef.current;
+    const baseDraft = buildBaseDraftRef.current();
     const isDirty =
-      d && p
-        ? JSON.stringify(d) !== JSON.stringify(createDraftFromProfile(p))
+      currentDraft && baseDraft
+        ? JSON.stringify(currentDraft) !== JSON.stringify(baseDraft)
         : false;
 
     if (isDirty) {
@@ -218,15 +309,15 @@ export const ProfileEditorPage = observer(() => {
   }, [openModal, leaveEditor]);
 
   useEffect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      const d = draftRef.current;
-      const p = profileRef.current;
-      if (d && p) {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      const currentDraft = draftRef.current;
+      const baseDraft = buildBaseDraftRef.current();
+      if (currentDraft && baseDraft) {
         const isDirty =
-          JSON.stringify(d) !== JSON.stringify(createDraftFromProfile(p));
+          JSON.stringify(currentDraft) !== JSON.stringify(baseDraft);
         if (isDirty) {
-          e.preventDefault();
-          e.returnValue = "";
+          event.preventDefault();
+          event.returnValue = "";
         }
       }
     };
@@ -243,16 +334,34 @@ export const ProfileEditorPage = observer(() => {
   const { mutate: saveProfile, isPending: saving } = useMutation({
     mutationKey: ["save-profile", account?.id],
     mutationFn: async () => {
-      if (!draft) return;
+      if (!draft) return null;
 
       const validationError = validateDraftForSave(draft);
       if (validationError) {
         throw new Error(validationError);
       }
 
+      if (selectedSpaceId) {
+        const spaceValidationError = validateSpaceDraftForSave(draft);
+        if (spaceValidationError) throw new Error(spaceValidationError);
+
+        const mainProfile = profileRef.current;
+        if (!mainProfile) return null;
+
+        const savedSpaceProfile = await app.profiles.saveSpaceProfile(
+          selectedSpaceId,
+          buildSpaceProfileSavePayload(
+            draft,
+            createDraftFromProfile(mainProfile),
+            canChangeNickname
+          )
+        );
+        return savedSpaceProfile ? { spaceId: selectedSpaceId } : null;
+      }
+
       const blocks = prepareBlocksForSave(draft.blocks);
 
-      return app.profiles.save({
+      const savedProfile = await app.profiles.save({
         bio: draft.bio.trim() || null,
         pronouns: draft.pronouns.trim() || null,
         banner: draft.banner,
@@ -263,29 +372,37 @@ export const ProfileEditorPage = observer(() => {
         theme: draft.theme,
         displayNameStyle: draft.displayNameStyle,
         badgeSettings: draft.badgeSettings,
-        profileMusicUrl: draft.profileMusicTrackId
-          ? null
-          : draft.profileMusicUrl,
-        profileMusicTrackId: draft.profileMusicTrackId,
-        profileMusicTrackSource: draft.profileMusicTrackId
-          ? draft.profileMusicTrackSource
-          : null,
-        profileMusicTitle: draft.profileMusicTrackId
-          ? null
-          : draft.profileMusicTitle,
-        profileMusicAuthorName: draft.profileMusicTrackId
-          ? null
-          : draft.profileMusicAuthorName,
+        ...buildProfileMusicSaveFields(draft),
         blocks,
         mobileBlocks: profileRef.current?.mobileBlocks ?? []
       });
+      return savedProfile ? { profile: savedProfile } : null;
     },
     onSuccess: (result) => {
-      if (result) {
-        resetDraft(createDraftFromProfile(result));
+      if (result?.spaceId) {
+        const savedSpaceId = result.spaceId;
+        const mainProfile = profileRef.current;
+        if (mainProfile && account) {
+          resetDraft(
+            createSpaceDraft(
+              mainProfile,
+              app.profiles.getSpaceProfile(savedSpaceId, account.id),
+              app.spaces.get(savedSpaceId)?.members.peek(account.id)
+            )
+          );
+        }
+        void queryClient.invalidateQueries({
+          queryKey: [PROFILE_VERSIONS_QUERY_KEY, account?.id, savedSpaceId]
+        });
+        toast.success(t("profile.spaceProfile.saved"));
+        return;
+      }
+
+      if (result?.profile) {
+        resetDraft(createDraftFromProfile(result.profile));
       }
       void queryClient.invalidateQueries({
-        queryKey: [PROFILE_VERSIONS_QUERY_KEY, account?.id]
+        queryKey: [PROFILE_VERSIONS_QUERY_KEY, account?.id, "main"]
       });
       toast.success(t("profile.editor.profileSaved"));
     },
@@ -296,12 +413,45 @@ export const ProfileEditorPage = observer(() => {
   });
 
   const restoreVersion = useCallback(
-    (version: APIUserProfileVersion) => {
-      setDraft(createDraftFromProfile(version.profile));
+    (version: ProfileVersionEntry) => {
+      if (selectedSpaceId) {
+        const mainProfile = profileRef.current;
+        if (!mainProfile) return;
+        setDraft(
+          createSpaceDraftFromSnapshot(
+            mainProfile,
+            version.profile as APISpaceMemberProfileSnapshot
+          )
+        );
+      } else {
+        setDraft(
+          createDraftFromProfile(version.profile as APIUserProfileSnapshot)
+        );
+      }
       setSelectedBlockIds([]);
       toast.success(t("profile.history.restored"));
     },
-    [setDraft, t]
+    [setDraft, t, selectedSpaceId]
+  );
+
+  const resetSpaceToMain = useCallback(() => {
+    const mainProfile = profileRef.current;
+    const currentDraft = draftRef.current;
+    if (!mainProfile || !currentDraft) return;
+    setDraft({
+      ...createSpaceDraft(mainProfile, null, null),
+      nickname: currentDraft.nickname,
+      avatar: currentDraft.avatar
+    });
+    setSelectedBlockIds([]);
+  }, [setDraft]);
+
+  const changeSelectedSpace = useCallback(
+    (spaceId: string | null) => {
+      app.profiles.clearPreviewDraft();
+      setSelectedSpaceId(spaceId);
+    },
+    [app.profiles]
   );
 
   const handleProfileReset = useCallback(() => {
@@ -697,12 +847,45 @@ export const ProfileEditorPage = observer(() => {
     onBlocksChange: (blocks: APIProfileBlock[]) =>
       setDraft({ ...draft, blocks }),
     onSelectBlock: (blockId: string | null) =>
-      setSelectedBlockIds(blockId ? [blockId] : [])
+      setSelectedBlockIds(blockId ? [blockId] : []),
+    ...(selectedSpaceId && mainDraft
+      ? {
+          spaceSection: (
+            <ProfileSpaceFieldsPanel
+              userId={account.id}
+              draft={draft}
+              mainDraft={mainDraft}
+              canChangeNickname={canChangeNickname}
+              nicknamePlaceholder={account.displayName}
+              onDraftChange={(patch) => setDraft({ ...draft, ...patch })}
+            />
+          ),
+          bioMaxLength: SPACE_BIO_MAX_LENGTH,
+          pronounsMaxLength: SPACE_PRONOUNS_MAX_LENGTH,
+          allowBannerUrl: false
+        }
+      : {})
   };
+
+  const spaceOptions = app.spaces.positioned.map((space) => ({
+    id: space.id,
+    name: space.name
+  }));
+
+  const displayNameOverride = getDraftDisplayNameOverride(draft);
+  const avatarHashOverride = getDraftAvatarOverride(draft);
+
+  const popoutPreview = selectedSpaceId
+    ? {
+        ...draft,
+        nickname: draft.nickname ?? "",
+        avatarHash: avatarHashOverride ?? null
+      }
+    : draft;
 
   const openPreview = () => {
     if (!account || !draft) return;
-    app.profiles.setPreviewDraft(account.id, draft);
+    app.profiles.setPreviewDraft(account.id, draft, selectedSpaceId);
     navigate({
       to: "/users/$username",
       params: { username: account.username.toLowerCase() },
@@ -720,15 +903,22 @@ export const ProfileEditorPage = observer(() => {
         size="sm"
         onClick={() => {
           app.profiles.clearPreviewDraft();
-          setDraft(createDraftFromProfile(profile));
+          const baseDraft = buildBaseDraftRef.current();
+          if (baseDraft) setDraft(baseDraft);
           setSelectedBlockIds([]);
         }}
       >
         {t("profile.editor.discard")}
       </Button>
-      <Button color="danger" size="sm" onClick={openResetModal}>
-        {t("profile.editor.resetToEmpty")}
-      </Button>
+      {selectedSpaceId ? (
+        <Button color="danger" size="sm" onClick={resetSpaceToMain}>
+          {t("profile.spaceProfile.resetToMain")}
+        </Button>
+      ) : (
+        <Button color="danger" size="sm" onClick={openResetModal}>
+          {t("profile.editor.resetToEmpty")}
+        </Button>
+      )}
       <Button
         color="primary"
         size="sm"
@@ -742,7 +932,11 @@ export const ProfileEditorPage = observer(() => {
 
   return (
     <ProfileLayout
-      title={t("profile.customizeProfile")}
+      title={
+        selectedSpace
+          ? `${t("profile.spaceProfile.title")} · ${selectedSpace.name}`
+          : t("profile.customizeProfile")
+      }
       actions={titleBarActions}
       backLabel={t("profile.close")}
       onBack={handleBack}
@@ -809,7 +1003,10 @@ export const ProfileEditorPage = observer(() => {
               description={t("profile.inspector.rail.historyHint")}
               onClose={() => setLeftPanel(null)}
             >
-              <ProfileVersionHistoryPanel onRestore={restoreVersion} />
+              <ProfileVersionHistoryPanel
+                spaceId={selectedSpaceId}
+                onRestore={restoreVersion}
+              />
             </ProfileEditorSidePanel>
           )}
 
@@ -837,6 +1034,9 @@ export const ProfileEditorPage = observer(() => {
               canRedo={canRedo}
               onUndo={undo}
               onRedo={redo}
+              spaceOptions={spaceOptions}
+              selectedSpaceId={selectedSpaceId}
+              onSelectedSpaceChange={changeSelectedSpace}
             />
 
             <Box
@@ -853,6 +1053,8 @@ export const ProfileEditorPage = observer(() => {
                   user={account}
                   draft={draft}
                   zoom={zoom}
+                  displayNameOverride={displayNameOverride}
+                  avatarHashOverride={avatarHashOverride}
                 />
               )}
 
@@ -864,7 +1066,11 @@ export const ProfileEditorPage = observer(() => {
                   css={{ overflowY: "auto" }}
                 >
                   <Box css={{ margin: "auto" }}>
-                    <UserProfilePopout user={account} preview={draft} />
+                    <UserProfilePopout
+                      user={account}
+                      member={spaceMember ?? undefined}
+                      preview={popoutPreview}
+                    />
                   </Box>
                 </Stack>
               )}
@@ -885,6 +1091,8 @@ export const ProfileEditorPage = observer(() => {
                   bioOverride={draft.bio}
                   pronounsOverride={draft.pronouns}
                   bannerOverride={draft.banner}
+                  displayNameOverride={displayNameOverride}
+                  avatarHashOverride={avatarHashOverride}
                   snapToGrid={snapToGrid}
                   gridStep={gridStep}
                   zoom={zoom}

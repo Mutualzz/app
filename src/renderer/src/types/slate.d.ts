@@ -39,6 +39,24 @@ export interface MentionElement {
   children: EmptyText[];
 }
 
+export interface ChannelLinkElement {
+  type: "channelLink";
+  id: string;
+  children: EmptyText[];
+}
+
+export interface AppLinkElement {
+  type: "appLink";
+  url: string;
+  children: EmptyText[];
+}
+
+export interface TimestampElement {
+  type: "timestamp";
+  raw: string;
+  children: EmptyText[];
+}
+
 export interface CustomEmojiElement {
   type: "customEmoji";
   url: string;
@@ -66,6 +84,7 @@ export interface Text {
   codeBlock?: boolean;
   codeColor?: string;
   isMarker?: boolean;
+  small?: boolean;
   text: string;
 }
 
@@ -74,7 +93,10 @@ export interface EmptyText {
 }
 
 export type FormatKey =
-  | keyof Omit<Text, "text" | "isMarker" | "effect" | "codeBlock" | "codeColor">
+  | keyof Omit<
+      Text,
+      "text" | "isMarker" | "small" | "effect" | "codeBlock" | "codeColor"
+    >
   | "blockquote";
 
 export type Element =
@@ -85,6 +107,9 @@ export type Element =
   | CustomEmojiElement
   | LinkElement
   | MentionElement
+  | ChannelLinkElement
+  | AppLinkElement
+  | TimestampElement
   | CodeBlockElement;
 
 export type Editor = BaseEditor &

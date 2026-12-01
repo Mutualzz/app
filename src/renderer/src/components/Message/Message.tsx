@@ -1,4 +1,7 @@
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import {
+  resolveNameStyle,
+  UserDisplayName
+} from "@components/User/UserDisplayName";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
@@ -347,7 +350,10 @@ export const Message = observer(
                       ) : (
                         <UserDisplayName
                           userId={repliedMessage.author?.id}
-                          nameStyle={repliedMessage.author?.displayNameStyle}
+                          nameStyle={resolveNameStyle(
+                            repliedMessage.member,
+                            repliedMessage.author
+                          )}
                         >
                           {repliedMessage.author?.displayName ?? t("unknown")}
                         </UserDisplayName>
@@ -359,6 +365,7 @@ export const Message = observer(
                       textColor="muted"
                       level="body-xs"
                       value={repliedMessage.content ?? ""}
+                      spaceId={message.channel?.spaceId ?? null}
                     />
                   </ReplyContentText>
                 </>
@@ -368,7 +375,11 @@ export const Message = observer(
                   level="body-xs"
                   fontStyle="italic"
                 >
-                  {t("reply.replyPreviewMissing")}
+                  {t(
+                    message.isReplyBlocked
+                      ? "reply.blockedMessage"
+                      : "reply.replyPreviewMissing"
+                  )}
                 </Typography>
               )}
             </ReplyContent>
@@ -473,6 +484,7 @@ export const Message = observer(
                       <MarkdownRenderer
                         textColor={isFailed ? theme.colors.danger : "primary"}
                         value={message.content}
+                        spaceId={message.channel?.spaceId ?? null}
                       />
                       {isSent && message.edited && (
                         <Tooltip
@@ -546,12 +558,14 @@ export const Message = observer(
       </MessageBase>
     );
 
-    return isSent || isFailed ? (
-      <MessageToolbar header={header} message={message}>
+    return (
+      <MessageToolbar
+        header={header}
+        message={message}
+        disabled={!isSent && !isFailed}
+      >
         {children}
       </MessageToolbar>
-    ) : (
-      children
     );
   }
 );

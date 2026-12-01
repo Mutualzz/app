@@ -54,6 +54,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
     location.pathname === "/register";
 
   const isLandingPage = !isElectron && location.pathname === "/";
+  const isOnboardingPage = location.pathname === "/onboarding";
 
   useEffect(() => {
     if (isUpdating) return;
@@ -92,6 +93,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
   return (
     <Stack
       width="100%"
+      data-window-title-bar=""
       position="fixed"
       css={{ WebkitAppRegion: "drag", userSelect: "none" }}
       ref={rootRef}
@@ -240,7 +242,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
           }}
           flex={1}
         >
-          {app.account && !isLandingPage && (
+          {app.account && !isLandingPage && !isOnboardingPage && (
             <Stack
               css={{
                 WebkitAppRegion: "drag",
@@ -318,7 +320,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
           justifyContent="center"
           flex={1}
         >
-          {!pageTitleBar && <TitleBarModeSwitcher />}
+          {!pageTitleBar && !isOnboardingPage && <TitleBarModeSwitcher />}
         </Stack>
         <Stack
           flex={1}
@@ -344,7 +346,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
               {pageTitleBar.end}
             </Stack>
           )}
-          {app.account && !isLandingPage && (
+          {app.account && !isLandingPage && !isOnboardingPage && (
             <Stack
               alignItems="center"
               css={{ WebkitAppRegion: "no-drag", userSelect: "auto" }}

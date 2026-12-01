@@ -10,6 +10,7 @@ import type {
   APIMessageReactionRemoveAllEvent,
   APIMessageReactionRemoveEmojiEvent,
   APIMessageReactionRemoveEvent,
+  APIUser,
   Snowflake
 } from "@mutualzz/types";
 import type { AppStore } from "@stores/App.store";
@@ -76,7 +77,9 @@ export class Message extends MessageBase {
 
     this.repliedToId = data.repliedToId ?? null;
     if (data.repliedTo)
-      this._repliedTo = this.channel?.messages.add(data.repliedTo);
+      this._repliedTo =
+        this.channel?.messages.get(data.repliedTo.id) ??
+        new Message(this.app, data.repliedTo);
 
     this.spaceId = data.spaceId;
     if (data.space) this._space = this.app.spaces.add(data.space);
@@ -250,6 +253,18 @@ export class Message extends MessageBase {
       this.setReactions(previous);
       throw new Error("Failed to add reaction");
     }
+  }
+
+  fetchReactionUsers(emoji: APIMessageReactionEmoji, limit: number) {
+    const emojiQuery =
+      emoji.type === "unicode"
+        ? { type: "unicode", value: emoji.value }
+        : { type: "expression", id: emoji.expression.id };
+
+    return this.app.rest.get<APIUser[]>(
+      `/channels/${this.channelId}/messages/${this.id}/reactions`,
+      { ...emojiQuery, limit }
+    );
   }
 
   async edit(content: string) {

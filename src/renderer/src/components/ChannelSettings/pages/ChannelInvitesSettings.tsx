@@ -1,4 +1,5 @@
 import { AnimatedStack } from "@components/Animated/AnimatedStack";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useModal } from "@contexts/Modal.context";
@@ -171,16 +172,16 @@ export const ChannelInvitesSettings = observer(({ space, channel }: Props) => {
   }, []);
 
   return (
-    <Stack direction="column" spacing={4} mt={1}>
+    <Stack direction="column" spacing={4}>
       <Stack alignItems="center" justifyContent="space-between">
-        <Typography fontFamily="monospace">
+        <Typography level="title-sm" fontWeight={700}>
           {t("invites.activeLinks")}
         </Typography>
         <Button
           onClick={() =>
             openModal(
               `invite-to-space-${space.id}`,
-              <SpaceInviteToSpaceModal />
+              <SpaceInviteToSpaceModal space={space} channel={channel} />
             )
           }
         >
@@ -188,9 +189,9 @@ export const ChannelInvitesSettings = observer(({ space, channel }: Props) => {
         </Button>
       </Stack>
 
-      <Stack direction="column">
+      <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
         {invites.length > 0 && (
-          <Stack direction="column" spacing={2}>
+          <Stack direction="column" spacing={2} pt={2.5}>
             <Stack
               flex={1}
               direction="row"
@@ -233,7 +234,7 @@ export const ChannelInvitesSettings = observer(({ space, channel }: Props) => {
             />
           ))}
         </Stack>
-      </Stack>
+      </SettingsCard>
     </Stack>
   );
 });

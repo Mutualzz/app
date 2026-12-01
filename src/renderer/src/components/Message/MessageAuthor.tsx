@@ -57,6 +57,7 @@ export const MessageAuthor = observer(({ message, space }: Props) => {
           <UserDisplayName
             userId={author.id}
             nameStyle={
+              member?.displayNameStyle ??
               app.users.get(author.id)?.displayNameStyle ??
               author.displayNameStyle
             }

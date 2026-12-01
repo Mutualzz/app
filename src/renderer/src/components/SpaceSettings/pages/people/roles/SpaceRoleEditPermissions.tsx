@@ -1,178 +1,161 @@
-import type { APIRole } from "@mutualzz/types";
+import { Button } from "@components/Button";
+import { Paper } from "@components/Paper";
+import { PermissionEditorControls } from "@components/Permissions/PermissionEditorControls";
+import { scrollToPermissionCategory } from "@components/Permissions/permissionEditor.utils";
 import {
-  Button,
-  Divider,
-  Stack,
-  Typography
-} from "@mutualzz/ui-web";
+  SettingsSection,
+  SettingsToggleRow
+} from "@components/UserSettings/SettingsField";
+import { useAppStore } from "@hooks/useStores";
 import {
   BitField,
   type PermissionFlag,
-  type PermissionFlags,
   permissionFlags
 } from "@mutualzz/bitfield";
-import { spacePermissionGroups } from "@mutualzz/i18n";
-import { useMemo, useRef, useState } from "react";
-import { observer } from "mobx-react-lite";
-import { useTranslation } from "react-i18next";
-import { PermissionEditorControls } from "@components/Permissions/PermissionEditorControls";
 import {
   filterPermissionGroups,
-  type PermissionGroupDef,
+  type PermissionGroupDef
 } from "@mutualzz/client";
-import { scrollToPermissionCategory } from "@components/Permissions/permissionEditor.utils";
-import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
+import { spacePermissionGroups } from "@mutualzz/i18n";
+import { Stack, Typography } from "@mutualzz/ui-web";
+import { observer } from "mobx-react-lite";
+import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { RoleEditable } from "./roleEditable";
 
 interface Props {
-  changes: Partial<Omit<APIRole, "id">>;
-  setChanges: (
-    next:
-      | Partial<Omit<APIRole, "id">>
-      | ((prev: Partial<Omit<APIRole, "id">>) => Partial<Omit<APIRole, "id">>)
-  ) => void;
+  changes: RoleEditable;
+  disabled: boolean;
+  onChange: (changes: Partial<RoleEditable>) => void;
 }
 
+const CONTROLS_HEIGHT = 80;
+
 export const SpaceRoleEditPermissions = observer(
-  ({ changes, setChanges }: Props) => {
+  ({ changes, disabled, onChange }: Props) => {
     const { t } = useTranslation("space");
+    const app = useAppStore();
     const rootRef = useRef<HTMLDivElement>(null);
     const [search, setSearch] = useState("");
 
-    const permissions: BitField<PermissionFlags> = changes.allow
-      ? BitField.fromString(permissionFlags, changes.allow.toString())
-      : BitField.fromString(permissionFlags, "0");
+    const permissions = BitField.fromString(
+      permissionFlags,
+      (changes.allow ?? 0n).toString()
+    );
 
-    const groups = useMemo((): PermissionGroupDef<PermissionFlag>[] => {
-      return spacePermissionGroups.map((group) => ({
-        id: group.id,
-        title: t(group.titleKey),
-        items: group.items.map((item) => {
-          const flag = item.flag as PermissionFlag;
-          if (flag === "Administrator") {
+    const groups = useMemo(
+      (): PermissionGroupDef<PermissionFlag>[] =>
+        spacePermissionGroups.map((group) => ({
+          id: group.id,
+          title: t(group.titleKey),
+          items: group.items.map((item) => {
+            const flag = item.flag as PermissionFlag;
+
             return {
               flag,
               label: t(item.labelKey),
-              description: (
-                <>
-                  {t("roles.permissions.flags.Administrator.descriptionBefore")}{" "}
-                  <Typography color="danger" variant="plain" fontWeight="bold">
-                    {t("roles.permissions.flags.Administrator.descriptionDanger")}
+              description:
+                flag === "Administrator" ? (
+                  <Typography level="body-sm" textColor="muted">
+                    {t(
+                      "roles.permissions.flags.Administrator.descriptionBefore"
+                    )}{" "}
+                    <Typography
+                      level="body-sm"
+                      color="danger"
+                      variant="plain"
+                      fontWeight="bold"
+                    >
+                      {t(
+                        "roles.permissions.flags.Administrator.descriptionDanger"
+                      )}
+                    </Typography>
+                    .
                   </Typography>
-                  .
-                </>
-              )
+                ) : (
+                  t(item.descriptionKey)
+                )
             };
-          }
-          return {
-            flag,
-            label: t(item.labelKey),
-            description: t(item.descriptionKey)
-          };
-        })
-      }));
-    }, [t]);
-
-    const categories = groups.map((group) => ({
-      id: group.id,
-      title: group.title
-    }));
+          })
+        })),
+      [t]
+    );
 
     const visibleGroups = filterPermissionGroups(groups, search);
 
     const togglePermission = (flag: PermissionFlag) => {
-      const newPermissions = permissions.has(flag)
+      const next = permissions.has(flag)
         ? permissions.remove(flag)
         : permissions.add(flag);
-
-      setChanges((prev) => ({
-        ...prev,
-        allow: newPermissions.bits
-      }));
-    };
-
-    const clearPermissions = () => {
-      setChanges((prev) => ({
-        ...prev,
-        allow: 0n
-      }));
+      onChange({ allow: next.bits });
     };
 
     const handleCategoryJump = (categoryId: string) => {
       setSearch("");
-      setTimeout(() => {
-        scrollToPermissionCategory(rootRef.current, categoryId);
-      }, 0);
+      setTimeout(
+        () => scrollToPermissionCategory(rootRef.current, categoryId),
+        0
+      );
     };
 
     return (
-      <Stack
-        ref={rootRef}
-        direction="column"
-        justifyContent="center"
-        pb={10}
-        spacing={3}
-      >
-        <Stack
+      <Stack ref={rootRef} direction="column" spacing={5}>
+        <Paper
+          variant="elevation"
+          elevation={app.settings?.preferEmbossed ? 5 : 3}
           direction="row"
           alignItems="center"
           justifyContent="space-between"
-          spacing={2.5}
-          mr={5}
+          spacing={3}
+          borderRadius={12}
+          py={2}
+          px={3}
+          css={{ position: "sticky", top: 0, zIndex: 2 }}
         >
           <PermissionEditorControls
             search={search}
             onSearchChange={setSearch}
-            categories={categories}
+            categories={groups.map(({ id, title }) => ({ id, title }))}
             onCategoryJump={handleCategoryJump}
           />
           <Button
             color="danger"
-            onClick={() => clearPermissions()}
             size="sm"
             variant="soft"
-            disabled={permissions.toArray().length === 0}
-            css={{ flexShrink: 0, marginTop: 2 }}
+            disabled={disabled || permissions.toArray().length === 0}
+            onClick={() => onChange({ allow: 0n })}
+            css={{ flexShrink: 0 }}
           >
             {t("roles.permissions.clear")}
           </Button>
-        </Stack>
+        </Paper>
 
-        {visibleGroups.length === 0 ? (
+        {visibleGroups.length === 0 && (
           <Typography textColor="muted" textAlign="center" py={4}>
             {t("roles.permissions.emptySearch")}
           </Typography>
-        ) : (
-          visibleGroups.map((group, groupIndex) => (
-            <Stack
-              key={group.id}
-              direction="column"
-              spacing={2.5}
-              data-permission-category={group.id}
-            >
-              <Stack alignItems="center">
-                <Typography level="body-lg">{group.title}</Typography>
-              </Stack>
-              <Stack direction="column" spacing={2.5}>
-                {group.items.map((item, itemIndex) => (
-                  <Stack key={item.flag} direction="column" spacing={2.5}>
-                    <SettingsToggleRow
-                      title={String(item.label)}
-                      description={item.description}
-                      checked={permissions.has(item.flag)}
-                      onChange={() => togglePermission(item.flag)}
-                    />
-                    {itemIndex < group.items.length - 1 && (
-                      <Divider css={{ opacity: 0.5 }} />
-                    )}
-                  </Stack>
-                ))}
-              </Stack>
-              {groupIndex < visibleGroups.length - 1 && (
-                <Divider css={{ opacity: 0.35 }} />
-              )}
-            </Stack>
-          ))
         )}
+
+        {visibleGroups.map((group) => (
+          <div
+            key={group.id}
+            data-permission-category={group.id}
+            css={{ scrollMarginTop: CONTROLS_HEIGHT }}
+          >
+            <SettingsSection title={group.title}>
+              {group.items.map((item) => (
+                <SettingsToggleRow
+                  key={item.flag}
+                  title={String(item.label)}
+                  description={item.description}
+                  checked={permissions.has(item.flag)}
+                  disabled={disabled}
+                  onChange={() => togglePermission(item.flag)}
+                />
+              ))}
+            </SettingsSection>
+          </div>
+        ))}
       </Stack>
     );
   }

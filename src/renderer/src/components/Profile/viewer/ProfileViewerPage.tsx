@@ -6,6 +6,12 @@ import { ProfileNotFoundState } from "@components/Profile/viewer/ProfileNotFound
 import { ProfileLayout } from "@components/Profile/viewer/ProfileLayout";
 import { getDraftProfileMusic } from "@components/Profile/shared/profileMusicPlayer.utils";
 import { hasProfileDraftContent } from "@components/Profile/editor/utils/profileEditor.utils";
+import {
+  getDraftAvatarOverride,
+  getDraftDisplayNameOverride
+} from "@components/Profile/editor/utils/spaceProfileDraft.utils";
+import { ProfileViewSwitchLine } from "@components/Profile/shared/ProfileViewSwitchLine";
+import { useSpaceProfileView } from "@components/Profile/shared/useSpaceProfileView";
 import { sortBlocksByZIndex } from "@components/Profile/viewer/profileLayout.utils";
 import { ProfileCanvasBlocksLayer } from "@components/Profile/shared/ProfileCanvasBlocksLayer";
 import { ProfileCanvasViewport } from "@components/Profile/shared/ProfileCanvasViewport";
@@ -26,10 +32,11 @@ interface Props {
   username: string;
   initialUser?: APIUser;
   initialProfile?: APIUserProfile;
+  spaceId?: string;
 }
 
 export const ProfileViewerPage = observer(
-  ({ username, initialUser, initialProfile }: Props) => {
+  ({ username, initialUser, initialProfile, spaceId }: Props) => {
     const { t } = useTranslation("settings");
     const { t: tCommon } = useTranslation("common");
     const { t: tChat } = useTranslation("chat");
@@ -89,9 +96,19 @@ export const ProfileViewerPage = observer(
 
     const previewDraft =
       isSelf && isPreviewMode && userId
-        ? app.profiles.getPreviewDraft(userId)
+        ? app.profiles.getPreviewDraft(
+            userId,
+            app.profiles.getPreviewSpaceId(userId)
+          )
         : null;
     const isPreviewing = !!previewDraft;
+
+    const spaceView = useSpaceProfileView(
+      userId ?? "",
+      userId && !isPreviewing ? spaceId : null
+    );
+    const mergedProfile = spaceView.mergedProfile;
+    const pageOverrides = previewDraft ?? mergedProfile;
 
     useEffect(() => {
       if (!userId) return;
@@ -105,7 +122,7 @@ export const ProfileViewerPage = observer(
     }, [isSelf, isPreviewMode, userId, app.profiles]);
 
     const displayBlocks =
-      previewDraft?.blocks ?? (profile ? profile.blocks : []);
+      pageOverrides?.blocks ?? (profile ? profile.blocks : []);
     const pageHeight = getProfilePageHeight(
       displayBlocks.filter((block) => !isProfileBlockOnlyMe(block))
     );
@@ -210,7 +227,7 @@ export const ProfileViewerPage = observer(
       );
     }
 
-    const titleBarActions = isPreviewing ? (
+    const ownerActions = isPreviewing ? (
       <Button
         color="primary"
         size="sm"
@@ -228,6 +245,20 @@ export const ProfileViewerPage = observer(
       </Button>
     ) : undefined;
 
+    const titleBarActions =
+      spaceView.space && !isPreviewing ? (
+        <Stack direction="row" alignItems="center" spacing={2.5}>
+          <ProfileViewSwitchLine
+            space={spaceView.space}
+            value={spaceView.view}
+            onChange={spaceView.setView}
+          />
+          {ownerActions}
+        </Stack>
+      ) : (
+        ownerActions
+      );
+
     const pageTitle = isPreviewing
       ? t("profile.preview")
       : isSelf
@@ -238,6 +269,7 @@ export const ProfileViewerPage = observer(
 
     const showCanvas =
       profile.configured ||
+      !!mergedProfile?.configured ||
       (previewDraft ? hasProfileDraftContent(previewDraft) : false);
 
     return (
@@ -250,7 +282,10 @@ export const ProfileViewerPage = observer(
             : navigateToResumeRoute(app, navigate)
         }
         backLabel={isPreviewing ? tCommon("back") : tCommon("close")}
-        music={previewProfileMusic ?? profile.profileMusic}
+        music={
+          previewProfileMusic ??
+          (mergedProfile ? mergedProfile.profileMusic : profile.profileMusic)
+        }
         musicProfile={profile}
         musicAutoPlay={!isPreviewing}
       >
@@ -292,13 +327,13 @@ export const ProfileViewerPage = observer(
             <ProfileCanvasViewport contentHeight={pageHeight}>
               <ProfileCanvas
                 profile={profile}
-                backgroundColorOverride={previewDraft?.backgroundColor}
-                backgroundImageOverride={previewDraft?.backgroundImage}
-                backgroundImageFitOverride={previewDraft?.backgroundImageFit}
-                pageFontFamilyOverride={previewDraft?.pageFontFamily}
-                themeOverride={previewDraft?.theme}
-                displayNameStyleOverride={previewDraft?.displayNameStyle}
-                badgeSettingsOverride={previewDraft?.badgeSettings}
+                backgroundColorOverride={pageOverrides?.backgroundColor}
+                backgroundImageOverride={pageOverrides?.backgroundImage}
+                backgroundImageFitOverride={pageOverrides?.backgroundImageFit}
+                pageFontFamilyOverride={pageOverrides?.pageFontFamily}
+                themeOverride={pageOverrides?.theme}
+                displayNameStyleOverride={pageOverrides?.displayNameStyle}
+                badgeSettingsOverride={pageOverrides?.badgeSettings}
               >
                 <ProfileCanvasBlocksLayer>
                   {({ canvasRect }) =>
@@ -313,8 +348,23 @@ export const ProfileViewerPage = observer(
                         canvas={canvasRect}
                         profile={profile}
                         user={viewerUser}
-                        bioOverride={previewDraft?.bio}
-                        bannerOverride={previewDraft?.banner}
+                        bioOverride={pageOverrides?.bio}
+                        pronounsOverride={mergedProfile?.pronouns}
+                        bannerOverride={pageOverrides?.banner}
+                        displayNameOverride={
+                          previewDraft
+                            ? getDraftDisplayNameOverride(previewDraft)
+                            : mergedProfile
+                              ? spaceView.member?.nickname || undefined
+                              : undefined
+                        }
+                        avatarHashOverride={
+                          previewDraft
+                            ? getDraftAvatarOverride(previewDraft)
+                            : mergedProfile && spaceView.member?.avatar
+                              ? spaceView.member.avatar
+                              : undefined
+                        }
                         readOnly
                       />
                     ))

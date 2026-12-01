@@ -52,12 +52,26 @@ export const ChannelSearchPanel = observer(
       }
     }, [expanded, submitted]);
 
+    const focusInsideFiltersRef = useRef(false);
+
+    const handleFiltersPanelFocus = () => {
+      focusInsideFiltersRef.current = true;
+    };
+
     const handleFiltersBlur = () => {
+      focusInsideFiltersRef.current = false;
       window.setTimeout(() => {
+        if (focusInsideFiltersRef.current) return;
         const active = document.activeElement;
+        if (active === inputRef.current) return;
         if (active?.closest(`[${SEARCH_FILTERS_POPOVER_ATTR}]`)) return;
         setFiltersOpen(false);
       }, 0);
+    };
+
+    const handleExpand = () => {
+      onExpand();
+      if (!submitted) setFiltersOpen(true);
     };
 
     const handleFiltersFocus = () => {
@@ -124,13 +138,18 @@ export const ChannelSearchPanel = observer(
         }
         placeholder={placeholder}
         value={draft}
-        onChange={(e) => onDraftChange(e.target.value)}
+        onChange={(event) => onDraftChange(event.target.value)}
         onFocus={handleFiltersFocus}
         onBlur={handleFiltersBlur}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
             onSubmit();
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            onClose();
           }
         }}
       />
@@ -142,8 +161,8 @@ export const ChannelSearchPanel = observer(
         placeholder={placeholder}
         value=""
         readOnly
-        onClick={onExpand}
-        onFocus={onExpand}
+        onClick={handleExpand}
+        onFocus={handleExpand}
         css={{ cursor: "text" }}
       />
     );
@@ -152,8 +171,10 @@ export const ChannelSearchPanel = observer(
       <MessageSearchFilters
         open={expanded && !submitted && filtersOpen}
         closeOnClickOutside={false}
+        autoFocus={false}
         popoverAttr={SEARCH_FILTERS_POPOVER_ATTR}
         onPopoverBlur={handleFiltersBlur}
+        onPopoverFocus={handleFiltersPanelFocus}
         query={draft}
         onQueryChange={onDraftChange}
         space={space}

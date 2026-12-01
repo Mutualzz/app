@@ -1,4 +1,9 @@
-import { getCustomEmoji, getEmoji, insertCustomEmoji, insertEmoji } from "@utils/emojis/emojis";
+import {
+  getCustomEmoji,
+  getEmoji,
+  insertCustomEmoji,
+  insertEmoji
+} from "@utils/emojis/emojis";
 import { slateToMarkdown } from "@utils/slateToMarkdown";
 import emojiRegex from "emojibase-regex";
 import baseEmoticonRegex from "emojibase-regex/emoticon";
@@ -7,6 +12,17 @@ import { type Editor, Element, Path, Range, Text, type TextUnit } from "slate";
 import { getAppStore } from "@hooks/useStores";
 import { canUseCustomEmoji } from "@utils/index";
 import { ExpressionType } from "@mutualzz/types";
+import { channelLinkRegex, timestampRegex } from "@mutualzz/client";
+import { isInsideInlineCode } from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
+import { isLineInsideCodeBlock } from "../codeBlockDecorations";
+import { APP_URL_IN_TEXT_SOURCE } from "@utils/appUrl";
+import { parseTextPill, type TextPill } from "@utils/textPill";
+import { insertTextPill } from "./withMentions";
+
+const pastedPillRegex = new RegExp(
+  `${channelLinkRegex.source}|${timestampRegex.source}|${APP_URL_IN_TEXT_SOURCE}`,
+  "g"
+);
 
 const extendedEmoticons = [":3", ">.<", "T^T", "T_T", "x_x"];
 
@@ -289,7 +305,12 @@ export const withEmojis = (editor: Editor) => {
     const customEmojiPattern = /<a?:[^:]+:\d+>/g;
     const localShortcodeRegex = new RegExp(shortcodeRegex.source, "g");
 
-    const allMatches: { index: number; text: string; isCustom: boolean }[] = [];
+    const allMatches: {
+      index: number;
+      text: string;
+      isCustom: boolean;
+      pill?: TextPill;
+    }[] = [];
 
     let match;
     while ((match = localShortcodeRegex.exec(text)) !== null) {
@@ -306,6 +327,45 @@ export const withEmojis = (editor: Editor) => {
         isCustom: true
       });
     }
+
+    const { selection } = editor;
+    const isInCodeBlock =
+      !!selection &&
+      isLineInsideCodeBlock(editor.children, selection.anchor.path[0]);
+    const textBeforeCaret = selection
+      ? editor.string({
+          anchor: editor.start([Range.start(selection).path[0]]),
+          focus: Range.start(selection)
+        })
+      : "";
+
+    if (!isInCodeBlock) {
+      for (const pillMatch of text.matchAll(pastedPillRegex)) {
+        const lineBefore =
+          (textBeforeCaret + text.slice(0, pillMatch.index))
+            .split("\n")
+            .pop() ?? "";
+        const fencesBefore =
+          text.slice(0, pillMatch.index).match(/^\s*```/gm)?.length ?? 0;
+        if (
+          fencesBefore % 2 === 1 ||
+          isInsideInlineCode(lineBefore) ||
+          lineBefore.endsWith("](")
+        ) {
+          continue;
+        }
+
+        const pill = parseTextPill(pillMatch[0]);
+        if (!pill) continue;
+
+        allMatches.push({
+          index: pillMatch.index,
+          text: pillMatch[0],
+          isCustom: false,
+          pill
+        });
+      }
+    }
     allMatches.sort((a, b) => a.index - b.index);
 
     for (const m of allMatches) {
@@ -314,7 +374,9 @@ export const withEmojis = (editor: Editor) => {
       const before = text.slice(lastIndex, m.index);
       if (before) parts.push({ type: "text", text: before });
 
-      if (m.isCustom) {
+      if (m.pill) {
+        parts.push({ type: "pill", pill: m.pill });
+      } else if (m.isCustom) {
         const customEmoji = await getCustomEmoji(m.text);
 
         const channel = app.channels.active;
@@ -352,6 +414,7 @@ export const withEmojis = (editor: Editor) => {
       else if (part.type === "emoji") insertEmoji(editor, part.emoji);
       else if (part.type === "customEmoji")
         insertCustomEmoji(editor, part.emoji);
+      else if (part.type === "pill") insertTextPill(editor, part.pill, false);
     }
   };
 

@@ -1,9 +1,8 @@
 import { app, type BrowserWindow } from "electron";
 import { electronApp, optimizer } from "@electron-toolkit/utils";
-import path from "path";
 import { setupIPC, setPendingDeepLink } from "./ipc";
 import { createMainWindow, setQuitting, setupWindowIPC } from "./windows";
-import { setupProtocols } from "./protocols";
+import { registerProtocolClient, setupProtocols } from "./protocols";
 import { trayManager } from "./tray";
 import { setupCodecIPC } from "./codec";
 import { initUpdaterHandlers } from "./updater";
@@ -57,13 +56,7 @@ app.whenReady().then(() => {
   setupIPC();
   trayManager.initialize(mainWindow);
 
-  if (app.isPackaged) {
-    app.setAsDefaultProtocolClient("mutualzz");
-  } else {
-    app.setAsDefaultProtocolClient("mutualzz", process.execPath, [
-      path.resolve(process.argv[1])
-    ]);
-  }
+  registerProtocolClient();
 
   app.on("activate", () => {
     if (!mainWindow || mainWindow.isDestroyed()) {

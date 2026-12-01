@@ -24,6 +24,8 @@ export class VoiceStatesStore {
       existing.channelId = state.channelId ?? null;
       existing.selfMute = state.selfMute;
       existing.selfDeaf = state.selfDeaf;
+      existing.selfVideo = state.selfVideo ?? false;
+      existing.selfStream = state.selfStream ?? false;
       existing.spaceMute = state.spaceMute;
       existing.spaceDeaf = state.spaceDeaf;
       existing.sessionId = state.sessionId;

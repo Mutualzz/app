@@ -31,6 +31,7 @@ import {
 import type { OpenGroupDMOptions } from "@stores/Channel.store";
 import { type User } from "@stores/objects/User";
 import { useTranslation } from "react-i18next";
+import { dynamicElevation } from "@mutualzz/ui-core";
 
 interface GroupDMChannelInfoProps {
   recipientNames: string[];
@@ -194,7 +195,9 @@ const GroupDMChannelInfo = observer(
         )}
 
         <Stack direction="column" spacing={0.75} flex={1}>
-          <Typography level="body-sm">{t("groupDm.manage.groupName")}</Typography>
+          <Typography level="body-sm">
+            {t("groupDm.manage.groupName")}
+          </Typography>
           <InputDefault
             placeholder={recipientNames.join(", ")}
             value={name}
@@ -213,6 +216,7 @@ export const DMChannelCreate = observer(() => {
   const { t: tCommon } = useTranslation("common");
   const { t } = useTranslation("chat");
   const app = useAppStore();
+  const { theme } = useTheme();
   const [search, setSearch] = useState<string | null>(null);
   const [recipients, setRecipients] = useState<Snowflake[]>([]);
 
@@ -220,7 +224,6 @@ export const DMChannelCreate = observer(() => {
     app.searchMutualMembers(search ?? "");
   }, [app, search]);
   const [recipientNames, setRecipientNames] = useState<string[]>([]);
-  const [hovered, setHovered] = useState<string | null>(null);
 
   // Group DM info state (only used when recipients.length > 1)
   const [groupName, setGroupName] = useState("");
@@ -291,12 +294,14 @@ export const DMChannelCreate = observer(() => {
     }
   });
 
+  const query = search?.trim().toLowerCase() ?? "";
+
   const suggestions = app
     .getSuggestedGroupDMRecipients()
-    .filter((user) =>
-      search
-        ? user.displayName.includes(search) || user.username.includes(search)
-        : true
+    .filter(
+      (user) =>
+        user.displayName.toLowerCase().includes(query) ||
+        user.username.toLowerCase().includes(query)
     );
 
   const onChangeSearch = (e: ChangeEvent<HTMLInputElement>) => {
@@ -329,42 +334,59 @@ export const DMChannelCreate = observer(() => {
       borderRadius={12}
       direction="column"
       justifyContent="space-between"
-      spacing={2.5}
-      height="80vh"
+      height="75vh"
       width="25vw"
+      minWidth="22rem"
     >
-      <Stack p={5} direction="column" spacing={2.5}>
-        <Stack direction="column" spacing={2.5}>
+      <Stack p={5} direction="column" spacing={2.5} flex={1} minHeight={0}>
+        <Stack direction="column" spacing={0.5}>
           <Typography fontWeight="bold" level="body-lg">
             {t("dm.createTitle")}
           </Typography>
-          <Typography>
-            {t("dm.addFriendsHint", { count: 9 - recipients.length })}
+          <Typography level="body-sm" textColor="secondary">
+            {t("dm.addFriendsHint", {
+              count: Math.max(0, 9 - recipients.length)
+            })}
           </Typography>
         </Stack>
-        <Stack direction="column" spacing={2.5}>
-          <InputDefault value={search || ""} onChange={onChangeSearch} />
-          <Stack
-            direction="column"
-            spacing={1.25}
-            maxHeight="40vh"
-            overflow="auto"
-          >
-            {suggestions?.map((user) => (
-              <Paper
+
+        <InputDefault
+          value={search || ""}
+          onChange={onChangeSearch}
+          placeholder={t("dm.searchPeople")}
+          startDecorator={<MagnifyingGlassIcon />}
+        />
+
+        <Stack
+          direction="column"
+          spacing={0.5}
+          flex={1}
+          minHeight={0}
+          pr={1}
+          overflow="auto"
+        >
+          {suggestions.map((user) => {
+            const selected = hasRecipient(user.id);
+
+            return (
+              <Stack
                 key={user.id}
                 direction="row"
                 justifyContent="space-between"
                 alignItems="center"
-                onMouseEnter={() => setHovered(user.id)}
-                onMouseLeave={() => setHovered(null)}
-                variant="elevation"
-                elevation={hovered === user.id || hasRecipient(user.id) ? 3 : 1}
-                p={2.5}
-                boxShadow="none !important"
-                borderRadius={10}
-                css={{ cursor: "pointer" }}
+                flexShrink={0}
+                p={2}
+                borderRadius={8}
                 onClick={() => toggleRecipient(user)}
+                css={{
+                  cursor: "pointer",
+                  background: selected
+                    ? dynamicElevation(theme.colors.surface, 6)
+                    : undefined,
+                  "&:hover": {
+                    background: dynamicElevation(theme.colors.surface, 6)
+                  }
+                }}
               >
                 <Stack direction="row" alignItems="center" spacing={2.5}>
                   <UserAvatar size={36} user={user} />
@@ -376,13 +398,14 @@ export const DMChannelCreate = observer(() => {
                   </Stack>
                 </Stack>
                 <Checkbox
-                  checked={hasRecipient(user.id)}
+                  checked={selected}
+                  onClick={(event) => event.stopPropagation()}
                   onChange={() => toggleRecipient(user)}
                   size="lg"
                 />
-              </Paper>
-            ))}
-          </Stack>
+              </Stack>
+            );
+          })}
         </Stack>
       </Stack>
 
@@ -393,6 +416,7 @@ export const DMChannelCreate = observer(() => {
         borderRight="0 !important"
         elevation={app.settings?.preferEmbossed ? 5 : 3}
         direction="column"
+        flexShrink={0}
         spacing={2.5}
       >
         {recipients.length > 1 && (

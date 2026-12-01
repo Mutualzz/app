@@ -1,8 +1,10 @@
 import { Paper } from "@components/Paper";
 import { InviteCardSkeleton } from "@components/Skeletons";
+import { SpaceBadge } from "@components/Space/SpaceBadge";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
+import { formatRestError } from "@mutualzz/client";
 import { type APIInvite, InviteType } from "@mutualzz/types";
 import { Button, Stack, Typography } from "@mutualzz/ui-web";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,6 +12,7 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 import { isElectron } from "@utils/index";
 
 export const Route = createFileRoute("/invite/$code")({
@@ -25,7 +28,9 @@ function RouteComponent() {
   const { code } = Route.useParams();
   const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
+  const joinStartedRef = useRef(false);
   const { deepLink } = Route.useSearch();
+  const joinsAutomatically = deepLink || app.needsOnboarding;
 
   const {
     data: invite,
@@ -65,7 +70,18 @@ function RouteComponent() {
     setMounted(true);
   }, [invite, code, app, isFriendInvite]);
 
+  useEffect(() => {
+    if (error && !invite) app.setJoining(null, null);
+  }, [error, invite, app]);
+
   const handleGoToSpace = () => {
+    if (app.needsOnboarding && invite?.spaceId) {
+      app.setOnboardingSpace(invite.spaceId);
+      app.setJoining(null, null);
+      navigate({ to: "/onboarding", replace: true });
+      return;
+    }
+
     if (!invite?.spaceId || !invite?.channelId) return;
     app.setJoining(null, null);
     app.spaces.setActive(invite.spaceId);
@@ -86,6 +102,15 @@ function RouteComponent() {
       }),
     onSuccess: async () => {
       handleGoToSpace();
+    },
+    onError: (joinError) => {
+      toast.error(formatRestError(joinError, t("invite.invalidTitle")), {
+        toastId: "invite-join-failed"
+      });
+      if (!app.needsOnboarding) return;
+
+      app.setJoining(null, null);
+      navigate({ to: "/app", replace: true });
     }
   });
 
@@ -112,7 +137,7 @@ function RouteComponent() {
   const deepLinkTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!code || deepLinkTried || isElectron) return;
+    if (!code || deepLinkTried || isElectron || app.needsOnboarding) return;
 
     const protocolUrl = `mutualzz://invite/${encodeURIComponent(code)}`;
 
@@ -182,17 +207,19 @@ function RouteComponent() {
   }, [code, deepLinkTried, isElectron]);
 
   useEffect(() => {
-    if (deepLink && mounted && invite && !isFriendInvite) {
+    if (joinsAutomatically && mounted && invite && !isFriendInvite) {
       if (!app.token) return;
       if (isInSpace) {
         handleGoToSpace();
         return;
       }
+      if (joinStartedRef.current) return;
+      joinStartedRef.current = true;
       acceptInvite();
     }
   }, [
     invite,
-    deepLink,
+    joinsAutomatically,
     mounted,
     app.token,
     isInSpace,
@@ -207,7 +234,7 @@ function RouteComponent() {
 
   if (!invite && error) return <Navigate to="/app" replace />;
 
-  if (deepLink && invite && !isFriendInvite) {
+  if (joinsAutomatically && invite && !isFriendInvite) {
     return (
       <Stack
         width="100%"
@@ -314,16 +341,19 @@ function RouteComponent() {
               <Stack direction="column" spacing={2} alignItems="center">
                 <SpaceIcon space={invite.space} size={48} />
                 <Typography>
-                  {t("invite.invitedYouToJoin", {
-                    name:
-                      invite.inviter?.globalName ??
-                      invite.inviter?.username ??
-                      ""
-                  })}
+                  {invite.inviter
+                    ? t("invite.invitedYouToJoin", {
+                        name:
+                          invite.inviter.globalName ?? invite.inviter.username
+                      })
+                    : t("invite.spaceInvite")}
                 </Typography>
-                <Typography level="h2" fontWeight="bold">
-                  {invite.space.name}
-                </Typography>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Typography level="h2" fontWeight="bold">
+                    {invite.space.name}
+                  </Typography>
+                  <SpaceBadge flags={invite.space.flags} size={24} />
+                </Stack>
               </Stack>
             </Stack>
 

@@ -71,13 +71,28 @@ export class UserStore {
     return this.add(user);
   }
 
+  private get idsByUsername() {
+    return new Map(
+      this.all.map((user) => [user.username.toLowerCase(), user.id])
+    );
+  }
+
+  findByUsername(username: string) {
+    const id = this.idsByUsername.get(username.toLowerCase());
+    return id ? this.get(id) : undefined;
+  }
+
+  findByIdentifier(identifier: string) {
+    const normalized = identifier.trim().toLowerCase();
+    return this.all.find(
+      (user) =>
+        user.id === normalized || user.username.toLowerCase() === normalized
+    );
+  }
+
   async resolveByIdentifier(identifier: string, force = false) {
     const normalized = identifier.trim().toLowerCase();
-    const cached = this.all.find(
-      (user) =>
-        user.id === normalized ||
-        user.username.toLowerCase() === normalized
-    );
+    const cached = this.findByIdentifier(normalized);
     if (cached && !force) return cached;
 
     try {

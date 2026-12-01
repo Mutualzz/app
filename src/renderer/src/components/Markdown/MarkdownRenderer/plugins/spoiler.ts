@@ -1,5 +1,6 @@
 import Token from "markdown-it/lib/token.mjs";
 import type { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
+import { addFormatRule } from "./formatToken";
 
 export const spoilerPlugin = (md: MarkdownItAsync) => {
   md.core.ruler.after("inline", "spoiler", (state) => {
@@ -67,12 +68,5 @@ export const spoilerPlugin = (md: MarkdownItAsync) => {
     }
   });
 
-  md.renderer.rules.spoiler = (tokens, idx, options, env, self) => {
-    const token = tokens[idx];
-    const inner = token.children
-      ? self.renderInline(token.children, options, env)
-      : md.utils.escapeHtml(token.content);
-
-    return `<spoiler>${inner}</spoiler>`;
-  };
+  addFormatRule(md, "spoiler", "spoiler");
 };

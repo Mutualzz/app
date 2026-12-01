@@ -30,10 +30,6 @@ function RouteComponent() {
 
   if (!app.token) return <Navigate to="/login" replace />;
 
-  if (app.isGatewayReady && app.needsOnboarding) {
-    return <Navigate to="/onboarding" replace />;
-  }
-
   return (
     <Navigate
       to={resolveResumePath(

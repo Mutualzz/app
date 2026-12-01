@@ -5,6 +5,7 @@ import { ChannelType } from "@mutualzz/types";
 import {
   IconSlot,
   Input,
+  parseDateTimeValue,
   Popover,
   Stack,
   Switch,
@@ -48,17 +49,20 @@ interface PanelProps {
   channel?: Channel | null;
   popoverAttr?: string;
   onPopoverBlur?: () => void;
+  onPopoverFocus?: () => void;
 }
 
 interface Props extends PanelProps {
   open?: boolean;
   closeOnClickOutside?: boolean;
-  popoverAttr?: string;
-  onPopoverBlur?: () => void;
+  autoFocus?: boolean;
   trigger: ReactNode;
 }
 
 type FilterTab = "from" | "in" | "mentions" | "has" | "options";
+
+const toDateFilterValue = (value?: string) =>
+  value && parseDateTimeValue(value, "date") ? value : "";
 
 const PANEL_WIDTH = 360;
 
@@ -241,15 +245,14 @@ const MessageSearchFilterContent = observer(
     space,
     channel,
     popoverAttr,
-    onPopoverBlur
+    onPopoverBlur,
+    onPopoverFocus
   }: PanelProps) => {
     const app = useAppStore();
     const { t } = useTranslation("chat");
     const { theme } = useTheme();
     const parsed = parseMessageSearchQuery(query);
     const [tab, setTab] = useState<FilterTab>("from");
-    const [beforeDraft, setBeforeDraft] = useState(parsed.before ?? "");
-    const [afterDraft, setAfterDraft] = useState(parsed.after ?? "");
 
     const accentColor = formatColor(theme.colors.primary);
     const mutedIconColor = theme.typography.colors.muted;
@@ -322,15 +325,10 @@ const MessageSearchFilterContent = observer(
       return items;
     }, [space, t]);
 
-    const applyDateFilters = () => {
-      let next = setMessageSearchModifier(
-        query,
-        "before",
-        beforeDraft || undefined
+    const setDateFilter = (modifier: "before" | "after", value: string) =>
+      onQueryChange(
+        setMessageSearchModifier(query, modifier, value || undefined)
       );
-      next = setMessageSearchModifier(next, "after", afterDraft || undefined);
-      onQueryChange(next);
-    };
 
     const toggleFrom = (username: string) => {
       const active =
@@ -374,6 +372,7 @@ const MessageSearchFilterContent = observer(
         {...(popoverAttr ? { [popoverAttr]: "" } : {})}
         onMouseDown={(event) => event.preventDefault()}
         onBlur={onPopoverBlur}
+        onFocus={onPopoverFocus}
         tabIndex={-1}
       >
         <TabBar>
@@ -590,24 +589,18 @@ const MessageSearchFilterContent = observer(
                   </Typography>
                 </Stack>
                 <Input
+                  type="date"
                   size="sm"
                   placeholder={t("search.filterBefore")}
-                  value={beforeDraft}
-                  onChange={(event) => setBeforeDraft(event.target.value)}
-                  onBlur={applyDateFilters}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") applyDateFilters();
-                  }}
+                  value={toDateFilterValue(parsed.before)}
+                  onChange={(value) => setDateFilter("before", value)}
                 />
                 <Input
+                  type="date"
                   size="sm"
                   placeholder={t("search.filterAfter")}
-                  value={afterDraft}
-                  onChange={(event) => setAfterDraft(event.target.value)}
-                  onBlur={applyDateFilters}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") applyDateFilters();
-                  }}
+                  value={toDateFilterValue(parsed.after)}
+                  onChange={(value) => setDateFilter("after", value)}
                 />
               </OptionsCard>
             </Stack>
@@ -624,10 +617,12 @@ export const MessageSearchFilters = observer(
     onQueryChange,
     space,
     channel,
+    autoFocus,
     open,
     closeOnClickOutside = true,
     popoverAttr,
     onPopoverBlur,
+    onPopoverFocus,
     trigger
   }: Props) => {
     return (
@@ -635,6 +630,7 @@ export const MessageSearchFilters = observer(
         placement="bottom"
         p={0}
         width={PANEL_WIDTH}
+        autoFocus={autoFocus}
         surfaceRole="popout"
         elevation={8}
         closeOnClickOutside={closeOnClickOutside}
@@ -649,6 +645,7 @@ export const MessageSearchFilters = observer(
           channel={channel}
           popoverAttr={popoverAttr}
           onPopoverBlur={onPopoverBlur}
+          onPopoverFocus={onPopoverFocus}
         />
       </Popover>
     );

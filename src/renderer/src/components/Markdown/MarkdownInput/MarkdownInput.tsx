@@ -40,10 +40,12 @@ import {
   isLineInsideCodeBlock
 } from "./codeBlockDecorations";
 import { loadCodeLanguage } from "@utils/loadHighlighter";
+import { parseSpanningFormatRanges } from "./spanningFormatRanges";
 import { Leaf } from "./Leaf";
 import { MarkdownInputContext } from "./MarkdownInput.context";
 import {
   parseHeadingMarkerRanges,
+  parseSmallTextRanges,
   parseMarkdownToRanges,
   parseColorRanges,
   parseSpoilerRanges,
@@ -57,11 +59,18 @@ import { EmojiToolbar } from "@components/Expression/EmojiToolbar";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import {
   insertMention,
+  insertTextPill,
   withMentions
 } from "@components/Markdown/MarkdownInput/plugins/withMentions";
 import { MentionPicker } from "@components/MentionPicker";
 import { ExpressionPickerTrigger } from "@components/Expression/ExpressionPickerTrigger";
 import { useAppStore } from "@hooks/useStores";
+import { ChannelPicker } from "@components/Markdown/ChannelPicker/ChannelPicker";
+import {
+  type ChannelSuggestionQuery,
+  getChannelSuggestionQuery,
+  isSameChannelQuery
+} from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
 import { TagPicker } from "@components/Markdown/TagPicker/TagPicker";
 import {
   getTagSuggestionQuery,
@@ -97,6 +106,7 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       emojiPicker = true,
       gifPicker = true,
       stickerPicker = true,
+      timestampPicker = true,
       mentions = true,
 
       onChange,
@@ -141,6 +151,11 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
     const [mentionAnchor, setMentionAnchor] = useState<DOMRect | null>(null);
     const [tagQuery, setTagQuery] = useState<TagSuggestionQuery | null>(null);
     const dismissedTagQueryRef = useRef<TagSuggestionQuery | null>(null);
+    const [channelQuery, setChannelQuery] =
+      useState<ChannelSuggestionQuery | null>(null);
+    const dismissedChannelQueryRef = useRef<ChannelSuggestionQuery | null>(
+      null
+    );
     const openMentionRef = useRef<MentionQueryKey | null>(null);
     const dismissedMentionRef = useRef<MentionQueryKey | null>(null);
 
@@ -211,17 +226,20 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
     const decorate = useCallback(
       ([node, path]: [Node, number[]]): Range[] => {
         if (path.length === 0) {
-          return getCodeBlockRanges(
-            editor.children,
-            codeThemeType,
-            (language) => {
-              if (requestedCodeLanguagesRef.current.has(language)) return;
-              requestedCodeLanguagesRef.current.add(language);
-              void loadCodeLanguage(language).then(() =>
-                setCodeHighlightVersion((version) => version + 1)
-              );
-            }
-          );
+          return [
+            ...parseSpanningFormatRanges(editor.children),
+            ...getCodeBlockRanges(
+              editor.children,
+              codeThemeType,
+              (language) => {
+                if (requestedCodeLanguagesRef.current.has(language)) return;
+                requestedCodeLanguagesRef.current.add(language);
+                void loadCodeLanguage(language).then(() =>
+                  setCodeHighlightVersion((version) => version + 1)
+                );
+              }
+            )
+          ];
         }
 
         if (
@@ -240,7 +258,13 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
           ];
         }
 
-        return parseSpoilerRanges([node, path]);
+        const smallTextRanges = getInputCodeBlocks(
+          editor.children
+        ).lineKinds.has(path[0])
+          ? []
+          : parseSmallTextRanges(editor, node, path);
+
+        return [...parseSpoilerRanges([node, path]), ...smallTextRanges];
         // eslint-disable-next-line react-hooks/exhaustive-deps
       },
       [editor, codeThemeType, codeHighlightVersion]
@@ -440,6 +464,43 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       return getTagSuggestionQuery(node.text, selection.anchor.offset);
     }, [editor]);
 
+    const findChannelQuery = useCallback((): ChannelSuggestionQuery | null => {
+      const { selection } = editor;
+      if (!selection || !Range.isCollapsed(selection)) return null;
+
+      const { path, offset } = selection.anchor;
+      if (isLineInsideCodeBlock(editor.children, path[0])) return null;
+
+      const [node] = editor.node(path);
+      if (!Text.isText(node)) return null;
+
+      return getChannelSuggestionQuery(node.text, path, offset);
+    }, [editor]);
+
+    const selectChannel = useCallback(
+      (channelId: string) => {
+        const { selection } = editor;
+        if (!channelQuery || !selection) return;
+
+        editor.select({
+          anchor: {
+            path: selection.anchor.path,
+            offset: channelQuery.start
+          },
+          focus: selection.anchor
+        });
+        editor.delete();
+        insertTextPill(editor, { type: "channelLink", id: channelId });
+        setChannelQuery(null);
+      },
+      [editor, channelQuery]
+    );
+
+    const closeChannelPicker = useCallback(() => {
+      dismissedChannelQueryRef.current = channelQuery;
+      setChannelQuery(null);
+    }, [channelQuery]);
+
     const replaceTagQuery = useCallback(
       (query: TagSuggestionQuery, replacement: string) => {
         const { selection } = editor;
@@ -542,6 +603,17 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
           }
         }
 
+        const nextChannelQuery = mentions ? findChannelQuery() : null;
+        if (
+          dismissedChannelQueryRef.current &&
+          isSameChannelQuery(dismissedChannelQueryRef.current, nextChannelQuery)
+        ) {
+          setChannelQuery(null);
+        } else {
+          dismissedChannelQueryRef.current = null;
+          setChannelQuery(nextChannelQuery);
+        }
+
         const nextTagQuery = hoverToolbar ? findTagQuery() : null;
         if (dismissedTagQueryRef.current) {
           if (isSameTagQuery(dismissedTagQueryRef.current, nextTagQuery)) {
@@ -552,7 +624,7 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
         }
         setTagQuery(nextTagQuery);
       },
-      [editor, mentions, hoverToolbar, onChange, findTagQuery]
+      [editor, mentions, hoverToolbar, onChange, findTagQuery, findChannelQuery]
     );
 
     useEffect(() => {
@@ -662,6 +734,7 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
                 emojiPicker={emojiPicker}
                 gifPicker={gifPicker}
                 stickerPicker={stickerPicker}
+                timestampPicker={timestampPicker}
               />
             )}
 
@@ -694,6 +767,14 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
                   setMentionSearch(null);
                   setMentionAnchor(null);
                 }}
+              />
+            )}
+
+            {channelQuery && mentionSearch === null && (
+              <ChannelPicker
+                search={channelQuery.search}
+                onSelect={selectChannel}
+                onClose={closeChannelPicker}
               />
             )}
 

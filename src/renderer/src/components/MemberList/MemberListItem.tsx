@@ -1,4 +1,7 @@
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import {
+  resolveNameStyle,
+  UserDisplayName
+} from "@components/User/UserDisplayName";
 import { Paper } from "@components/Paper";
 import { UserProfilePopoutTrigger } from "@components/Profile/popout/UserProfilePopoutTrigger";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -96,7 +99,7 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
             >
               <UserDisplayName
                 userId={member.userId}
-                nameStyle={member.user?.displayNameStyle}
+                nameStyle={resolveNameStyle(member, member.user)}
                 fallbackColor={String(nameColor)}
               >
                 {member.displayName}

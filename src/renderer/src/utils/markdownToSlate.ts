@@ -2,6 +2,9 @@ import type { Descendant } from "slate";
 import { getEmoji } from "./emojis/emojis";
 import { TWEMOJI_URL } from "./urls";
 import { getAppStore } from "@hooks/useStores";
+import { parseTextPill } from "./textPill";
+import { isInsideInlineCode } from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
+import { APP_URL_IN_TEXT_SOURCE } from "./appUrl";
 
 const REPEATED_SHORTCODE_COLONS = /:{2,}([a-zA-Z0-9_+-]+):{2,}/g;
 
@@ -13,9 +16,12 @@ export const collapseRepeatedShortcodeColons = (markdown: string) =>
 export function markdownToSlate(markdown: string): Descendant[] {
   const lines = collapseRepeatedShortcodeColons(markdown).split(/\r?\n/);
   const result: Descendant[] = [];
+  let isInCodeBlock = false;
 
   for (const line of lines) {
     const trimmed = line.trim();
+
+    if (trimmed.startsWith("```")) isInCodeBlock = !isInCodeBlock;
 
     if (trimmed === "") {
       result.push({ type: "line", children: [{ text: "" }] });
@@ -28,7 +34,7 @@ export function markdownToSlate(markdown: string): Descendant[] {
       result.push({
         type: "heading",
         level,
-        children: parseInlineMarkdown(trimmed)
+        children: parseInlineMarkdown(trimmed, isInCodeBlock)
       });
       continue;
     }
@@ -39,7 +45,10 @@ export function markdownToSlate(markdown: string): Descendant[] {
         children: [
           {
             type: "line",
-            children: parseInlineMarkdown(trimmed.replace(/^>\s?/, ""))
+            children: parseInlineMarkdown(
+              trimmed.replace(/^>\s?/, ""),
+              isInCodeBlock
+            )
           }
         ]
       });
@@ -48,22 +57,41 @@ export function markdownToSlate(markdown: string): Descendant[] {
 
     result.push({
       type: "line",
-      children: parseInlineMarkdown(trimmed)
+      children: parseInlineMarkdown(trimmed, isInCodeBlock)
     });
   }
 
   return result;
 }
 
-const VOID_INLINE_PATTERN =
-  /(<a?:[^:]+:\d+>|<@&?\d+>|@everyone|@here|:[a-zA-Z0-9_]+:)/g;
+const VOID_INLINE_PATTERN = new RegExp(
+  `(${APP_URL_IN_TEXT_SOURCE}|<a?:[^:]+:\\d+>|<@&?\\d+>|<#\\d+>|<t:-?\\d{1,13}(?::[tTdDfFR])?>|@everyone|@here|:[a-zA-Z0-9_]+:)`,
+  "g"
+);
 
-function parseInlineMarkdown(input: string): Descendant[] {
+function parseInlineMarkdown(
+  input: string,
+  isInCodeBlock: boolean
+): Descendant[] {
   const parts = input.split(VOID_INLINE_PATTERN);
   const nodes: Descendant[] = [];
+  let textBefore = "";
 
   for (const part of parts) {
     if (!part) continue;
+
+    const partStart = textBefore;
+    textBefore += part;
+
+    const pill = parseTextPill(part);
+    if (pill) {
+      nodes.push(
+        isInCodeBlock || isInsideInlineCode(partStart)
+          ? { text: part }
+          : { ...pill, children: [{ text: "" }] }
+      );
+      continue;
+    }
 
     // custom emoji  <a:name:id>  or  <:name:id>
     const customEmojiMatch = /^<(a)?:([^:]+):(\d+)>$/.exec(part);
@@ -146,5 +174,15 @@ function parseInlineMarkdown(input: string): Descendant[] {
     nodes.push({ text: part });
   }
 
-  return nodes;
+  return mergeTextNodes(nodes);
+}
+
+function mergeTextNodes(nodes: Descendant[]): Descendant[] {
+  return nodes.reduce<Descendant[]>((merged, node) => {
+    const previous = merged.at(-1);
+    if (previous && "text" in previous && "text" in node)
+      merged[merged.length - 1] = { text: previous.text + node.text };
+    else merged.push(node);
+    return merged;
+  }, []);
 }

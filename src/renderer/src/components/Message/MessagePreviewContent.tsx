@@ -86,7 +86,10 @@ export const MessagePreviewContent = observer(({ message, emptyLabel, preview }:
       ) : null}
 
       {message.content && !hideInviteUrl ? (
-        <MarkdownRenderer value={message.content} />
+        <MarkdownRenderer
+          value={message.content}
+          spaceId={app.channels.get(message.channelId)?.spaceId ?? null}
+        />
       ) : null}
 
       {message.attachments && message.attachments.length > 0 ? (

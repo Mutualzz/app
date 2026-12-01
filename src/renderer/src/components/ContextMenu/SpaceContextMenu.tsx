@@ -1,35 +1,32 @@
-import { SpaceProfileModal } from "@components/Modals/SpaceProfileModal";
 import { ContextMenu } from "@components/ContextMenu";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import { SpaceSettingsModal } from "@components/SpaceSettings/SpaceSettingsModal";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Box, Divider, Stack } from "@mutualzz/ui-web";
+import { Divider, Stack } from "@mutualzz/ui-web";
+import { Invite } from "@stores/objects/Invite";
 import type { Space } from "@stores/objects/Space";
+import { buildSpaceUrl } from "@utils/appUrl";
+import { copyText } from "@utils/copyText";
 import { observer } from "mobx-react-lite";
 import { type Dispatch, type SetStateAction } from "react";
-import {
-  type Page,
-  settingsPages
-} from "@components/SpaceSettings/SpaceSettingsSidebar";
-import { generateMenuIDs } from "@contexts/ContextMenu.context";
+import { getSpaceSettingsCategories } from "@components/SpaceSettings/spaceSettingsCategories";
+import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
+import { useNavigate } from "@tanstack/react-router";
 import { SpaceActionConfirm } from "@components/Modals/SpaceActionConfirm";
 import { ContextItem } from "@components/ContextItem";
-import type { SpaceSettingsCategories } from "@components/SpaceSettings/SpaceSettings.context";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
-import {
-  spaceCategoryTitleKeys,
-  spacePageTitleKeys
-} from "@mutualzz/i18n";
 import {
   ArrowRightIcon,
   DoorOpenIcon,
   FlagIcon,
+  LinkIcon,
   PaperPlaneTiltIcon
 } from "@phosphor-icons/react";
 import { SpaceNotificationSettingsMenu } from "@components/Space/SpaceNotificationSettingsMenu";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 
 interface Props {
   space: Space;
@@ -41,10 +38,19 @@ export const SpaceContextMenu = observer(
   ({ space, fromSidebar, setMenuOpen }: Props) => {
     const app = useAppStore();
     const { openModal } = useModal();
+    const { clearMenu } = useMenu();
+    const navigate = useNavigate();
     const { t } = useTranslation("chat");
     const { t: tSpace } = useTranslation("space");
+    const { t: tSettingsTitle } = useTranslation();
 
-    const spaceSettings = Object.entries(settingsPages);
+    const settingsCategories = getSpaceSettingsCategories(space);
+
+    const openSettings = (redirectTo: string) =>
+      openModal(
+        `space-settings-${space.id}`,
+        <SpaceSettingsModal space={space} redirectTo={redirectTo} />
+      );
 
     const onVisibilityChange = (visible: boolean) => {
       setMenuOpen?.(visible);
@@ -53,17 +59,17 @@ export const SpaceContextMenu = observer(
     const isOwner = space.ownerId === app.account?.id;
     const canInvite = space.members.me?.hasPermission("CreateInvites");
 
-    const shouldShowCategory = (category: SpaceSettingsCategories) => {
-      return settingsPages[category].some((page) =>
-        space.members.me?.hasAnyPermission(page.permissions)
-      );
-    };
-
-    const shouldShowPage = (page: Page) => {
-      return space.members.me?.hasAnyPermission(page.permissions);
-    };
-
     const hasUnread = space.hasUnread();
+
+    const copyUrl = async (url: string) => {
+      await copyText(url);
+      toast.success(tSpace("invites.copiedToClipboard"));
+    };
+
+    const copyVanityUrl = async () => {
+      if (!space.activeVanityCode) return;
+      await copyUrl(Invite.constructUrl(space.activeVanityCode));
+    };
 
     return (
       <ContextMenu
@@ -96,70 +102,52 @@ export const SpaceContextMenu = observer(
             {t("contextMenu.inviteToSpace")}
           </ContextItem>
         )}
+        <ContextItem
+          onClick={() => void copyUrl(buildSpaceUrl(space.id))}
+          endDecorator={<LinkIcon weight="bold" />}
+        >
+          {t("contextMenu.copyLink")}
+        </ContextItem>
+        {space.activeVanityCode && (
+          <ContextItem
+            onClick={() => void copyVanityUrl()}
+            endDecorator={<LinkIcon weight="bold" />}
+          >
+            {tSpace("vanity.copyLink")}
+          </ContextItem>
+        )}
         {space.members.me && (
           <ContextItem
-            onClick={() =>
-              openModal(
-                `space-profile-${space.id}`,
-                <SpaceProfileModal space={space} />
-              )
-            }
+            onClick={() => {
+              clearMenu();
+              navigate({ to: "/profile", search: { spaceId: space.id } });
+            }}
           >
             {tSpace("spaceProfile.menuEdit")}
           </ContextItem>
         )}
         <SpaceNotificationSettingsMenu space={space} />
-        {spaceSettings && (
+        {settingsCategories.length > 0 && (
           <Stack direction="column" spacing={1.25}>
-            {spaceSettings.map(([category, pages]) => (
-              <Box key={`context-menu-settings-category-${category}`}>
-                {shouldShowCategory(category as SpaceSettingsCategories) && (
-                  <ContextSubmenu
-                    label={tSpace(
-                      spaceCategoryTitleKeys[
-                        category as keyof typeof spaceCategoryTitleKeys
-                      ]
-                    )}
-                    arrow={<ArrowRightIcon weight="fill" />}
-                    elevation={app.settings?.preferEmbossed ? 5 : 1}
-                    onClick={() =>
-                      openModal(
-                        `space-settings-${pages[0].label}-${space.id}`,
-                        <SpaceSettingsModal
-                          space={space}
-                          redirectTo={pages[0].label}
-                        />
-                      )
-                    }
+            {settingsCategories.map((category) => (
+              <ContextSubmenu
+                key={category.id}
+                label={category.titleKey && tSettingsTitle(category.titleKey)}
+                arrow={<ArrowRightIcon weight="fill" />}
+                elevation={app.settings?.preferEmbossed ? 5 : 1}
+                onClick={() => openSettings(category.pages[0].id)}
+              >
+                {category.pages.map((page) => (
+                  <ContextItem
+                    id={`space-settings-${page.id}-${space.id}`}
+                    key={page.id}
+                    onClick={() => openSettings(page.id)}
+                    endDecorator={page.icon}
                   >
-                    {pages.map(
-                      (page) =>
-                        shouldShowPage(page) && (
-                          <ContextItem
-                            id={`space-settings-${page.label}-${space.id}`}
-                            key={`context-menu-settings-page-${page.label}`}
-                            onClick={() =>
-                              openModal(
-                                `space-settings-${space.id}`,
-                                <SpaceSettingsModal
-                                  space={space}
-                                  redirectTo={page.label}
-                                />
-                              )
-                            }
-                            endDecorator={page.icon}
-                          >
-                            {tSpace(
-                              spacePageTitleKeys[
-                                page.label as keyof typeof spacePageTitleKeys
-                              ]
-                            )}
-                          </ContextItem>
-                        )
-                    )}
-                  </ContextSubmenu>
-                )}
-              </Box>
+                    {tSettingsTitle(page.titleKey)}
+                  </ContextItem>
+                ))}
+              </ContextSubmenu>
             ))}
           </Stack>
         )}

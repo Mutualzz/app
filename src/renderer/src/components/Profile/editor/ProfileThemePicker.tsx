@@ -1,11 +1,10 @@
 import { Tooltip } from "@components/Tooltip";
 import { createProfileThemeSnapshot } from "@components/Profile/editor/utils/profileEditor.utils";
-import { useAppStore } from "@hooks/useStores";
+import { ThemeList } from "@components/ThemeList/ThemeList";
 import type { APIProfileTheme } from "@mutualzz/types";
 import { Button } from "@components/Button";
-import { Input, Popover, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Popover, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ProhibitIcon } from "@phosphor-icons/react";
-import type { Theme } from "@stores/objects/Theme";
 import { observer } from "mobx-react-lite";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -76,47 +75,12 @@ const POPOVER_WIDTH = 300;
 
 export const ProfileThemePicker = observer(({ value, onChange }: Props) => {
   const { t } = useTranslation("settings");
-  const app = useAppStore();
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-
-  const query = search.trim().toLowerCase();
-  const personalThemes = app.themes.all
-    .filter((theme) => !theme.spaceId)
-    .filter((theme) => !query || theme.name.toLowerCase().includes(query));
-  const builtInThemes = personalThemes.filter((theme) => !theme.authorId);
-  const darkThemes = builtInThemes.filter((theme) => theme.type === "dark");
-  const lightThemes = builtInThemes.filter((theme) => theme.type !== "dark");
-  const userThemes = personalThemes.filter((theme) => theme.authorId);
 
   const pick = (theme: APIProfileTheme | null) => {
     onChange(theme);
     setOpen(false);
   };
-
-  const section = (label: string, themes: Theme[]) =>
-    themes.length > 0 && (
-      <Stack direction="column" spacing={0.75}>
-        <Typography level="body-xs" css={{ opacity: 0.6 }}>
-          {label}
-        </Typography>
-        <Stack direction="row" spacing={1} css={{ flexWrap: "wrap" }}>
-          {themes.map((theme) => (
-            <ThemeSwatch
-              key={theme.id}
-              label={theme.name}
-              selected={value?.sourceId === theme.id}
-              background={String(theme.colors.background)}
-              accent={String(theme.colors.primary)}
-              onClick={() => pick(createProfileThemeSnapshot(theme))}
-            />
-          ))}
-        </Stack>
-      </Stack>
-    );
-
-  const nothingFound =
-    darkThemes.length + lightThemes.length + userThemes.length === 0;
 
   return (
     <Stack direction="row" alignItems="center" spacing={1}>
@@ -160,42 +124,20 @@ export const ProfileThemePicker = observer(({ value, onChange }: Props) => {
         elevation={8}
         p={1.5}
         width={POPOVER_WIDTH}
-        css={{ width: POPOVER_WIDTH, maxHeight: 420, overflowY: "auto" }}
+        css={{ width: POPOVER_WIDTH }}
         trigger={
           <Button size="sm" color="neutral">
             {t("profile.inspector.appearance.changeTheme")}
           </Button>
         }
       >
-        <Stack direction="column" spacing={1.5}>
-          <Input
-            size="sm"
-            value={search}
-            placeholder={t("profile.inspector.appearance.searchThemes")}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <Stack direction="row" spacing={1} alignItems="center">
-            <ThemeSwatch
-              label={t("profile.inspector.appearance.noTheme")}
-              selected={!value}
-              background="transparent"
-              onClick={() => pick(null)}
-            >
-              <ProhibitIcon size={16} />
-            </ThemeSwatch>
-            <Typography level="body-xs" css={{ opacity: 0.6 }}>
-              {t("profile.inspector.appearance.noTheme")}
-            </Typography>
-          </Stack>
-          {section(t("profile.inspector.appearance.darkThemes"), darkThemes)}
-          {section(t("profile.inspector.appearance.lightThemes"), lightThemes)}
-          {section(t("profile.inspector.appearance.yourThemes"), userThemes)}
-          {nothingFound && (
-            <Typography level="body-xs" css={{ opacity: 0.6 }}>
-              {t("profile.inspector.appearance.noThemesFound")}
-            </Typography>
-          )}
-        </Stack>
+        <ThemeList
+          height={320}
+          selectedId={value?.sourceId ?? null}
+          onSelect={(theme) => pick(createProfileThemeSnapshot(theme))}
+          noneLabel={t("profile.inspector.appearance.noTheme")}
+          onSelectNone={() => pick(null)}
+        />
       </Popover>
     </Stack>
   );

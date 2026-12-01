@@ -94,6 +94,8 @@ interface Props {
   bioOverride?: string | null;
   pronounsOverride?: string | null;
   bannerOverride?: string | null;
+  displayNameOverride?: string;
+  avatarHashOverride?: string | null;
   onCanvasRectChange?: (rect: CanvasRect) => void;
   onViewportScaleChange?: (scale: number) => void;
   snapToGrid?: boolean;
@@ -120,6 +122,8 @@ const ProfileEditorCanvasInner = observer(
     bioOverride,
     pronounsOverride,
     bannerOverride,
+    displayNameOverride,
+    avatarHashOverride,
     onCanvasRectChange,
     onViewportScaleChange,
     snapToGrid = false,
@@ -643,6 +647,8 @@ const ProfileEditorCanvasInner = observer(
                     bioOverride={bioOverride}
                     pronounsOverride={pronounsOverride}
                     bannerOverride={bannerOverride}
+                    displayNameOverride={displayNameOverride}
+                    avatarHashOverride={avatarHashOverride}
                     onPointerDown={(event, blockId) =>
                       handleBlockPointerDown(event, blockId)
                     }

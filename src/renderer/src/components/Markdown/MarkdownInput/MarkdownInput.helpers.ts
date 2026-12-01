@@ -14,8 +14,11 @@ import {
   resolveTypographyColor,
   type TypographyColor
 } from "@mutualzz/ui-core";
-import { resolveMarkdownTextColor } from "@mutualzz/validators";
-import { type Node, type Range, Text } from "slate";
+import {
+  isWordCharacter,
+  resolveMarkdownTextColor
+} from "@mutualzz/validators";
+import { Editor, Element, type Node, type Range, Text } from "slate";
 
 const tokenDefs = [
   { symbol: "**", type: "bold" },
@@ -27,6 +30,9 @@ const tokenDefs = [
 ] as const;
 
 type TokenType = (typeof tokenDefs)[number]["type"];
+
+const canUseUnderscore = (text: string, index: number, isClosing: boolean) =>
+  !isWordCharacter(isClosing ? text[index + 1] : text[index - 1]);
 
 export const parseMarkdownToRanges = (
   text: string,
@@ -43,7 +49,12 @@ export const parseMarkdownToRanges = (
 
   let i = 0;
   while (i < text.length) {
-    const match = tokenDefs.find(({ symbol }) => text.startsWith(symbol, i));
+    const match = tokenDefs.find(
+      ({ symbol, type }) =>
+        text.startsWith(symbol, i) &&
+        (symbol !== "_" ||
+          canUseUnderscore(text, i, stacks[type].at(-1)?.symbol === "_"))
+    );
 
     if (match) {
       const { symbol, type } = match;
@@ -109,6 +120,31 @@ export const parseHeadingMarkerRanges = (
       anchor: { path, offset: 0 },
       focus: { path, offset: match[0].length }
     }
+  ];
+};
+
+const SMALL_TEXT_MARKER = /^\s*-#\s+(?=\S|$)/;
+
+export const parseSmallTextRanges = (
+  editor: Editor,
+  node: Node,
+  path: number[]
+): Range[] => {
+  if (!Element.isElement(node)) return [];
+  if (node.type !== "line" && node.type !== "blockquote") return [];
+
+  const [firstChild] = node.children;
+  if (!Text.isText(firstChild)) return [];
+
+  const match = SMALL_TEXT_MARKER.exec(firstChild.text);
+  if (!match) return [];
+
+  const markerStart = { path: [...path, 0], offset: 0 };
+  const markerEnd = { path: [...path, 0], offset: match[0].length };
+
+  return [
+    { small: true, anchor: markerStart, focus: Editor.end(editor, path) },
+    { isMarker: true, anchor: markerStart, focus: markerEnd }
   ];
 };
 

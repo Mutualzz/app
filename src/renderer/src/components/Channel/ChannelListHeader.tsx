@@ -9,9 +9,11 @@ import { contextMenu } from "@mutualzz/contexify";
 import { Portal, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { resolveWallpaperDivider } from "@mutualzz/ui-core";
 import { IconButton } from "@components/IconButton";
+import { SpaceBadge } from "@components/Space/SpaceBadge";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
 import { SpaceContextMenu } from "@components/ContextMenu/SpaceContextMenu";
 import { SpaceSettingsModal } from "@components/SpaceSettings/SpaceSettingsModal";
+import { getSpaceSettingsCategories } from "@components/SpaceSettings/spaceSettingsCategories";
 import { CaretDownIcon, GearIcon, UserPlusIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@components/Tooltip";
 import { useTranslation } from "react-i18next";
@@ -33,10 +35,7 @@ export const ChannelListHeader = observer(({ space }: Props) => {
   const activeChannel = app.channels.active;
 
   const canInvite = space.members.me?.hasPermission("CreateInvites");
-  const canManage = space.members.me?.hasAnyPermission([
-    "ManageSpace",
-    "ManageRoles"
-  ]);
+  const canOpenSettings = getSpaceSettingsCategories(space).length > 0;
 
   const showSpaceMenu = (e: MouseEvent) => {
     if (!e.currentTarget) return;
@@ -92,17 +91,25 @@ export const ChannelListHeader = observer(({ space }: Props) => {
         }}
         minWidth={0}
       >
-        <Typography
-          level="label-sm"
-          weight="bold"
-          whiteSpace="nowrap"
-          textOverflow="ellipsis"
-          overflow="hidden"
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1.5}
           flex={1}
           minWidth={0}
         >
-          {space.name}
-        </Typography>
+          <SpaceBadge flags={space.flags.toBigInt()} size={14} />
+          <Typography
+            level="label-sm"
+            weight="bold"
+            whiteSpace="nowrap"
+            textOverflow="ellipsis"
+            overflow="hidden"
+            minWidth={0}
+          >
+            {space.name}
+          </Typography>
+        </Stack>
 
         <Stack
           direction="row"
@@ -112,7 +119,7 @@ export const ChannelListHeader = observer(({ space }: Props) => {
           justifyContent="flex-end"
           flexWrap="nowrap"
         >
-          {canManage && (
+          {canOpenSettings && (
             <Tooltip content={t("chrome.spaceSettings")} placement="bottom">
               <IconButton
                 onClick={(e) => {

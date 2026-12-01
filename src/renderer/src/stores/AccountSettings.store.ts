@@ -1,4 +1,8 @@
-import type { APIUserSettings, Snowflake } from "@mutualzz/types";
+import type {
+  APIUserSettings,
+  OnboardingStep,
+  Snowflake
+} from "@mutualzz/types";
 import { DEFAULT_CLIENT_PREFERENCES } from "@mutualzz/types";
 import {
   AccountSettingsSyncEngine,
@@ -51,6 +55,7 @@ export class AccountSettingsStore {
   favoriteStickers = observable.array<string>([]);
   whoCanDm: APIUserSettings["whoCanDm"] = "everyone";
   profileVisibility: APIUserSettings["profileVisibility"] = "everyone";
+  onboardingStep: OnboardingStep | null = null;
   convertEmoticons = DEFAULT_CLIENT_PREFERENCES.convertEmoticons;
   uiDensity = DEFAULT_CLIENT_PREFERENCES.uiDensity;
   messageDisplay = DEFAULT_CLIENT_PREFERENCES.messageDisplay;
@@ -106,6 +111,7 @@ export class AccountSettingsStore {
       settings.spacePositions.map(String)
     );
     this.applySyncedSettings(settings);
+    this.onboardingStep = settings.onboardingStep ?? null;
     this.updatedAt = new Date(settings.updatedAt);
 
     this.syncEngine = new AccountSettingsSyncEngine(
@@ -407,11 +413,24 @@ export class AccountSettingsStore {
     }
   }
 
+  setOnboardingStep(step: OnboardingStep | null) {
+    if (this.onboardingStep === null) return;
+    this.onboardingStep = step;
+  }
+
   update(settings: Partial<APIUserSettings>) {
     if (settings.spacePositions != undefined)
       this.spacePositions.replace(settings.spacePositions.map(String));
 
-    const { spacePositions: _spacePositions, updatedAt, ...rest } = settings;
+    if (settings.onboardingStep !== undefined)
+      this.setOnboardingStep(settings.onboardingStep);
+
+    const {
+      spacePositions: _spacePositions,
+      onboardingStep: _onboardingStep,
+      updatedAt,
+      ...rest
+    } = settings;
 
     if (this.isDirty) {
       this.mergeRemoteSettings(rest);

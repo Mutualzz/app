@@ -1,73 +1,35 @@
-import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
+import { SettingsModalFrame } from "@components/Settings/SettingsModalFrame";
+import { useTranslation } from "react-i18next";
 import {
-  type UserSettingsPage,
-  UserSettingsProvider
-} from "@components/UserSettings/UserSettings.context";
-import { useAppStore } from "@hooks/useStores";
-import { Drawer, useTheme } from "@mutualzz/ui-web";
-import { useMediaQuery } from "@react-hookz/web";
-import { observer } from "mobx-react-lite";
-import { useState } from "react";
-import { UserSettingsContent } from "./UserSettingsContent";
-import { UserSettingsSidebar } from "./UserSettingsSidebar";
+  userSettingsAliases,
+  userSettingsCategories
+} from "./userSettingsCategories";
+import { UserSettingsFooter } from "./UserSettingsFooter";
+import { UserSettingsIdentity } from "./UserSettingsIdentity";
+import { DiscordImportReturn } from "./DiscordImportReturn";
+import { renderUserSettingsPage } from "./UserSettingsPage";
 
-interface UserSettingsPropsModal {
-  redirectTo?: UserSettingsPage;
+interface Props {
+  redirectTo?: string;
 }
 
-export const UserSettingsModal = observer(
-  ({ redirectTo }: UserSettingsPropsModal) => {
-    const app = useAppStore();
-    const { theme } = useTheme();
-    const isMobileQuery = useMediaQuery(
-      theme.breakpoints.down("md").replace("@media", "")
-    );
+export const UserSettingsModal = ({ redirectTo }: Props) => {
+  const { t } = useTranslation("settings");
 
-    const [drawerOpen, setDrawerOpen] = useState(false);
-
-    return (
-      <UserSettingsProvider>
-        <AnimatedPaper
-          surfaceRole="modal"
-          width="75vw"
-          height="82.5vh"
-          borderRadius={{
-            xs: "0.75rem",
-            sm: "1.25rem",
-            md: "1.5rem"
-          }}
-          overflow="hidden"
-          justifyContent="center"
-          alignItems="center"
-          elevation={app.settings?.preferEmbossed ? 3 : 1}
-          initial={{ scale: 0.95 }}
-          animate={{ scale: 1 }}
-        >
-          {isMobileQuery ? (
-            <>
-              <Drawer
-                open={drawerOpen}
-                onOpen={() => setDrawerOpen(true)}
-                onClose={() => setDrawerOpen(false)}
-                anchor="left"
-                swipeable
-                size="sm"
-              >
-                <UserSettingsSidebar
-                  drawerOpen={drawerOpen}
-                  setDrawerOpen={setDrawerOpen}
-                />
-              </Drawer>
-              <UserSettingsContent redirectTo={redirectTo} />
-            </>
-          ) : (
-            <>
-              <UserSettingsSidebar />
-              <UserSettingsContent redirectTo={redirectTo} />
-            </>
-          )}
-        </AnimatedPaper>
-      </UserSettingsProvider>
-    );
-  }
-);
+  return (
+    <SettingsModalFrame
+      label={t("title")}
+      categories={userSettingsCategories}
+      initialAddress={redirectTo}
+      aliases={userSettingsAliases}
+      identity={
+        <>
+          <DiscordImportReturn />
+          <UserSettingsIdentity />
+        </>
+      }
+      footer={<UserSettingsFooter />}
+      renderPage={renderUserSettingsPage}
+    />
+  );
+};

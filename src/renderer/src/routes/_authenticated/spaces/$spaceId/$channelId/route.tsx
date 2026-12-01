@@ -5,7 +5,7 @@ import { VoiceChannelView } from "@components/Views/VoiceChannelView";
 import { useAppStore } from "@hooks/useStores";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute(
@@ -17,7 +17,7 @@ export const Route = createFileRoute(
   })
 });
 
-function RouteComponent() {
+function RouteComponent(): ReactNode {
   const { t } = useTranslation("chat");
   const app = useAppStore();
   const { spaceId, channelId } = Route.useParams();

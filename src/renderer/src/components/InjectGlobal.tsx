@@ -45,6 +45,10 @@ export const InjectGlobal = observer(() => {
           padding-inline-start: ${theme.spacing(6)} !important;
         }
 
+        :root:fullscreen [data-window-title-bar] {
+          display: none;
+        }
+
         .Toastify__toast-container {
           z-index: ${theme.zIndex.tooltip};
           -webkit-app-region: no-drag;

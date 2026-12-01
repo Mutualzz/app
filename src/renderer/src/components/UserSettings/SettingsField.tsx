@@ -1,5 +1,5 @@
 import { Button } from "@components/Button";
-import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import {
   Divider,
   Option,
@@ -13,6 +13,7 @@ import {
   Children,
   Fragment,
   isValidElement,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -33,30 +34,18 @@ export function SettingsSection({
   return (
     <Stack spacing={2.5} direction="column">
       {title ? (
-        <Typography fontSize={20}>{title}</Typography>
+        <Typography level="title-sm" fontWeight={700}>
+          {title}
+        </Typography>
       ) : null}
-      <Paper
-        variant="outlined"
-        borderRadius={10}
-        py={3}
-        px={4}
-        spacing={3}
-        direction="column"
-      >
-        {description ? (
-          <Typography level="body-sm" textColor="muted">
-            {description}
-          </Typography>
-        ) : null}
+      <SettingsCard spacing={3} description={description}>
         {Children.toArray(children).map((child, index) => (
           <Fragment key={isValidElement(child) ? child.key : index}>
-            {index > 0 && (
-              <Divider lineColor="muted" css={{ opacity: 0.25 }} />
-            )}
+            {index > 0 && <Divider lineColor="muted" css={{ opacity: 0.25 }} />}
             {child}
           </Fragment>
         ))}
-      </Paper>
+      </SettingsCard>
     </Stack>
   );
 }
@@ -102,7 +91,7 @@ export function SettingsToggleRow({
         <Switch
           checked={checked}
           disabled={disabled}
-          onChange={(e) => onChange(e.target.checked)}
+          onChange={(event) => onChange(event.target.checked)}
         />
       </Stack>
     </Stack>
@@ -134,9 +123,12 @@ export function SettingsSelectField({
           </Typography>
         ) : null}
       </Stack>
-      <Select value={value} onValueChange={(next) => {
-        if (typeof next === "string") onChange(next);
-      }}>
+      <Select
+        value={value}
+        onValueChange={(next) => {
+          if (typeof next === "string") onChange(next);
+        }}
+      >
         {options.map((option) => (
           <Option key={option.value} value={option.value}>
             {option.label}
@@ -174,33 +166,37 @@ export function SettingsSliderField({
 }) {
   const [localValue, setLocalValue] = useState(value);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingValueRef = useRef<number | null>(null);
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     setLocalValue(value);
   }, [value]);
 
-  useEffect(() => {
-    return () => {
-      if (commitTimerRef.current) {
-        clearTimeout(commitTimerRef.current);
-        commitTimerRef.current = null;
-        onChange(localValue);
-      }
-    };
-  }, [localValue, onChange]);
+  const commitPending = useCallback(() => {
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    commitTimerRef.current = null;
+
+    const pendingValue = pendingValueRef.current;
+    if (pendingValue === null) return;
+    pendingValueRef.current = null;
+    onChangeRef.current(pendingValue);
+  }, []);
+
+  useEffect(() => commitPending, [commitPending]);
 
   const scheduleCommit = (next: number) => {
     if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
-    commitTimerRef.current = setTimeout(() => {
-      commitTimerRef.current = null;
-      onChange(next);
-    }, commitDebounceMs);
+    pendingValueRef.current = next;
+    commitTimerRef.current = setTimeout(commitPending, commitDebounceMs);
   };
 
   const resolvedLabel =
-    formatValueLabel?.(localValue) ??
-    valueLabel ??
-    String(localValue);
+    formatValueLabel?.(localValue) ?? valueLabel ?? String(localValue);
 
   return (
     <Stack spacing={1.25} direction="column">
@@ -239,11 +235,8 @@ export function SettingsSliderField({
           if (typeof next !== "number") return;
           setLocalValue(next);
           onPreviewChange?.(next);
-          if (commitTimerRef.current) {
-            clearTimeout(commitTimerRef.current);
-            commitTimerRef.current = null;
-          }
-          onChange(next);
+          pendingValueRef.current = next;
+          commitPending();
         }}
       />
     </Stack>

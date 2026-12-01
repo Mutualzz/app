@@ -119,6 +119,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
   const app = useAppStore();
   const targetSpace = space ?? app.spaces.active;
   const [editing, setEditing] = useState(false);
+  const [temporary, setTemporary] = useState(false);
   const [expiresAfter, setExpiresAfter] = useState<number | null>(
     expirationOptions[5].value
   );
@@ -133,13 +134,15 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
   const [sendingTo, setSendingTo] = useState<Set<string>>(new Set());
   const sendingKeysRef = useRef<Set<string>>(new Set());
 
+  const vanityCode = temporary ? null : (targetSpace?.activeVanityCode ?? null);
+
   const { data, isLoading, error } = useQuery<
     CreateInviteResponse | undefined,
     HttpException
   >({
     queryKey: ["createInvite", targetSpace?.id, invite?.code],
     queryFn: () => targetSpace?.createInvite(channel?.id),
-    enabled: !!targetSpace,
+    enabled: !!targetSpace && !vanityCode,
     refetchOnWindowFocus: false,
     refetchInterval: 0,
     refetchIntervalInBackground: false
@@ -203,9 +206,12 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
     }
   }, [data, isLoading]);
 
-  const channelToUse = channel ?? targetSpace?.firstNavigableChannel;
+  const channelToUse = vanityCode
+    ? targetSpace?.vanityLandingChannel
+    : (channel ?? targetSpace?.firstNavigableChannel);
 
-  const inviteUrl = Invite.constructUrl(invite?.code || "");
+  const inviteCode = vanityCode ?? invite?.code;
+  const inviteUrl = Invite.constructUrl(inviteCode ?? "");
 
   const copyInviteLink = async () => {
     if (isElectron) await window.api.clipboard.write(inviteUrl);
@@ -216,7 +222,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
   };
 
   const runSend = async (key: string, action: () => Promise<void>) => {
-    if (!invite?.code || sentTo.has(key) || sendingKeysRef.current.has(key))
+    if (!inviteCode || sentTo.has(key) || sendingKeysRef.current.has(key))
       return;
 
     sendingKeysRef.current.add(key);
@@ -236,7 +242,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
       await targetChannel.sendMessage({
         content: "",
         nonce: Snowflake.generate(),
-        codedLinks: [{ type: InviteType.Space, code: invite!.code }]
+        codedLinks: [{ type: InviteType.Space, code: inviteCode! }]
       });
     });
 
@@ -248,7 +254,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
       await dmChannel.sendMessage({
         content: "",
         nonce: Snowflake.generate(),
-        codedLinks: [{ type: InviteType.Space, code: invite!.code }]
+        codedLinks: [{ type: InviteType.Space, code: inviteCode! }]
       });
     });
   };
@@ -417,7 +423,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
             </Typography>
           </Stack>
 
-          {!isLoading && !error && invite && (
+          {!isLoading && !error && inviteCode && (
             <Stack direction="column" spacing={1.5} flex={1} minHeight={0}>
               <InputDefault
                 placeholder={t("invites.modal.searchFriends")}
@@ -517,7 +523,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
                   variant="soft"
                   color={error ? "danger" : "neutral"}
                   onClick={copyInviteLink}
-                  disabled={isLoading || !!error || !invite || copied}
+                  disabled={isLoading || !!error || !inviteCode || copied}
                   size="sm"
                 >
                   {copied
@@ -532,7 +538,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
                   <Typography level="body-xs" textColor="muted">
                     {t("invites.modal.expiresPrefix")}
                     <Typography>
-                      {invite?.expiresAt ? (
+                      {!vanityCode && invite?.expiresAt ? (
                         <time dateTime={invite.expiresAt.toISOString()}>
                           {dayjs(invite.expiresAt).fromNow()}
                         </time>
@@ -540,7 +546,7 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
                         t("invites.modal.expiresNever")
                       )}
                     </Typography>
-                    {invite?.maxUses && invite?.maxUses > 0 && (
+                    {!vanityCode && !!invite?.maxUses && (
                       <Typography level="body-xs" textColor="muted">
                         {t("invites.modal.expiresAfterUses", {
                           count: invite.maxUses
@@ -549,16 +555,33 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
                     )}
                     .
                   </Typography>
-                  <Link
-                    level="body-xs"
-                    onClick={() => setEditing(true)}
-                    disabled={isLoading || !!error || !invite}
-                    variant="plain"
-                    color="info"
-                    underline="always"
-                  >
-                    {t("actions.editInviteLink")}
-                  </Link>
+                  <Stack direction="row" spacing={2}>
+                    {targetSpace?.activeVanityCode && (
+                      <Link
+                        level="body-xs"
+                        onClick={() => setTemporary((current) => !current)}
+                        variant="plain"
+                        color="info"
+                        underline="always"
+                      >
+                        {temporary
+                          ? t("invites.modal.useVanity")
+                          : t("invites.modal.createTemporary")}
+                      </Link>
+                    )}
+                    {!vanityCode && (
+                      <Link
+                        level="body-xs"
+                        onClick={() => setEditing(true)}
+                        disabled={isLoading || !!error || !invite}
+                        variant="plain"
+                        color="info"
+                        underline="always"
+                      >
+                        {t("actions.editInviteLink")}
+                      </Link>
+                    )}
+                  </Stack>
                 </>
               )}
             </Stack>

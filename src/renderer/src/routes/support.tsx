@@ -1,42 +1,24 @@
 import { Button } from "@components/Button";
-import { Paper } from "@components/Paper";
-import { SupportHeader } from "@components/Support/SupportHeader";
+import { SupportFaq } from "@components/Support/SupportFaq";
+import { SupportLayout } from "@components/Support/SupportLayout";
+import { TicketRow } from "@components/Support/TicketRow";
+import { isTicketPending } from "@components/Support/supportTickets";
+import { useSupportTickets } from "@components/Support/useSupportTickets";
 import { useAppStore } from "@hooks/useStores";
+import { mixTransparent, typographyColorVar } from "@mutualzz/ui-core";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { isElectron } from "@utils/index";
-import {
-  ChatsCircleIcon,
-  GavelIcon,
-  LifebuoyIcon,
-  ShieldWarningIcon,
-  TrashIcon
-} from "@phosphor-icons/react";
+import { ChatsCircleIcon, PlusIcon } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { isElectron } from "@utils/index";
+import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/support")({
-  component: SupportPage
+  component: observer(SupportPage)
 });
 
 const SUPPORT_EMAIL = "contact@mutualzz.com";
-
-const faqKeys = ["report", "appeal", "delete", "block"] as const;
-
-const quickLinkItems = [
-  {
-    key: "report" as const,
-    icon: <ShieldWarningIcon size={18} />
-  },
-  {
-    key: "appeals" as const,
-    icon: <GavelIcon size={18} />
-  },
-  {
-    key: "delete" as const,
-    icon: <TrashIcon size={18} />
-  }
-];
 
 function SupportPage() {
   const { t } = useTranslation("common");
@@ -44,6 +26,12 @@ function SupportPage() {
   const app = useAppStore();
   const navigate = useNavigate();
   const isLoggedIn = !!app.token;
+  const { data: tickets = [] } = useSupportTickets(
+    isLoggedIn && !app.isAppLoading
+  );
+  const pendingTicket = isLoggedIn
+    ? tickets.find((ticket) => isTicketPending(ticket.status))
+    : undefined;
 
   const openLegalPage = (page: "privacy" | "tos") => {
     if (isElectron) {
@@ -55,146 +43,137 @@ function SupportPage() {
   };
 
   return (
-    <Stack width="100vw" height="100dvh" direction="column" overflow="hidden">
-      <SupportHeader
-        title={tSettings("helpAndSupport")}
-        icon={<LifebuoyIcon size={22} weight="fill" />}
-        showExit={isLoggedIn}
-      />
-
+    <SupportLayout title={tSettings("helpAndSupport")} maxWidth={760}>
       <Stack
-        flex={1}
-        overflow="auto"
-        justifyContent="center"
-        alignItems="center"
         direction="column"
-        py={{ xs: 4, sm: 8 }}
+        flex={1}
+        minHeight={0}
+        overflow="auto"
+        css={{ gap: 32, padding: "36px 28px 24px" }}
       >
-        <Paper
-          width="100%"
-          maxWidth="760px"
-          borderRadius={16}
-          boxShadow={2}
-          px={{ xs: 5, sm: 8 }}
-          py={{ xs: 7, sm: 12 }}
-          overflow="auto"
+        <Stack
           direction="column"
-          spacing={2}
+          alignItems="center"
+          flexShrink={0}
+          css={{ gap: 12 }}
         >
-          <Stack direction="row" alignItems="center" spacing={1.25}>
-            <Typography level="h3">{tSettings("helpAndSupport")}</Typography>
-          </Stack>
-
-          <Typography level="body-lg" textColor="muted">
+          <Typography level="h3" textAlign="center">
+            {t("support.pageTitle")}
+          </Typography>
+          <Typography
+            level="body-md"
+            textColor="secondary"
+            textAlign="center"
+            css={{ maxWidth: 460 }}
+          >
             {t("support.pageIntro")}
           </Typography>
-
-          <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Stack
+            direction="row"
+            justifyContent="center"
+            flexWrap="wrap"
+            css={{ gap: 10, marginTop: 8 }}
+          >
             {isLoggedIn ? (
               <>
                 <Button
+                  color="primary"
+                  startDecorator={<PlusIcon weight="bold" />}
+                  onClick={() => navigate({ to: "/support/tickets/new" })}
+                >
+                  {t("support.newTicket")}
+                </Button>
+                <Button
+                  variant="soft"
                   startDecorator={<ChatsCircleIcon />}
                   onClick={() => navigate({ to: "/support/tickets" })}
                 >
                   {t("support.myTickets")}
                 </Button>
-                <Button
-                  variant="soft"
-                  onClick={() =>
-                    navigate({ to: "/support/tickets", search: { new: true } })
-                  }
-                >
-                  {t("support.contactSupport")}
-                </Button>
               </>
             ) : (
-              <Button onClick={() => navigate({ to: "/login" })}>
+              <Button
+                color="primary"
+                onClick={() => navigate({ to: "/login" })}
+              >
                 {t("support.loginToContact")}
               </Button>
             )}
-            <Button variant="soft" onClick={() => openLegalPage("privacy")}>
+          </Stack>
+        </Stack>
+
+        {pendingTicket && (
+          <Section title={t("support.yourOpenTicket")}>
+            <div
+              css={{
+                borderRadius: 12,
+                backgroundColor: mixTransparent(
+                  typographyColorVar("primary"),
+                  6
+                )
+              }}
+            >
+              <TicketRow
+                ticket={pendingTicket}
+                statusLabel={t(`support.status.${pendingTicket.status}`)}
+                caption={t(`support.categories.${pendingTicket.category}`)}
+                onClick={() =>
+                  navigate({
+                    to: "/support/tickets/$ticketId",
+                    params: { ticketId: pendingTicket.id }
+                  })
+                }
+              />
+            </div>
+          </Section>
+        )}
+
+        <Section title={t("support.faq")}>
+          <SupportFaq />
+        </Section>
+
+        <Stack
+          direction="column"
+          alignItems="center"
+          flexShrink={0}
+          css={{ gap: 6, marginTop: "auto" }}
+        >
+          <Typography level="body-sm" textColor="muted" textAlign="center">
+            {isLoggedIn
+              ? t("support.contactEmailLoggedIn", { email: SUPPORT_EMAIL })
+              : t("support.contactEmailGuest", { email: SUPPORT_EMAIL })}
+          </Typography>
+          <Stack direction="row" justifyContent="center" flexWrap="wrap">
+            <Button
+              size="sm"
+              variant="plain"
+              color="neutral"
+              onClick={() => openLegalPage("privacy")}
+            >
               {t("support.privacyPolicy")}
             </Button>
-            <Button variant="soft" onClick={() => openLegalPage("tos")}>
+            <Button
+              size="sm"
+              variant="plain"
+              color="neutral"
+              onClick={() => openLegalPage("tos")}
+            >
               {t("support.termsOfService")}
             </Button>
           </Stack>
-
-          <Section title={t("support.faq")}>
-            <Stack direction="column" spacing={2}>
-              {faqKeys.map((key) => (
-                <Paper
-                  key={key}
-                  variant="soft"
-                  borderRadius={12}
-                  p={2}
-                  direction="column"
-                  spacing={0.75}
-                >
-                  <Typography fontWeight={600}>
-                    {t(`support.faqItems.${key}.q`)}
-                  </Typography>
-                  <Typography level="body-sm" textColor="muted">
-                    {t(`support.faqItems.${key}.a`)}
-                  </Typography>
-                </Paper>
-              ))}
-            </Stack>
-          </Section>
-
-          <Section title={t("support.quickLinks")}>
-            <Stack direction="column" spacing={1}>
-              {quickLinkItems.map((item) => (
-                <QuickLink
-                  key={item.key}
-                  icon={item.icon}
-                  label={t(`support.quickLinkItems.${item.key}.label`)}
-                  hint={t(`support.quickLinkItems.${item.key}.hint`)}
-                />
-              ))}
-            </Stack>
-          </Section>
-
-          <Section title={t("support.contactUs")}>
-            <Typography>
-              {isLoggedIn
-                ? t("support.contactEmailLoggedIn", { email: SUPPORT_EMAIL })
-                : t("support.contactEmailGuest", { email: SUPPORT_EMAIL })}
-            </Typography>
-          </Section>
-        </Paper>
+        </Stack>
       </Stack>
-    </Stack>
+    </SupportLayout>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Stack direction="column" spacing={1.5} width="100%" mt={2}>
-      <Typography level="h6">{title}</Typography>
+    <Stack direction="column" flexShrink={0} css={{ gap: 12 }}>
+      <Typography level="title-md" fontWeight={700}>
+        {title}
+      </Typography>
       {children}
-    </Stack>
-  );
-}
-
-function QuickLink({
-  icon,
-  label,
-  hint
-}: {
-  icon: ReactNode;
-  label: string;
-  hint: string;
-}) {
-  return (
-    <Stack direction="row" spacing={1.25} alignItems="flex-start">
-      {icon}
-      <Stack direction="column" spacing={0.25}>
-        <Typography fontWeight={600}>{label}</Typography>
-        <Typography level="body-sm" textColor="muted">
-          {hint}
-        </Typography>
-      </Stack>
     </Stack>
   );
 }

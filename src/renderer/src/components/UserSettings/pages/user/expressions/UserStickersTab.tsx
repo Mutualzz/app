@@ -7,7 +7,8 @@ import { Snowflake } from "@mutualzz/client";
 import { ExpressionType } from "@mutualzz/types";
 import { generateHash } from "@utils/index";
 import { useModal } from "@contexts/Modal.context";
-import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
+import { useSettingsScrollParent } from "@components/Settings/SettingsScroll.context";
 import type { Expression } from "@stores/objects/Expression";
 import { AnimatedStack } from "@components/Animated/AnimatedStack";
 import { dynamicElevation } from "@mutualzz/ui-core";
@@ -16,6 +17,7 @@ import { TrashIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@components/Tooltip";
 import { ExpressionEditor } from "@renderer/components/Expression/ExpressionEditor";
 import { useTranslation } from "react-i18next";
+import { Virtuoso } from "react-virtuoso";
 
 const StickerItem = observer(({ expression }: { expression: Expression }) => {
   const { t } = useTranslation("settings");
@@ -69,6 +71,7 @@ const StickerItem = observer(({ expression }: { expression: Expression }) => {
 const UserStickersTab = observer(() => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
+  const scrollParent = useSettingsScrollParent();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { openModal } = useModal();
@@ -141,14 +144,7 @@ const UserStickersTab = observer(() => {
       </Stack>
 
       {staticStickers.length > 0 && (
-        <Paper
-          borderRadius={12}
-          variant="outlined"
-          direction="column"
-          maxHeight={300}
-          overflowY="auto"
-          width={600}
-        >
+        <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
           <Typography level="body-lg" ml={2.5} my={2.5}>
             {t("expressions.stickers")}
           </Typography>
@@ -164,23 +160,22 @@ const UserStickersTab = observer(() => {
             <Typography>{t("expressions.image")}</Typography>
             <Typography flex={1}>{t("expressions.name")}</Typography>
           </Stack>
-          <Stack direction="column">
-            {staticStickers.map((expression) => (
-              <StickerItem key={expression.id} expression={expression} />
-            ))}
-          </Stack>
-        </Paper>
+          {scrollParent && (
+            <Virtuoso
+              customScrollParent={scrollParent}
+              data={staticStickers}
+              computeItemKey={(_, expression) => expression.id}
+              increaseViewportBy={300}
+              itemContent={(_, expression) => (
+                <StickerItem expression={expression} />
+              )}
+            />
+          )}
+        </SettingsCard>
       )}
 
       {animatedStickers.length > 0 && (
-        <Paper
-          borderRadius={12}
-          variant="outlined"
-          direction="column"
-          maxHeight={300}
-          overflowY="auto"
-          width={600}
-        >
+        <SettingsCard px={0} py={0} spacing={0} overflow="hidden">
           <Typography level="body-lg" ml={2.5} my={2.5}>
             {t("expressions.animatedStickers")}
           </Typography>
@@ -196,12 +191,18 @@ const UserStickersTab = observer(() => {
             <Typography>{t("expressions.image")}</Typography>
             <Typography flex={1}>{t("expressions.name")}</Typography>
           </Stack>
-          <Stack direction="column">
-            {animatedStickers.map((expression) => (
-              <StickerItem key={expression.id} expression={expression} />
-            ))}
-          </Stack>
-        </Paper>
+          {scrollParent && (
+            <Virtuoso
+              customScrollParent={scrollParent}
+              data={animatedStickers}
+              computeItemKey={(_, expression) => expression.id}
+              increaseViewportBy={300}
+              itemContent={(_, expression) => (
+                <StickerItem expression={expression} />
+              )}
+            />
+          )}
+        </SettingsCard>
       )}
 
       {stickers.length === 0 && (

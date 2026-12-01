@@ -1,5 +1,4 @@
 import { MemberNicknameModal } from "@components/Modals/MemberNicknameModal";
-import { SpaceProfileModal } from "@components/Modals/SpaceProfileModal";
 import { observer } from "mobx-react-lite";
 import type { Space } from "@stores/objects/Space";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
@@ -22,7 +21,14 @@ import { toast } from "react-toastify";
 import { MemberKick } from "@components/Modals/MemberKick";
 import { MemberBan } from "@components/Modals/MemberBan";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
-import { ArrowLeftIcon, FlagIcon, UserMinusIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  FlagIcon,
+  LinkIcon,
+  UserMinusIcon
+} from "@phosphor-icons/react";
+import { buildProfileUrl } from "@utils/appUrl";
+import { copyText } from "@utils/copyText";
 import { type AccountStore } from "@stores/Account.store";
 import { Snowflake } from "@mutualzz/client";
 import { InviteType } from "@mutualzz/types";
@@ -51,6 +57,13 @@ export const UserContextMenu = observer(
     const { clearMenu } = useMenu();
 
     const isSelf = app.account?.id === user.id;
+
+    const copyProfileLink = async () => {
+      await copyText(buildProfileUrl(user.username));
+      toast.success(tSpace("invites.copiedToClipboard"));
+      clearMenu();
+    };
+
     const isViewerStaff = app.account?.isStaff ?? false;
 
     useEffect(() => {
@@ -96,9 +109,10 @@ export const UserContextMenu = observer(
     const streamMuted = app.voice.isScreenStreamMuted(user.id);
     const userVoiceVolume = app.voice.getUserVoiceVolume(user.id);
     const userVoiceMuted = app.voice.isUserVoiceMuted(user.id);
+    const userVoiceChannelId = app.voiceStates.get(user.id)?.channelId;
     const inSameVoiceChannel =
-      Boolean(voiceState?.channelId) &&
-      voiceState?.channelId === app.voice.currentChannelId;
+      Boolean(userVoiceChannelId) &&
+      userVoiceChannelId === app.voice.currentChannelId;
 
     const relationship = app.relationships.getForMe(user.id);
     const isBlocked = relationship?.isBlocked ?? false;
@@ -358,11 +372,18 @@ export const UserContextMenu = observer(
                 clearMenu();
                 navigate({
                   to: "/users/$username",
-                  params: { username: user.username }
+                  params: { username: user.username },
+                  search: member ? { spaceId: member.spaceId } : {}
                 });
               }}
             >
               {t("contextMenu.viewProfile")}
+            </ContextItem>
+            <ContextItem
+              onClick={() => void copyProfileLink()}
+              endDecorator={<LinkIcon weight="fill" />}
+            >
+              {t("contextMenu.copyProfileLink")}
             </ContextItem>
             <ContextItem
               onClick={() => {
@@ -376,10 +397,10 @@ export const UserContextMenu = observer(
               <ContextItem
                 onClick={() => {
                   clearMenu();
-                  openModal(
-                    `space-profile-${space.id}`,
-                    <SpaceProfileModal space={space} />
-                  );
+                  navigate({
+                    to: "/profile",
+                    search: { spaceId: space.id }
+                  });
                 }}
               >
                 {tSpace("spaceProfile.menuEdit")}
@@ -393,11 +414,18 @@ export const UserContextMenu = observer(
                 clearMenu();
                 navigate({
                   to: "/users/$username",
-                  params: { username: user.username }
+                  params: { username: user.username },
+                  search: member ? { spaceId: member.spaceId } : {}
                 });
               }}
             >
               {t("contextMenu.viewProfile")}
+            </ContextItem>
+            <ContextItem
+              onClick={() => void copyProfileLink()}
+              endDecorator={<LinkIcon weight="fill" />}
+            >
+              {t("contextMenu.copyProfileLink")}
             </ContextItem>
             {space && member && canManageNickname && (
               <ContextItem

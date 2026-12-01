@@ -11,9 +11,11 @@ import {
   AlarmIcon,
   BellIcon,
   PaperPlaneTiltIcon,
+  PlanetIcon,
   WarningCircleIcon,
   XIcon
 } from "@phosphor-icons/react";
+import { useNavigate } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
@@ -26,6 +28,7 @@ import {
   type InboxTab,
   useJumpToMessage
 } from "./InboxParts";
+import { spaceNotificationText } from "./spaceNotificationText";
 
 const EntryRow = styled("div")(({ theme }) => ({
   display: "flex",
@@ -88,7 +91,8 @@ const NotificationEntry = observer(
   }) => {
     const app = useAppStore();
     const { theme } = useTheme();
-    const { t } = useTranslation("common");
+    const { t, i18n } = useTranslation("common");
+    const navigate = useNavigate();
     const jumpTo = useJumpToMessage();
 
     const location = notification.channelId
@@ -155,6 +159,25 @@ const NotificationEntry = observer(
             }),
             onOpen: () => onSelectTab("scheduled")
           };
+        case "space_flag_granted":
+        case "space_flag_revoked":
+        case "space_vanity_changed":
+        case "space_partner_rejected": {
+          const spaceId = notification.data.spaceId;
+          return {
+            leading: (
+              <IconBubble>
+                <PlanetIcon weight="fill" />
+              </IconBubble>
+            ),
+            text: spaceNotificationText(notification, i18n.t),
+            onOpen:
+              spaceId && app.spaces.get(spaceId)
+                ? () =>
+                    navigate({ to: "/spaces/$spaceId", params: { spaceId } })
+                : undefined
+          };
+        }
       }
     })();
 

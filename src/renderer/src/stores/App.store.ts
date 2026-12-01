@@ -1,3 +1,4 @@
+import { LinkResolverStore } from "./LinkResolver.store";
 import { Logger } from "@mutualzz/logger";
 import {
   type APIPrivateUser,
@@ -29,6 +30,8 @@ import { VoiceStore } from "@stores/Voice.store";
 import { VoiceStatesStore } from "@stores/VoiceStates.store";
 import { ExpressionsStore } from "@stores/Expressions.store";
 import { CallStore } from "@stores/Call.store";
+import { CallStageStore } from "@stores/CallStage.store";
+import type { CallPlayerCorner } from "@components/Call/player/callPlayer.utils";
 import { SoundStore } from "@stores/Sound.store";
 import { webTokenStorage } from "@storages/webTokenStorage";
 import type { TokenStorage } from "@renderer/types";
@@ -97,6 +100,7 @@ export class AppStore {
     showError: (message) => toast.error(message)
   };
   bookmarks = new BookmarkStore(this.inboxDeps);
+  linkResolver = new LinkResolverStore(this);
   announcer = new AnnouncerStore();
   reminders = new ReminderStore(this.inboxDeps);
   scheduledMessages = new ScheduledMessageStore(this.inboxDeps);
@@ -110,20 +114,23 @@ export class AppStore {
   spaceNotifications = new SpaceNotificationSettingsStore(this);
   joiningSpace?: APISpacePartial | null = null;
   joiningInviteCode?: string | null = null;
+  onboardingSpaceId: string | null = null;
   queryClient: QueryClient;
   memberListVisible = true;
   voiceChatVisible = false;
   dontShowLinkWarning = false;
-  onboardingCompleted = false;
 
   channelListWidth = 320;
   dmChannelListWidth = 320;
   voiceChatWidth = 500;
-  dmCallViewHeight = 320;
+  dmCallViewHeight = 260;
+  dmCallVideoHeight = 480;
+  callPlayerCorner: CallPlayerCorner = "bottomRight";
 
   voice = new VoiceStore(this);
   voiceStates = new VoiceStatesStore(this);
   calls = new CallStore(this);
+  callStage = new CallStageStore(this);
   sounds = new SoundStore(this);
 
   versions: {
@@ -161,7 +168,7 @@ export class AppStore {
       name: "AppStoreTransient",
       properties: ["joiningSpace", "joiningInviteCode"],
       storage: localStorage,
-      expireIn: 60 * 1000, // 1 minute in milliseconds
+      expireIn: 15 * 60 * 1000,
       removeOnExpiration: true
     });
 
@@ -175,9 +182,11 @@ export class AppStore {
         "badgeColor",
         "voiceChatWidth",
         "dmCallViewHeight",
+        "dmCallVideoHeight",
+        "callPlayerCorner",
         "keyboardShortcuts",
         "voiceShortcutsWorkEverywhere",
-        "onboardingCompleted"
+        "onboardingSpaceId"
       ],
       storage: localStorage
     }).then(this.cleanUpKeyboardShortcuts);
@@ -220,15 +229,7 @@ export class AppStore {
   }
 
   get needsOnboarding() {
-    if (!this.isGatewayReady || !this.account) return false;
-    if (this.onboardingCompleted) return false;
-    if (this.spaces.all.length > 0) return false;
-    if (this.relationships.friends.length > 0) return false;
-    return true;
-  }
-
-  completeOnboarding() {
-    this.onboardingCompleted = true;
+    return (this.settings?.onboardingStep ?? null) !== null;
   }
 
   setBadgeColor(color: string) {
@@ -414,7 +415,15 @@ export class AppStore {
   }
 
   setDmCallViewHeight(height: number) {
-    this.dmCallViewHeight = Math.min(560, Math.max(240, height));
+    this.dmCallViewHeight = Math.min(560, Math.max(200, height));
+  }
+
+  setDmCallVideoHeight(height: number) {
+    this.dmCallVideoHeight = Math.min(1200, Math.max(280, height));
+  }
+
+  setCallPlayerCorner(corner: CallPlayerCorner) {
+    this.callPlayerCorner = corner;
   }
 
   setChannelListWidth(width: number) {
@@ -423,6 +432,10 @@ export class AppStore {
 
   setDontShowLinkWarning(val: boolean) {
     this.dontShowLinkWarning = val;
+  }
+
+  setOnboardingSpace(spaceId: string | null) {
+    this.onboardingSpaceId = spaceId;
   }
 
   setJoining(code?: string | null, space?: APISpacePartial | null) {
@@ -539,6 +552,7 @@ export class AppStore {
       this.hasBootstrapped = false;
       this.account = null;
       this.mode = null;
+      this.onboardingSpaceId = null;
       this.keyboardShortcuts = {};
       this.voiceShortcutsWorkEverywhere = false;
       this.badgeColor = "#e03131";
@@ -572,6 +586,7 @@ export class AppStore {
       this.spaces.clear();
       this.spaceNotifications.clear();
       this.bookmarks.clear();
+      this.linkResolver.clear();
       this.reminders.clear();
       this.scheduledMessages.clear();
       this.notifications.clear();

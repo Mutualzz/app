@@ -5,9 +5,10 @@ import { Tooltip } from "@components/Tooltip";
 import { useAppStore } from "@hooks/useStores";
 import { formatColor, PROFILE_CANVAS_REF_WIDTH } from "@mutualzz/ui-core";
 import {
-  Box,
   ButtonGroup,
   Divider,
+  Option,
+  Select,
   Stack,
   Typography,
   useTheme
@@ -70,7 +71,12 @@ interface Props {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
+  spaceOptions?: { id: string; name: string }[];
+  selectedSpaceId?: string | null;
+  onSelectedSpaceChange?: (spaceId: string | null) => void;
 }
+
+const MAIN_PROFILE_OPTION = "main";
 
 export const ProfileEditorToolbar = observer(
   ({
@@ -88,7 +94,10 @@ export const ProfileEditorToolbar = observer(
     canUndo,
     canRedo,
     onUndo,
-    onRedo
+    onRedo,
+    spaceOptions,
+    selectedSpaceId = null,
+    onSelectedSpaceChange
   }: Props) => {
     const { t } = useTranslation("settings");
     const app = useAppStore();
@@ -290,7 +299,35 @@ export const ProfileEditorToolbar = observer(
           </>
         )}
 
-        <Box css={{ marginLeft: "auto", paddingLeft: 8, flexShrink: 0 }}>
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1}
+          css={{ marginLeft: "auto", paddingLeft: 8, flexShrink: 0 }}
+        >
+          {spaceOptions && spaceOptions.length > 0 && onSelectedSpaceChange && (
+            <Select
+              size="sm"
+              value={selectedSpaceId ?? MAIN_PROFILE_OPTION}
+              aria-label={t("profile.spaceProfile.switcherLabel")}
+              onValueChange={(value) => {
+                const nextValue = String(value);
+                onSelectedSpaceChange(
+                  nextValue === MAIN_PROFILE_OPTION ? null : nextValue
+                );
+              }}
+              css={{ width: 180 }}
+            >
+              <Option variant="plain" value={MAIN_PROFILE_OPTION}>
+                {t("profile.spaceProfile.mainProfile")}
+              </Option>
+              {spaceOptions.map((space) => (
+                <Option variant="plain" key={space.id} value={space.id}>
+                  {space.name}
+                </Option>
+              ))}
+            </Select>
+          )}
           <ButtonGroup
             toggleable
             exclusive
@@ -305,7 +342,7 @@ export const ProfileEditorToolbar = observer(
               </Button>
             ))}
           </ButtonGroup>
-        </Box>
+        </Stack>
       </Paper>
     );
   }

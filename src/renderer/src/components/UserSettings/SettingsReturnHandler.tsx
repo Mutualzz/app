@@ -1,15 +1,16 @@
 import { UserSettingsModal } from "@components/UserSettings/UserSettingsModal";
-import type { UserSettingsPage } from "@components/UserSettings/UserSettings.context";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import i18n from "../../i18n";
+import { useRouter } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 import { toast } from "react-toastify";
-import { hasPendingDiscordImportGuild } from "@renderer/utils/discordImportReturn";
+import { DISCORD_IMPORT_PAGE } from "@renderer/utils/discordImportReturn";
 
 export const SettingsReturnHandler = observer(() => {
   const app = useAppStore();
+  const router = useRouter();
   const { openModal, isModalOpen } = useModal();
 
   useEffect(() => {
@@ -20,13 +21,13 @@ export const SettingsReturnHandler = observer(() => {
       if (!page) return;
 
       sessionStorage.removeItem("settings-return");
-      const isImportReturn = hasPendingDiscordImportGuild();
+      const isImportReturn = page === DISCORD_IMPORT_PAGE;
+      const isInOnboarding =
+        app.needsOnboarding || router.state.location.pathname === "/onboarding";
+      if (isImportReturn && isInOnboarding) return;
 
       if (!isModalOpen("user-settings")) {
-        openModal(
-          "user-settings",
-          <UserSettingsModal redirectTo={page as UserSettingsPage} />
-        );
+        openModal("user-settings", <UserSettingsModal redirectTo={page} />);
       }
 
       if (!isImportReturn)
@@ -38,7 +39,14 @@ export const SettingsReturnHandler = observer(() => {
     openReturn();
     window.addEventListener("settings-return", openReturn);
     return () => window.removeEventListener("settings-return", openReturn);
-  }, [app.token, app.isGatewayReady, isModalOpen, openModal]);
+  }, [
+    app.token,
+    app.isGatewayReady,
+    isModalOpen,
+    openModal,
+    app.needsOnboarding,
+    router
+  ]);
 
   return null;
 });

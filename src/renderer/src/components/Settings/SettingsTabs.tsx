@@ -1,0 +1,100 @@
+import type { CSSObject } from "@emotion/react";
+import {
+  mixTransparent,
+  themeColorVar,
+  typographyColorVar
+} from "@mutualzz/ui-core";
+import { Stack } from "@mutualzz/ui-web";
+import { type KeyboardEvent, type ReactNode, useRef } from "react";
+
+export interface SettingsTab<TId extends string> {
+  id: TId;
+  label: ReactNode;
+}
+
+interface Props<TId extends string> {
+  label: string;
+  tabs: SettingsTab<TId>[];
+  current: TId;
+  onChange: (id: TId) => void;
+}
+
+const tabStyles: CSSObject = {
+  appearance: "none",
+  border: "none",
+  padding: "7px 14px",
+  borderRadius: 9,
+  fontFamily: "inherit",
+  fontSize: 14,
+  cursor: "pointer",
+  transition: "background-color 0.12s ease, color 0.12s ease",
+  "&:focus-visible": {
+    outline: `2px solid ${themeColorVar("primary")}`,
+    outlineOffset: 2
+  }
+};
+
+export const SettingsTabs = <TId extends string>({
+  label,
+  tabs,
+  current,
+  onChange
+}: Props<TId>) => {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step =
+      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+
+    event.preventDefault();
+    const index = tabs.findIndex((tab) => tab.id === current);
+    const nextIndex = (index + step + tabs.length) % tabs.length;
+    onChange(tabs[nextIndex].id);
+    listRef.current
+      ?.querySelectorAll<HTMLButtonElement>("[role=tab]")
+      [nextIndex]?.focus();
+  };
+
+  return (
+    <Stack
+      ref={listRef}
+      role="tablist"
+      aria-label={label}
+      direction="row"
+      flexWrap="wrap"
+      spacing={1}
+      onKeyDown={handleKeyDown}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.id === current;
+
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+            css={{
+              ...tabStyles,
+              fontWeight: selected ? 700 : 500,
+              color: typographyColorVar(selected ? "primary" : "secondary"),
+              backgroundColor: selected
+                ? mixTransparent(themeColorVar("primary"), 22)
+                : "transparent",
+              "&:hover": {
+                backgroundColor: selected
+                  ? mixTransparent(themeColorVar("primary"), 22)
+                  : mixTransparent(typographyColorVar("primary"), 8)
+              }
+            }}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </Stack>
+  );
+};

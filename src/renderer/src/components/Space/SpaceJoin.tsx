@@ -24,8 +24,8 @@ interface Props {
 const exampleLink = "https://mutualzz.com/invite/fJ2XlEuD";
 
 const regex = import.meta.env.DEV
-  ? /^(?:(?:https?:\/\/)?(?:www\.)?localhost:1420\/invite\/)?([A-Za-z0-9_-]{8,})$/
-  : /^(?:(?:https?:\/\/)?(?:www\.)?mutualzz\.com\/invite\/)?([A-Za-z0-9_-]{8,})$/;
+  ? /^(?:(?:https?:\/\/)?(?:www\.)?localhost:1420\/invite\/)?([A-Za-z0-9_-]{3,})$/
+  : /^(?:(?:https?:\/\/)?(?:www\.)?mutualzz\.com\/invite\/)?([A-Za-z0-9_-]{3,})$/;
 
 export const SpaceJoin = observer(({ setCreating }: Props) => {
   const { t } = useTranslation("auth");

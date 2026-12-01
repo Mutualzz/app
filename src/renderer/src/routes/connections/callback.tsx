@@ -6,11 +6,18 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
+import { readConnectionCallback } from "@renderer/utils/connectionCallback";
+import {
+  isAppOAuthState,
+  takeOAuthVerifier
+} from "@renderer/utils/oauthVerifier";
 
 type ConnectionsCallbackSearch = Record<string, string | undefined>;
 
 export const Route = createFileRoute("/connections/callback")({
-  validateSearch: (search: Record<string, unknown>): ConnectionsCallbackSearch => {
+  validateSearch: (
+    search: Record<string, unknown>
+  ): ConnectionsCallbackSearch => {
     const out: ConnectionsCallbackSearch = {};
     for (const [key, value] of Object.entries(search)) {
       if (typeof value === "string") out[key] = value;
@@ -27,28 +34,6 @@ export const Route = createFileRoute("/connections/callback")({
   })
 });
 
-function readCallbackParams() {
-  const params = new URLSearchParams(window.location.search);
-  const openid: Record<string, string> = {};
-  let state = "";
-  let code: string | undefined;
-  let iss: string | undefined;
-  let error: string | undefined;
-
-  for (const [key, value] of params.entries()) {
-    if (key.startsWith("openid.")) {
-      openid[key] = value;
-      continue;
-    }
-    if (key === "state") state = value;
-    else if (key === "code") code = value;
-    else if (key === "iss") iss = value;
-    else if (key === "error") error = value;
-  }
-
-  return { openid, state, code, iss, error };
-}
-
 function ConnectionsCallback() {
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
@@ -59,20 +44,26 @@ function ConnectionsCallback() {
     startedRef.current = true;
 
     const run = async () => {
-      const { openid, state, code, iss, error } = readCallbackParams();
+      const { openid, state, code, iss, error } = readConnectionCallback(
+        new URLSearchParams(window.location.search)
+      );
 
       if (error || !state) {
         setFailed(true);
-        toast.error(
-          i18n.t("connections.connectError", { ns: "settings" })
-        );
+        toast.error(i18n.t("connections.connectError", { ns: "settings" }));
         await navigate({ to: "/@me", replace: true });
+        return;
+      }
+
+      if (isAppOAuthState(state)) {
+        window.location.href = `mutualzz://connections/callback${window.location.search}`;
         return;
       }
 
       try {
         const body: Record<string, unknown> = {
           state,
+          verifier: takeOAuthVerifier(state),
           code,
           iss
         };
@@ -91,38 +82,26 @@ function ConnectionsCallback() {
 
         if (!res.ok) throw new Error("complete failed");
         const data = (await res.json()) as {
-          returnTo?: string;
           provider?: string;
         };
         sessionStorage.removeItem("mutualzz.connections.provider");
 
-        const returnTo = data.returnTo ?? "";
-        const opensApp = returnTo.startsWith("mutualzz://");
-        if (!opensApp) {
-          toast.success(
-            i18n.t("connections.connectedToast", {
-              ns: "settings",
-              provider: data.provider
-                ? i18n.t(`connections.${data.provider}.name`, {
-                    ns: "settings",
-                    defaultValue: data.provider
-                  })
-                : i18n.t("connections.accountFallback", { ns: "settings" })
-            })
-          );
-        }
-
-        if (opensApp) {
-          window.location.href = returnTo;
-          return;
-        }
+        toast.success(
+          i18n.t("connections.connectedToast", {
+            ns: "settings",
+            provider: data.provider
+              ? i18n.t(`connections.${data.provider}.name`, {
+                  ns: "settings",
+                  defaultValue: data.provider
+                })
+              : i18n.t("connections.accountFallback", { ns: "settings" })
+          })
+        );
 
         await navigate({ to: "/@me", replace: true });
       } catch {
         setFailed(true);
-        toast.error(
-          i18n.t("connections.connectError", { ns: "settings" })
-        );
+        toast.error(i18n.t("connections.connectError", { ns: "settings" }));
         await navigate({ to: "/@me", replace: true });
       }
     };

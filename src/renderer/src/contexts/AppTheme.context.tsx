@@ -20,7 +20,7 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
   const app = useAppStore();
   const themeProviderRef = useRef<ThemeProviderRef>(null);
   const prefersDark = usePrefersDark();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   const uiLabels = useMemo(
     () => ({
@@ -28,7 +28,19 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
       increment: t("a11y.increment"),
       decrement: t("a11y.decrement"),
       showPassword: t("a11y.showPassword"),
-      selectPlaceholder: t("select.placeholder")
+      selectPlaceholder: t("select.placeholder"),
+      previousMonth: t("datePicker.previousMonth"),
+      nextMonth: t("datePicker.nextMonth"),
+      previousYear: t("datePicker.previousYear"),
+      nextYear: t("datePicker.nextYear"),
+      previousYears: t("datePicker.previousYears"),
+      nextYears: t("datePicker.nextYears"),
+      chooseDate: t("datePicker.chooseDate"),
+      chooseTime: t("datePicker.chooseTime"),
+      hours: t("datePicker.hours"),
+      minutes: t("datePicker.minutes"),
+      dayPeriod: t("datePicker.dayPeriod"),
+      done: t("datePicker.done")
     }),
     [t]
   );
@@ -44,7 +56,9 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
       () => ({
         userTheme: app.settings?.currentTheme,
         userIcon: app.settings?.currentIcon,
-        spaceThemeId: app.spaces.active?.themeId
+        spaceThemeId: app.needsOnboarding
+          ? undefined
+          : app.spaces.active?.themeId
       }),
       ({ userTheme, userIcon, spaceThemeId }) => {
         const request = ++themeRequest;
@@ -105,7 +119,9 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
 
   return (
     <ThemeProvider ref={themeProviderRef}>
-      <UiLabelsProvider labels={uiLabels}>{children}</UiLabelsProvider>
+      <UiLabelsProvider labels={uiLabels} locale={i18n.language}>
+        {children}
+      </UiLabelsProvider>
     </ThemeProvider>
   );
 });

@@ -1,6 +1,6 @@
 import type { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
 import { processCustomEmojiTokens } from "@mutualzz/client";
-import { getCustomEmoji } from "@utils/emojis/emojis";
+import { findCustomEmoji, getCustomEmoji } from "@utils/emojis/emojis";
 import { type Expression } from "@stores/objects/Expression";
 
 export const customEmojiPlugin = (md: MarkdownItAsync) => {
@@ -13,19 +13,20 @@ export const customEmojiPlugin = (md: MarkdownItAsync) => {
     }
   });
 
-  md.renderer.asyncRules.customEmoji = async (tokens, idx) => {
-    const token = tokens[idx];
-    const raw = token.content;
+  const renderEmoji = (emoji: Expression) =>
+    `<customemoji data-name="${md.utils.escapeHtml(emoji.name)}" data-url="${md.utils.escapeHtml(emoji.url)}" data-id="${md.utils.escapeHtml(emoji.id)}" data-animated="${emoji.animated}"></customemoji>`;
 
-    let emoji: Expression | null = null;
-    try {
-      emoji = await getCustomEmoji(raw);
-    } catch {
-    // ignore
-}
+  md.renderer.rules.customEmoji = (tokens, index, _options, env) => {
+    const emoji = findCustomEmoji(tokens[index].content);
+    if (emoji) return renderEmoji(emoji);
 
-    if (!emoji) return token.content;
+    env.hasPendingEmoji = true;
+    return "<pendingemoji></pendingemoji>";
+  };
 
-    return `<customemoji data-name="${md.utils.escapeHtml(emoji.name)}" data-url="${md.utils.escapeHtml(emoji.url)}" data-id="${md.utils.escapeHtml(emoji.id)}" data-animated="${emoji.animated}"></customemoji>`;
+  md.renderer.asyncRules.customEmoji = async (tokens, index) => {
+    const raw = tokens[index].content;
+    const emoji = await getCustomEmoji(raw).catch(() => null);
+    return emoji ? renderEmoji(emoji) : raw;
   };
 };

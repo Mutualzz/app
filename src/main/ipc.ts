@@ -37,6 +37,7 @@ import {
   setMediaUpdatedListener,
   startMediaWatcher
 } from "./media";
+import { isSessionLocked } from "./sessionLock";
 import { isWebUrl, openExternalUrl } from "./openExternal";
 
 const SERVICE = app.isPackaged ? "mutualzz" : "mutualzz-dev";
@@ -223,7 +224,7 @@ export function setupIPC(): void {
 
   ipcMain.handle("desktop:set-autostart", async (_, enabled: boolean) => {
     try {
-      setAutostart(enabled);
+      await setAutostart(enabled);
     } catch (err) {
       console.error("Failed to set autostart:", err);
       throw err;
@@ -232,7 +233,7 @@ export function setupIPC(): void {
 
   ipcMain.handle("desktop:get-autostart", async () => {
     try {
-      return getAutostart();
+      return await getAutostart();
     } catch (err) {
       console.error("Failed to get autostart:", err);
       return false;
@@ -332,25 +333,25 @@ export function setupIPC(): void {
   let idleThresholdSeconds = 5 * 60;
   let lastIdleState: string | null = null;
 
+  const reportIdleState = async () => {
+    const win = getMainWindow();
+    if (!win || win.isDestroyed()) return;
+    const isLocked = await isSessionLocked();
+    if (win.isDestroyed()) return;
+    const state = isLocked
+      ? "locked"
+      : powerMonitor.getSystemIdleState(idleThresholdSeconds);
+    if (state !== lastIdleState) {
+      lastIdleState = state;
+      win.webContents.send("idle:change", state);
+    }
+  };
+
   ipcMain.on("idle:set-threshold", (_, ms: number) => {
     idleThresholdSeconds = Math.max(60, Math.floor(ms / 1000));
     // Re-evaluate immediately so the new threshold takes effect without waiting for the next tick
-    const win = getMainWindow();
-    if (!win || win.isDestroyed()) return;
-    const state = powerMonitor.getSystemIdleState(idleThresholdSeconds);
-    if (state !== lastIdleState) {
-      lastIdleState = state;
-      win.webContents.send("idle:change", state);
-    }
+    void reportIdleState();
   });
 
-  setInterval(() => {
-    const win = getMainWindow();
-    if (!win || win.isDestroyed()) return;
-    const state = powerMonitor.getSystemIdleState(idleThresholdSeconds);
-    if (state !== lastIdleState) {
-      lastIdleState = state;
-      win.webContents.send("idle:change", state);
-    }
-  }, 30_000);
+  setInterval(() => void reportIdleState(), 30_000);
 }

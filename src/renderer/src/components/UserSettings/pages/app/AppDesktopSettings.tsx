@@ -1,8 +1,8 @@
 import { useAppStore } from "@hooks/useStores";
+import { IDLE_THRESHOLD_OPTIONS } from "@mutualzz/client";
 import { BADGE_COLOR_PRESETS } from "@mutualzz/types";
 import { formatColor } from "@mutualzz/ui-core";
-import { Checkbox, Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import { SCREEN_SHARE_QUALITY_OPTIONS } from "@utils/voiceSettings.utils";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { isElectron } from "@utils/index";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
@@ -12,11 +12,10 @@ import {
   SettingsSelectField,
   SettingsToggleRow
 } from "@components/UserSettings/SettingsField";
-import { MEDIA_APPS } from "@renderer/presence/mediaApps";
-import { Button } from "@renderer/components/Button";
 
 export const AppDesktopSettings = observer(() => {
   const { t } = useTranslation("settings");
+  const { t: tCommon } = useTranslation("common");
   const { theme } = useTheme();
   const app = useAppStore();
   const settings = app.settings;
@@ -29,11 +28,6 @@ export const AppDesktopSettings = observer(() => {
 
   if (!settings || !isElectron) return null;
 
-  const enabledMusicAppCount = MEDIA_APPS.filter(
-    (mediaApp) => !settings.disabledMusicApps.includes(mediaApp.applicationId)
-  ).length;
-  const allMusicAppsEnabled = enabledMusicAppCount === MEDIA_APPS.length;
-
   const handleLaunchAtLogin = (checked: boolean) => {
     setLaunchAtLogin(checked);
     void window.api?.desktop?.setAutostart?.(checked).catch(() => {
@@ -41,25 +35,29 @@ export const AppDesktopSettings = observer(() => {
     });
   };
 
-  const screenShareLabel = (value: string) => {
-    const key = {
-      "720p15": "desktop.screenShareQuality720p15",
-      "720p30": "desktop.screenShareQuality720p30",
-      "1080p30": "desktop.screenShareQuality1080p30",
-      "1080p60": "desktop.screenShareQuality1080p60",
-      source: "desktop.screenShareQualitySource"
-    }[value];
-    return key ? t(key) : value;
-  };
-
   return (
-    <Stack spacing={7.5} pt={2.5} pb={5} direction="column">
-      <SettingsSection title={t("desktop.title")}>
+    <Stack spacing={7.5} direction="column">
+      <SettingsSection>
         <SettingsToggleRow
           title={t("desktop.launchAtLogin")}
           description={t("desktop.launchAtLoginDescription")}
           checked={launchAtLogin}
           onChange={handleLaunchAtLogin}
+        />
+
+        <SettingsSelectField
+          title={t("notifications.idleTimeout")}
+          description={t("notifications.idleTimeoutDescription")}
+          value={settings.idleThresholdMs.toString()}
+          onChange={(value) => {
+            const idleThresholdMs = Number(value);
+            settings.setIdleThresholdMs(idleThresholdMs);
+            window.api.idle.setThreshold(idleThresholdMs);
+          }}
+          options={IDLE_THRESHOLD_OPTIONS.map((option) => ({
+            value: String(option.ms),
+            label: tCommon(option.labelKey, { count: option.count })
+          }))}
         />
 
         <Stack spacing={1.25} direction="column">
@@ -100,100 +98,6 @@ export const AppDesktopSettings = observer(() => {
               />
             ))}
           </Stack>
-        </Stack>
-
-        <SettingsToggleRow
-          title={t("desktop.screenShareIncludeAudio")}
-          description={t("desktop.screenShareIncludeAudioDescription")}
-          checked={settings.screenShareIncludeAudio}
-          onChange={(checked) => {
-            settings.setScreenShareIncludeAudio(checked);
-          }}
-        />
-
-        <SettingsSelectField
-          title={t("desktop.screenShareQuality")}
-          description={t("desktop.screenShareQualityDescription")}
-          value={settings.screenShareQuality}
-          onChange={(value) => {
-            settings.setScreenShareQuality(
-              value as typeof settings.screenShareQuality
-            );
-          }}
-          options={SCREEN_SHARE_QUALITY_OPTIONS.map((option) => ({
-            value: option.value,
-            label: screenShareLabel(option.value)
-          }))}
-        />
-
-        <SettingsToggleRow
-          title={t("desktop.shareRpcPresence")}
-          description={t("desktop.shareRpcPresenceDescription")}
-          checked={settings.shareRpcPresence}
-          onChange={(checked) => settings.setShareRpcPresence(checked)}
-        />
-
-        <Stack direction="column" spacing={2}>
-          <SettingsToggleRow
-            title={t("desktop.shareMusicActivity")}
-            description={t("desktop.shareMusicActivityDescription")}
-            checked={settings.shareMusicActivity}
-            onChange={(checked) => settings.setShareMusicActivity(checked)}
-          />
-          {settings.shareMusicActivity && (
-            <Stack direction="column" spacing={1}>
-              <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-              >
-                <Typography level="body-sm" textColor="muted">
-                  {t("desktop.musicAppsSelected", {
-                    selected: enabledMusicAppCount,
-                    total: MEDIA_APPS.length
-                  })}
-                </Typography>
-                <Button
-                  variant="plain"
-                  size="sm"
-                  onClick={() =>
-                    settings.setAllMusicAppsEnabled(!allMusicAppsEnabled)
-                  }
-                >
-                  {allMusicAppsEnabled
-                    ? t("desktop.selectNone")
-                    : t("desktop.selectAll")}
-                </Button>
-              </Stack>
-              <Stack
-                css={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-                  gap: 8
-                }}
-              >
-                {MEDIA_APPS.map((mediaApp) => {
-                  const isEnabled = !settings.disabledMusicApps.includes(
-                    mediaApp.applicationId
-                  );
-                  return (
-                    <Checkbox
-                      key={mediaApp.applicationId}
-                      size="sm"
-                      label={mediaApp.name}
-                      checked={isEnabled}
-                      onChange={() =>
-                        settings.setMusicAppEnabled(
-                          mediaApp.applicationId,
-                          !isEnabled
-                        )
-                      }
-                    />
-                  );
-                })}
-              </Stack>
-            </Stack>
-          )}
         </Stack>
       </SettingsSection>
     </Stack>

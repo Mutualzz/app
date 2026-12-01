@@ -153,8 +153,17 @@ const Landing = observer(() => {
         <Link href="/tos" underline="hover">
           Terms
         </Link>
+        <Link href="/guidelines" underline="hover">
+          Guidelines
+        </Link>
+        <Link href="/about" underline="hover">
+          About
+        </Link>
         <Link href="/privacy" underline="hover">
           Privacy
+        </Link>
+        <Link href="/disclaimer" underline="hover">
+          Disclaimer
         </Link>
         <Link href="/support" underline="hover">
           Support

@@ -69,6 +69,7 @@ import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { useAppStore } from "@hooks/useStores";
 import { toast } from "react-toastify";
 import {
@@ -101,6 +102,10 @@ interface Props {
   onDraftChange: (patch: Partial<ProfileDraftState>) => void;
   onBlocksChange: (blocks: APIProfileBlock[]) => void;
   onSelectBlock: (blockId: string | null) => void;
+  spaceSection?: ReactNode;
+  bioMaxLength?: number;
+  pronounsMaxLength?: number;
+  allowBannerUrl?: boolean;
 }
 
 const HASH_PATTERN = /^[a-f0-9_]+$/i;
@@ -151,7 +156,11 @@ export const ProfileBlockInspector = observer(
     onDistributeSelection,
     onDraftChange,
     onBlocksChange,
-    onSelectBlock
+    onSelectBlock,
+    spaceSection,
+    bioMaxLength = 512,
+    pronounsMaxLength = 32,
+    allowBannerUrl = true
   }: Props) => {
     const { t } = useTranslation("settings");
     const { theme } = useTheme();
@@ -160,6 +169,7 @@ export const ProfileBlockInspector = observer(
       format: "hexa"
     });
     const app = useAppStore();
+    const prefersReducedMotion = usePrefersReducedMotion();
     const { openModal } = useModal();
     const bannerInputRef = useRef<HTMLInputElement>(null);
     const backgroundInputRef = useRef<HTMLInputElement>(null);
@@ -181,13 +191,16 @@ export const ProfileBlockInspector = observer(
       draft.banner,
       ImageFormat.WebP,
       1024,
-      draft.banner?.startsWith("a_")
+      !prefersReducedMotion && draft.banner?.startsWith("a_")
     );
     const headerBlock = draft.blocks.find(
       (block): block is ProfileHeaderBlock => block.type === "header"
     );
     const backgroundPreview = profile.constructBackgroundUrlFrom(
-      draft.backgroundImage
+      draft.backgroundImage,
+      ImageFormat.WebP,
+      1024,
+      !prefersReducedMotion && draft.backgroundImage?.startsWith("a_")
     );
 
     const uploadAsset = async (
@@ -327,22 +340,26 @@ export const ProfileBlockInspector = observer(
               </>
             )}
 
+            {pageTab === "profile" && spaceSection}
+
             {pageTab === "profile" && (
               <>
                 <SettingCard>
                   <FieldLabel>{t("profile.editor.pronouns")}</FieldLabel>
                   <Input
                     value={draft.pronouns}
-                    maxLength={32}
-                    onChange={(e) =>
-                      onDraftChange({ pronouns: e.target.value.slice(0, 32) })
+                    maxLength={pronounsMaxLength}
+                    onChange={(event) =>
+                      onDraftChange({
+                        pronouns: event.target.value.slice(0, pronounsMaxLength)
+                      })
                     }
                     placeholder={t("profile.editor.pronounsPlaceholder")}
                   />
                   <FieldLabel>{t("profile.editor.bio")}</FieldLabel>
                   <ProfileMarkdownField
                     value={draft.bio}
-                    maxLength={512}
+                    maxLength={bioMaxLength}
                     minHeight={88}
                     onChange={(bio) => onDraftChange({ bio })}
                     placeholder={t("profile.editor.bioPlaceholder")}
@@ -368,22 +385,24 @@ export const ProfileBlockInspector = observer(
                       }}
                     />
                   )}
-                  <Input
-                    value={
-                      draft.banner && !HASH_PATTERN.test(draft.banner)
-                        ? draft.banner
-                        : ""
-                    }
-                    onChange={(event) =>
-                      onDraftChange({ banner: event.target.value || null })
-                    }
-                    placeholder={
-                      draft.banner
-                        ? t("profile.inspector.imageUploaded")
-                        : t("profile.inspector.pasteImageUrl")
-                    }
-                    type="text"
-                  />
+                  {allowBannerUrl && (
+                    <Input
+                      value={
+                        draft.banner && !HASH_PATTERN.test(draft.banner)
+                          ? draft.banner
+                          : ""
+                      }
+                      onChange={(event) =>
+                        onDraftChange({ banner: event.target.value || null })
+                      }
+                      placeholder={
+                        draft.banner
+                          ? t("profile.inspector.imageUploaded")
+                          : t("profile.inspector.pasteImageUrl")
+                      }
+                      type="text"
+                    />
+                  )}
                   <Stack direction="row" spacing={1}>
                     <Button
                       size="sm"

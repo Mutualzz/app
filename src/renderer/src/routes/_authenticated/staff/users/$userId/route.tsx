@@ -1,30 +1,41 @@
 import { Paper } from "@components/Paper";
-import { StaffUserSkeleton } from "@components/Skeletons";
+import { ListSkeleton } from "@components/Skeletons";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
+import { StaffReportsSection } from "@components/Staff/sections/StaffReportsSection";
 import { StaffUserActionsSection } from "@components/Staff/sections/StaffUserActionsSection";
 import { StaffUserAuditSection } from "@components/Staff/sections/StaffUserAuditSection";
 import { StaffUserFlagsSection } from "@components/Staff/sections/StaffUserFlagsSection";
 import { StaffUserInfoSection } from "@components/Staff/sections/StaffUserInfoSection";
 import { StaffUserNotesSection } from "@components/Staff/sections/StaffUserNotesSection";
 import { StaffUserSessionsSection } from "@components/Staff/sections/StaffUserSessionsSection";
-import { StaffUserSidebar } from "@components/Staff/StaffUserSidebar";
-import {
-  staffSectionTitleKeys,
-  type StaffSection
-} from "@components/Staff/staffSections";
+import { StaffSectionTabs } from "@components/Staff/StaffSectionTabs";
+import type { StaffSection } from "@components/Staff/staffSections";
 import { useAppStore } from "@hooks/useStores";
 import { BitField, userFlags } from "@mutualzz/bitfield";
 import type { APIPrivateUser } from "@mutualzz/types";
-import { Stack, Typography } from "@mutualzz/ui-web";
-import { UserIcon } from "@phosphor-icons/react";
+import { Avatar, Stack, Typography } from "@mutualzz/ui-web";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  buildProfileAvatarUrl,
+  getUserDisplayName
+} from "@utils/profileRoute.utils";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/_authenticated/staff/users/$userId")({
   component: StaffUserRoute
 });
+
+const sections = [
+  "info",
+  "flags",
+  "actions",
+  "sessions",
+  "notes",
+  "reports",
+  "audit"
+] as const satisfies readonly StaffSection[];
 
 function StaffUserRoute() {
   const { userId } = Route.useParams();
@@ -70,96 +81,94 @@ function StaffUserRoute() {
     navigate({ to: "/staff" });
   };
 
-  if (isLoading) return <StaffUserSkeleton label={tChat("loading")} />;
-
-  if (!user || error) {
-    return (
-      <Stack
-        flex={1}
-        height="100%"
-        width="100%"
-        justifyContent="center"
-        alignItems="center"
-      >
-        <Typography textColor="secondary">
-          {tSettings("profile.viewer.userNotFound")}
-        </Typography>
-      </Stack>
-    );
-  }
+  const goToLookup = () => navigate({ to: "/staff" });
 
   return (
     <Stack
-      direction="row"
       flex={1}
       height="100%"
+      minWidth={0}
+      overflow="auto"
       width="100%"
-      overflow="hidden"
+      direction="column"
     >
-      <StaffUserSidebar
-        user={user}
-        section={section}
-        onSectionChange={setSection}
+      <StaffPanelHeader
+        title={user ? getUserDisplayName(user) : t("nav.users")}
+        icon={user && <Avatar src={buildProfileAvatarUrl(user)} size={32} />}
+        titleDecorator={
+          user && (
+            <Typography level="body-sm" textColor="muted" whiteSpace="nowrap">
+              @{user.username}
+            </Typography>
+          )
+        }
+        backLabel={t("nav.lookup")}
+        onBack={goToLookup}
       />
 
-      <Stack
+      <Paper
         flex={1}
         height="100%"
         overflow="auto"
         width="100%"
+        spacing={3}
+        elevation={embossed ? 2 : 0}
         direction="column"
+        px={{ xs: "0.5rem", sm: 3 }}
+        py={{ xs: "0.5rem", sm: 3 }}
+        borderTop="0 !important"
+        borderLeft="0 !important"
+        borderBottom="0 !important"
+        borderBottomRightRadius={{ xs: "0.75rem", sm: "1.25rem", md: "1.5rem" }}
       >
-        <StaffPanelHeader
-          title={user.globalName || user.username}
-          icon={<UserIcon size={22} weight="fill" />}
-        />
+        {isLoading && <ListSkeleton label={tChat("loading")} count={4} />}
 
-        <Paper
-          flex={1}
-          height="100%"
-          overflow="auto"
-          width="100%"
-          spacing={1.5}
-          elevation={embossed ? 2 : 0}
-          direction="column"
-          px={{ xs: "0.5rem", sm: 3 }}
-          py={{ xs: "0.5rem", sm: 3 }}
-          borderTop="0 !important"
-          borderLeft="0 !important"
-          borderBottom="0 !important"
-        >
-          <Typography level="body-sm" textColor="muted" fontWeight={600}>
-            {t(staffSectionTitleKeys[section])}
+        {!isLoading && (!user || error) && (
+          <Typography level="body-sm" textColor="muted">
+            {tSettings("profile.viewer.userNotFound")}
           </Typography>
-          {section === "info" && (
-            <StaffUserInfoSection user={user} onUpdated={handleUpdated} />
-          )}
-          {section === "flags" && (
-            <StaffUserFlagsSection user={user} onUpdated={handleUpdated} />
-          )}
-          {section === "actions" && (
-            <StaffUserActionsSection
-              user={user}
-              onUpdated={handleUpdated}
-              onForcedLogout={handleForcedLogout}
-              onWarned={handleWarned}
-              onHardDeleted={handleHardDeleted}
+        )}
+
+        {user && !error && (
+          <>
+            <StaffSectionTabs
+              sections={sections}
+              section={section}
+              onSectionChange={setSection}
             />
-          )}
-          {section === "sessions" && (
-            <StaffUserSessionsSection
-              userId={user.id}
-              protectedTarget={
-                BitField.fromString(userFlags, user.flags.toString()).has(
-                  "Founder"
-                ) && !app.account?.isFounder
-              }
-            />
-          )}
-          {section === "notes" && <StaffUserNotesSection userId={user.id} />}
-          {section === "audit" && <StaffUserAuditSection userId={user.id} />}
-        </Paper>
-      </Stack>
+            {section === "info" && (
+              <StaffUserInfoSection user={user} onUpdated={handleUpdated} />
+            )}
+            {section === "flags" && (
+              <StaffUserFlagsSection user={user} onUpdated={handleUpdated} />
+            )}
+            {section === "actions" && (
+              <StaffUserActionsSection
+                user={user}
+                onUpdated={handleUpdated}
+                onForcedLogout={handleForcedLogout}
+                onWarned={handleWarned}
+                onHardDeleted={handleHardDeleted}
+              />
+            )}
+            {section === "sessions" && (
+              <StaffUserSessionsSection
+                userId={user.id}
+                protectedTarget={
+                  BitField.fromString(userFlags, user.flags.toString()).has(
+                    "Founder"
+                  ) && !app.account?.isFounder
+                }
+              />
+            )}
+            {section === "notes" && <StaffUserNotesSection userId={user.id} />}
+            {section === "reports" && (
+              <StaffReportsSection target={{ userId: user.id }} />
+            )}
+            {section === "audit" && <StaffUserAuditSection userId={user.id} />}
+          </>
+        )}
+      </Paper>
     </Stack>
   );
 }

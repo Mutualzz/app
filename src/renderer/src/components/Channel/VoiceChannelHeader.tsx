@@ -1,3 +1,4 @@
+import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
 import { useElapsedClock } from "@hooks/useElapsedClock";
@@ -51,9 +52,11 @@ export const VoiceChannelHeader = observer(({ channel }: Props) => {
                 }}
                 orientation="vertical"
               />
-              <Typography level="label-sm" textColor="muted">
-                {channel.topic}
-              </Typography>
+              <MarkdownRenderer
+                level="label-sm"
+                textColor="muted"
+                value={channel.topic}
+              />
             </>
           )}
         </Stack>

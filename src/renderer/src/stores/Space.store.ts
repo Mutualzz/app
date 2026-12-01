@@ -123,6 +123,15 @@ export class SpaceStore {
     return this.spaces.get(id);
   }
 
+  findRole(roleId: Snowflake) {
+    for (const space of this.spaces.values()) {
+      const role = space.roles.get(roleId);
+      if (role) return role;
+    }
+
+    return undefined;
+  }
+
   remove(id: Snowflake) {
     this.spaces.delete(id);
   }

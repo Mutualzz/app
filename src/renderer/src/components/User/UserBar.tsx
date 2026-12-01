@@ -229,7 +229,7 @@ export const UserBar = observer(() => {
                 <IconButton
                   disabled={!canHangup}
                   onClick={() => {
-                    void app.voice.hangupCurrentDmCall();
+                    void app.voice.leave();
                   }}
                 >
                   <PhoneIcon

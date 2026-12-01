@@ -152,9 +152,11 @@ export const Link = observer(({ href, onClick, ...props }: LinkProps) => {
   const url = URL.parse(href || "");
   const isUnsafe =
     !!url && (url.protocol === "http:" || url.host.startsWith("localhost"));
-  const isInternal = !!url && url.hostname.startsWith("mutualzz.com");
+  const isInternal = url?.hostname === "mutualzz.com";
   const isSafe =
-    !!url && url.hostname.endsWith("mutualzz.com") && url.protocol === "https:";
+    !!url &&
+    (isInternal || url.hostname.endsWith(".mutualzz.com")) &&
+    url.protocol === "https:";
 
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (!url) {

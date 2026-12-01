@@ -1,7 +1,13 @@
-import { Input, type InputProps, Stack, Typography } from "@mutualzz/ui-web";
+import {
+  type DateTimeType,
+  Input,
+  type InputProps,
+  Stack,
+  Typography
+} from "@mutualzz/ui-web";
 import type { ReactNode } from "react";
 
-type InputWithLabelProps = InputProps & {
+type InputWithLabelProps = Exclude<InputProps, { type: DateTimeType }> & {
   name: string;
   description?: ReactNode;
   label?: ReactNode;

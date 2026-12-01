@@ -40,7 +40,8 @@ import { GlobalKeyboardShortcuts } from "@components/GlobalKeyboardShortcuts";
 import { LiveAnnouncer } from "@components/LiveAnnouncer";
 import { ContextMenuProvider } from "@contexts/ContextMenu.context";
 import { WindowTitleBarProvider } from "@contexts/WindowTitleBar.context";
-import { IncomingCallWatcher } from "@components/Call/IncomingCallWatcher";
+import { IncomingCallCard } from "@components/Call/IncomingCallCard";
+import { FloatingCallPlayer } from "@components/Call/player/FloatingCallPlayer";
 import { ModalRoot } from "@components/Modals/ModalRoot";
 import { SettingsReturnHandler } from "@components/UserSettings/SettingsReturnHandler";
 import { ChangelogPrompt } from "@components/Changelog/ChangelogPrompt";
@@ -50,6 +51,12 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { ToastHost } from "@components/Toast/ToastHost";
 import { toast } from "react-toastify";
+import type { DiscordOAuthExchangeResult } from "@mutualzz/client";
+import { readConnectionCallback } from "@renderer/utils/connectionCallback";
+import {
+  rememberOAuthVerifier,
+  takeOAuthVerifier
+} from "@renderer/utils/oauthVerifier";
 
 dayjs.extend(relativeTime);
 dayjs.extend(calendar, calendarStrings);
@@ -199,42 +206,93 @@ function RootComponent() {
           const authPath = url.pathname.replace(/^\/+/, "");
 
           if (authPath === "discord") {
-            const token = url.searchParams.get("token");
-            const pending = url.searchParams.get("pending");
-            const linked = url.searchParams.get("linked");
-            const importGuildId = url.searchParams.get("import");
-            const error = url.searchParams.get("error");
+            const code = url.searchParams.get("code");
+            const state = url.searchParams.get("state");
+            const verifier = state ? takeOAuthVerifier(state) : undefined;
+            if (!state || !verifier) return;
 
-            if (token) {
-              app.setToken(token);
+            const deniedReason = url.searchParams.get("error");
+            if (deniedReason === "access_denied") {
+              toast.info(i18n.t("settings:discordAuth.cancelled"), {
+                toastId: "discord-auth-cancelled"
+              });
+              return;
+            }
+            if (deniedReason || !code) {
+              toast.error(i18n.t("settings:discordAuth.error"), {
+                toastId: "discord-auth-error"
+              });
+              return;
+            }
+
+            const result = await app.rest
+              .post<DiscordOAuthExchangeResult>("auth/discord/exchange", {
+                code,
+                state,
+                verifier
+              })
+              .catch((exchangeError: unknown) => {
+                logger.error("Discord exchange failed", exchangeError);
+                return exchangeError as { status?: number };
+              });
+
+            if (!("result" in result)) {
+              toast.error(
+                result.status === 409
+                  ? i18n.t("settings:discordAuth.alreadyLinked")
+                  : i18n.t("settings:discordAuth.error"),
+                { toastId: "discord-auth-error" }
+              );
+            } else if (result.result === "token") {
+              app.setToken(result.token);
               await navigate({ to: "/app", replace: true });
-            } else if (pending) {
+            } else if (result.result === "pending") {
+              rememberOAuthVerifier(result.pendingId, verifier);
               await navigate({
                 to: "/register/discord",
                 replace: true,
-                search: { pending }
+                search: { pending: result.pendingId }
               });
-            } else if (linked) {
+            } else if (result.result === "linked") {
               sessionStorage.setItem("settings-return", "connections");
               const user = await app.rest.get<APIPrivateUser>("/@me");
               app.setUser(user);
               void app.profiles.resolve(user.id, true);
               window.dispatchEvent(new Event("settings-return"));
-            } else if (importGuildId) {
-              returnToDiscordImport(importGuildId);
-            } else if (error) {
-              toast.error(i18n.t("settings:discordAuth.error"), {
-                toastId: "discord-auth-error"
-              });
-            }
-          } else {
-            const token = url.searchParams.get("token");
-            if (token) {
-              app.setToken(token);
-              await navigate({ to: "/app", replace: true });
+            } else if (result.result === "import") {
+              returnToDiscordImport(result.guildId);
+            } else {
+              const errorKeys: Record<string, string> = {
+                email_exists: "settings:discordAuth.emailExists",
+                import_no_guild: "settings:discordAuth.importNoGuild"
+              };
+              toast.error(
+                i18n.t(errorKeys[result.error] ?? "settings:discordAuth.error"),
+                { toastId: "discord-auth-error" }
+              );
             }
           }
         } else if (url.hostname === "connections") {
+          const callback = readConnectionCallback(url.searchParams);
+          const verifier = takeOAuthVerifier(callback.state);
+          if (!verifier) return;
+
+          try {
+            await app.rest.post("oauth/connections/complete", {
+              state: callback.state,
+              code: callback.code,
+              iss: callback.iss,
+              openid: callback.openid,
+              verifier
+            });
+          } catch (completeError) {
+            logger.error("Connection failed", completeError);
+            toast.error(i18n.t("settings:connections.connectError"), {
+              toastId: "connections-error"
+            });
+            return;
+          }
+
           await app.queryClient.invalidateQueries({
             queryKey: ["user-connections"]
           });
@@ -280,7 +338,8 @@ function RootComponent() {
                       <ModalRoot />
                       <ToastHost />
                       <SettingsReturnHandler />
-                      <IncomingCallWatcher />
+                      <IncomingCallCard />
+                      <FloatingCallPlayer />
                       <ChangelogPrompt />
                       <ScreenSharePicker />
                       <NavigationTracker />

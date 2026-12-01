@@ -5,6 +5,8 @@ import { type RenderElementProps } from "slate-react";
 import { Stack, Typography } from "@mutualzz/ui-web";
 import { useAppStore } from "@hooks/useStores";
 import { type ColorLike } from "@mutualzz/ui-core";
+import { useTranslation } from "react-i18next";
+import { LinkPill } from "./LinkPill";
 
 interface Props {
   roleId: Snowflake;
@@ -14,11 +16,24 @@ interface Props {
 
 export const RoleMention = observer(
   ({ roleId, attributes, children }: Props) => {
+    const { t } = useTranslation("chat");
     const app = useAppStore();
 
-    const role = app.spaces.active?.roles.get(roleId);
+    const role = app.spaces.findRole(roleId);
 
-    if (!role) return null;
+    if (!role)
+      return (
+        <LinkPill
+          attributes={attributes}
+          content={
+            <Typography lineHeight={1} textColor="secondary">
+              @{t("mentions.unknownRole")}
+            </Typography>
+          }
+        >
+          {children}
+        </LinkPill>
+      );
 
     return (
       <Stack

@@ -4,7 +4,10 @@ import {
   MessageContent,
   MessageInfo
 } from "@components/Message/MessageBase";
-import { Message as MessageObject, type MessageLike } from "@stores/objects/Message";
+import {
+  Message as MessageObject,
+  type MessageLike
+} from "@stores/objects/Message";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { MessageAuthor } from "@components/Message/MessageAuthor";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
@@ -93,7 +96,12 @@ export const SystemMessage = observer(({ message }: Props) => {
       </MessageInfo>
       <MessageContent>
         <MessageAuthor message={message} />
-        {message.content && <MarkdownRenderer value={message.content} />}
+        {message.content && (
+          <MarkdownRenderer
+            value={message.content}
+            spaceId={message.channel?.spaceId ?? null}
+          />
+        )}
         {"embeds" in message && message.embeds.length > 0 && (
           <Stack pb={0.25}>
             {message.embeds.map((embed, index) => (

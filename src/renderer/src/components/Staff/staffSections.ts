@@ -6,6 +6,7 @@ export type StaffSection =
   | "actions"
   | "sessions"
   | "notes"
+  | "reports"
   | "audit";
 
 export { staffSectionTitleKeys, staffSectionTitleKeys as staffSectionTitles };

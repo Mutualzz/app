@@ -1,4 +1,7 @@
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import {
+  resolveNameStyle,
+  UserDisplayName
+} from "@components/User/UserDisplayName";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { Tooltip } from "@components/Tooltip";
@@ -47,12 +50,14 @@ export const VoiceChannelMemberRow = observer(
 
     const displayId = member?.id ?? state.userId;
 
-    const videoOn =
+    const hasLocalVideo =
       app.account?.id === state.userId
         ? !!app.voice.getLocalCameraStream()
         : !!app.voice.getCameraStreamForUser(displayId);
+    const videoOn = state.selfVideo || hasLocalVideo;
 
-    const screenOn = app.voice.isUserScreenSharing(displayId);
+    const screenOn =
+      state.selfStream || app.voice.isUserScreenSharing(displayId);
 
     const isStale = !!state.disconnectedAt;
     const isOtherClient =
@@ -110,7 +115,7 @@ export const VoiceChannelMemberRow = observer(
           >
             <UserDisplayName
               userId={user?.id}
-              nameStyle={isSubtle ? null : user?.displayNameStyle}
+              nameStyle={isSubtle ? null : resolveNameStyle(member, user)}
               fallbackColor={String(nameColor)}
             >
               {displayName}

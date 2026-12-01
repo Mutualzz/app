@@ -1,0 +1,36 @@
+import type { ParsedAppUrl } from "@utils/appUrl";
+import { ChannelLink } from "./ChannelLink";
+import { type LinkPillSlateProps } from "./LinkPill";
+import { PostLink } from "./PostLink";
+import { ProfileLink } from "./ProfileLink";
+import { SpaceLink } from "./SpaceLink";
+
+interface Props extends LinkPillSlateProps {
+  link: ParsedAppUrl;
+}
+
+export const AppLink = ({ link, ...slateProps }: Props) => {
+  switch (link.type) {
+    case "channel":
+      return (
+        <ChannelLink
+          channelId={link.channelId}
+          messageId={link.messageId}
+          isDM={link.isDM}
+          {...slateProps}
+        />
+      );
+    case "space":
+      return <SpaceLink spaceId={link.spaceId} {...slateProps} />;
+    case "post":
+      return <PostLink postId={link.postId} {...slateProps} />;
+    case "profile":
+      return (
+        <ProfileLink
+          username={link.username}
+          spaceId={link.spaceId}
+          {...slateProps}
+        />
+      );
+  }
+};

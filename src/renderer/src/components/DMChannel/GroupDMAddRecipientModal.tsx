@@ -1,7 +1,15 @@
 import { observer } from "mobx-react-lite";
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
-import { Checkbox, InputDefault, Stack, Typography } from "@mutualzz/ui-web";
+import {
+  Checkbox,
+  InputDefault,
+  Stack,
+  Typography,
+  useTheme
+} from "@mutualzz/ui-web";
+import { dynamicElevation } from "@mutualzz/ui-core";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { Button } from "@components/Button";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -20,6 +28,7 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
   const { t: tCommon } = useTranslation("common");
   const { t: tSpace } = useTranslation("space");
   const app = useAppStore();
+  const { theme } = useTheme();
   const { closeModal } = useModal();
 
   const [search, setSearch] = useState<string | null>(null);
@@ -28,7 +37,6 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
   useEffect(() => {
     app.searchMutualMembers(search ?? "");
   }, [app, search]);
-  const [hovered, setHovered] = useState<Snowflake | null>(null);
 
   const { mutate: addRecipient, isPending } = useMutation({
     mutationKey: ["add-group-dm-recipient", channel.id, selected],
@@ -45,15 +53,19 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
   const isFull = currentCount >= maxCount;
   const spotsRemaining = maxCount - currentCount;
 
+  const query = search?.trim().toLowerCase() ?? "";
+
   const suggestions = app
     .getSuggestedGroupDMRecipients()
     .filter((user) => !existingIds.has(user.id))
-    .filter((user) =>
-      search
-        ? user.displayName.toLowerCase().includes(search.toLowerCase()) ||
-          user.username.toLowerCase().includes(search.toLowerCase())
-        : true
+    .filter(
+      (user) =>
+        user.displayName.toLowerCase().includes(query) ||
+        user.username.toLowerCase().includes(query)
     );
+
+  const toggleSelected = (userId: Snowflake) =>
+    setSelected((previous) => (previous === userId ? null : userId));
 
   const onChangeSearch = (e: ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value.trim().length === 0 ? null : e.target.value);
@@ -61,15 +73,16 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
 
   return (
     <Paper
-          surfaceRole="modal"
+      surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={12}
       direction="column"
       justifyContent="space-between"
-      spacing={2.5}
+      height={isFull ? undefined : "75vh"}
       width="25vw"
+      minWidth="22rem"
     >
-      <Stack p={5} direction="column" spacing={2.5}>
+      <Stack p={5} direction="column" spacing={2.5} flex={1} minHeight={0}>
         <Stack direction="column" spacing={0.5}>
           <Typography fontWeight="bold" level="body-lg">
             {t("header.dm.addToGroup")}
@@ -89,16 +102,19 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
         </Stack>
 
         {!isFull && (
-          <Stack direction="column" spacing={2.5}>
+          <>
             <InputDefault
               placeholder={tSpace("invites.modal.searchFriends")}
               value={search || ""}
               onChange={onChangeSearch}
+              startDecorator={<MagnifyingGlassIcon />}
             />
             <Stack
               direction="column"
-              spacing={1.25}
-              maxHeight="40vh"
+              spacing={0.5}
+              flex={1}
+              minHeight={0}
+              pr={1}
               overflow="auto"
             >
               {suggestions.length === 0 && (
@@ -108,46 +124,51 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
                     : t("groupDm.noFriendsToAdd")}
                 </Typography>
               )}
-              {suggestions.map((user) => (
-                <Paper
-                  key={user.id}
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  onMouseEnter={() => setHovered(user.id)}
-                  onMouseLeave={() => setHovered(null)}
-                  variant="elevation"
-                  elevation={hovered === user.id ? 3 : 1}
-                  p={2.5}
-                  boxShadow="none !important"
-                  borderRadius={10}
-                  css={{ cursor: "pointer" }}
-                  onClick={() =>
-                    setSelected(selected === user.id ? null : user.id)
-                  }
-                >
-                  <Stack direction="row" alignItems="center" spacing={2.5}>
-                    <UserAvatar size={36} user={user} />
-                    <Stack direction="column" spacing={0.25}>
-                      <Typography fontWeight={500}>
-                        {user.displayName}
-                      </Typography>
-                      <Typography level="body-xs" textColor="secondary">
-                        @{user.username}
-                      </Typography>
+              {suggestions.map((user) => {
+                const isSelected = selected === user.id;
+
+                return (
+                  <Stack
+                    key={user.id}
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="center"
+                    flexShrink={0}
+                    p={2}
+                    borderRadius={8}
+                    onClick={() => toggleSelected(user.id)}
+                    css={{
+                      cursor: "pointer",
+                      background: isSelected
+                        ? dynamicElevation(theme.colors.surface, 6)
+                        : undefined,
+                      "&:hover": {
+                        background: dynamicElevation(theme.colors.surface, 6)
+                      }
+                    }}
+                  >
+                    <Stack direction="row" alignItems="center" spacing={2.5}>
+                      <UserAvatar size={36} user={user} />
+                      <Stack direction="column" spacing={0.25}>
+                        <Typography fontWeight={500}>
+                          {user.displayName}
+                        </Typography>
+                        <Typography level="body-xs" textColor="secondary">
+                          @{user.username}
+                        </Typography>
+                      </Stack>
                     </Stack>
+                    <Checkbox
+                      checked={isSelected}
+                      onClick={(event) => event.stopPropagation()}
+                      onChange={() => toggleSelected(user.id)}
+                      size="lg"
+                    />
                   </Stack>
-                  <Checkbox
-                    checked={selected === user.id}
-                    onChange={() =>
-                      setSelected(selected === user.id ? null : user.id)
-                    }
-                    size="lg"
-                  />
-                </Paper>
-              ))}
+                );
+              })}
             </Stack>
-          </Stack>
+          </>
         )}
       </Stack>
 
@@ -158,6 +179,7 @@ export const GroupDMAddRecipientModal = observer(({ channel }: Props) => {
         borderRight="0 !important"
         elevation={app.settings?.preferEmbossed ? 5 : 3}
         direction="row"
+        flexShrink={0}
         spacing={2.5}
       >
         <Button

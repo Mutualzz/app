@@ -13,6 +13,7 @@ import {
 import { Box, Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { Paper } from "@renderer/components/Paper";
+import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { useAppStore } from "@renderer/hooks/useStores";
 import { useContext } from "react";
 import {
@@ -34,6 +35,8 @@ interface Props {
   bioOverride?: string | null;
   pronounsOverride?: string | null;
   bannerOverride?: string | null;
+  displayNameOverride?: string;
+  avatarHashOverride?: string | null;
 }
 
 export const ProfileHeaderBlockView = observer(
@@ -43,7 +46,9 @@ export const ProfileHeaderBlockView = observer(
     block,
     bioOverride,
     pronounsOverride,
-    bannerOverride
+    bannerOverride,
+    displayNameOverride,
+    avatarHashOverride
   }: Props) => {
     const displayNameStyle = useContext(ProfileNameStyleContext);
     const badgeSettingsOverride = useContext(ProfileBadgeSettingsContext);
@@ -52,6 +57,7 @@ export const ProfileHeaderBlockView = observer(
         ? badgeSettingsOverride
         : profile.badgeSettings;
     const app = useAppStore();
+    const prefersReducedMotion = usePrefersReducedMotion();
 
     const bannerSource =
       bannerOverride !== undefined ? bannerOverride : profile.banner;
@@ -60,7 +66,7 @@ export const ProfileHeaderBlockView = observer(
       bannerSource,
       ImageFormat.WebP,
       BANNER_RENDER_SIZE,
-      bannerSource?.startsWith("a_")
+      !prefersReducedMotion && bannerSource?.startsWith("a_")
     );
     const bio = bioOverride !== undefined ? bioOverride : profile.bio;
     const pronouns =
@@ -145,7 +151,12 @@ export const ProfileHeaderBlockView = observer(
           }}
         >
           <Box flexShrink={0}>
-            <UserAvatar user={user} size={AVATAR_SIZE} badge />
+            <UserAvatar
+              user={user}
+              avatarHashOverride={avatarHashOverride}
+              size={AVATAR_SIZE}
+              badge
+            />
           </Box>
 
           <Stack
@@ -175,7 +186,7 @@ export const ProfileHeaderBlockView = observer(
                     nameStyle={displayNameStyle}
                     ownerUserId={user.id}
                   >
-                    {user.displayName}
+                    {displayNameOverride || user.displayName}
                   </ProfileDisplayName>
                 </Typography>
                 {pronouns ? (

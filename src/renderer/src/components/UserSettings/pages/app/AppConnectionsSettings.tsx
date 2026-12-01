@@ -1,10 +1,10 @@
-import { Paper } from "@components/Paper";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { Button } from "@components/Button";
 import { DisconnectConnectionConfirm } from "@components/Modals/DisconnectConnectionConfirm";
 import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Divider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   ArrowSquareOutIcon,
   DiscordLogoIcon,
@@ -27,6 +27,10 @@ import {
   type ConnectionsHealthDto,
   type ProviderConnectionDto
 } from "@mutualzz/client";
+import {
+  type OAuthStart,
+  rememberOAuthVerifier
+} from "@renderer/utils/oauthVerifier";
 
 const PROVIDER_ICONS: Record<ConnectionProvider, ReactNode> = {
   github: <GithubLogoIcon size={28} weight="fill" />,
@@ -63,10 +67,11 @@ export const AppConnectionsSettings = observer(() => {
         ? "mutualzz://connections/connected"
         : `${window.location.origin}/@me?connections=connected`;
       sessionStorage.setItem("mutualzz.connections.provider", provider);
-      const { url } = await app.rest.post<
-        { url: string },
-        { returnTo: string }
-      >(`/@me/connections/${provider}/oauth`, { returnTo });
+      const { url, state, verifier } = await app.rest.post<
+        OAuthStart,
+        { returnTo: string; verify: boolean }
+      >(`/@me/connections/${provider}/oauth`, { returnTo, verify: true });
+      rememberOAuthVerifier(state, verifier);
       if (isElectron && window.api?.shell?.openExternal) {
         await window.api.shell.openExternal(url);
       } else {
@@ -127,9 +132,10 @@ export const AppConnectionsSettings = observer(() => {
 
   const linkDiscord = async () => {
     sessionStorage.setItem("settings-return", "connections");
-    const { url } = await app.rest.get<{ url: string }>(
-      `/@me/discord/link?client=${isElectron ? "desktop" : "web"}`
+    const { url, state, verifier } = await app.rest.get<OAuthStart>(
+      `/@me/discord/link?client=${isElectron ? "desktop" : "web"}&verify=1`
     );
+    rememberOAuthVerifier(state, verifier);
     await openExternalLink(url);
   };
 
@@ -154,16 +160,9 @@ export const AppConnectionsSettings = observer(() => {
     providersQuery.isPending && !providersQuery.data;
 
   return (
-    <Stack spacing={7.5} pt={2.5} pb={5} direction="column">
+    <Stack spacing={7.5} direction="column">
       <Stack spacing={2.5} direction="column">
-        <Typography fontSize={20}>{t("connections.title")}</Typography>
-        <Divider textColor="muted" css={{ opacity: 0.5 }} />
-
-        <Paper
-          variant="outlined"
-          borderRadius={10}
-          py={2.5}
-          px={4}
+        <SettingsCard
           direction="row"
           alignItems="center"
           justifyContent="space-between"
@@ -194,16 +193,12 @@ export const AppConnectionsSettings = observer(() => {
               {t("discord.linkDiscord")}
             </Button>
           )}
-        </Paper>
+        </SettingsCard>
 
         {showProvidersSkeleton
           ? FALLBACK_PROVIDERS.map((provider) => (
-              <Paper
+              <SettingsCard
                 key={`skeleton-${provider}`}
-                variant="outlined"
-                borderRadius={10}
-                py={2.5}
-                px={4}
                 spacing={2}
                 direction="column"
                 css={{ opacity: 0.45, minHeight: 72 }}
@@ -214,15 +209,11 @@ export const AppConnectionsSettings = observer(() => {
                     {t(`connections.${provider}.name`)}
                   </Typography>
                 </Stack>
-              </Paper>
+              </SettingsCard>
             ))
           : providers.map((provider) => (
-              <Paper
+              <SettingsCard
                 key={provider.provider}
-                variant="outlined"
-                borderRadius={10}
-                py={2.5}
-                px={4}
                 spacing={2}
                 direction="column"
               >
@@ -349,7 +340,7 @@ export const AppConnectionsSettings = observer(() => {
                     }
                   />
                 )}
-              </Paper>
+              </SettingsCard>
             ))}
       </Stack>
     </Stack>

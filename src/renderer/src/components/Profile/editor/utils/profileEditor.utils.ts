@@ -30,7 +30,21 @@ export interface ProfileDraftState {
   profileMusicTitle: string | null;
   profileMusicAuthorName: string | null;
   blocks: APIProfileBlock[];
+  nickname?: string;
+  avatar?: string | null;
 }
+
+export const buildProfileMusicSaveFields = (draft: ProfileDraftState) => ({
+  profileMusicUrl: draft.profileMusicTrackId ? null : draft.profileMusicUrl,
+  profileMusicTrackId: draft.profileMusicTrackId,
+  profileMusicTrackSource: draft.profileMusicTrackId
+    ? draft.profileMusicTrackSource
+    : null,
+  profileMusicTitle: draft.profileMusicTrackId ? null : draft.profileMusicTitle,
+  profileMusicAuthorName: draft.profileMusicTrackId
+    ? null
+    : draft.profileMusicAuthorName
+});
 
 export type ProfileDraftSource = Omit<APIUserProfileSnapshot, "mobileBlocks">;
 

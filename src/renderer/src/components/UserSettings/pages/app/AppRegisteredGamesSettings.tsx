@@ -1,6 +1,6 @@
 import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
-import { Paper } from "@components/Paper";
+import { SettingsSection } from "@components/UserSettings/SettingsField";
 import { PresenceIcon } from "@components/Presence/PresenceIcon";
 import { useAppStore } from "@hooks/useStores";
 import {
@@ -99,12 +99,14 @@ function GameIconThumb({
   const app = useAppStore();
   const { theme } = useTheme();
   const [broken, setBroken] = useState(false);
-  const [cachedId, setCachedId] = useState(
-    () => getCachedCustomIconImageId(game.id)
+  const [cachedId, setCachedId] = useState(() =>
+    getCachedCustomIconImageId(game.id)
   );
 
   const builtinUrl =
-    source === "builtin" ? resolveBuiltinIconUrl(game as GameCatalogEntry) : null;
+    source === "builtin"
+      ? resolveBuiltinIconUrl(game as GameCatalogEntry)
+      : null;
 
   const { data } = useQuery({
     queryKey: ["game-icon", game.id, game.name],
@@ -325,7 +327,9 @@ export const AppRegisteredGamesSettings = observer(() => {
   };
 
   const buildAddOptions = useCallback(
-    (processes: { name: string; pid: number; title?: string; path?: string }[]) => {
+    (
+      processes: { name: string; pid: number; title?: string; path?: string }[]
+    ) => {
       const knownCustom = new Set(
         listCustomGames().flatMap((g) => g.exes.map((e) => e.toLowerCase()))
       );
@@ -338,9 +342,7 @@ export const AppRegisteredGamesSettings = observer(() => {
         if (isBuiltinGameExe(key) || knownCustom.has(key)) continue;
 
         const suggestedName = suggestedDisplayName(proc);
-        const label = proc.title?.trim()
-          ? `${suggestedName} (${exe})`
-          : exe;
+        const label = proc.title?.trim() ? `${suggestedName} (${exe})` : exe;
 
         const existing = unique.get(key);
         if (!existing || (!existing.label.includes("(") && proc.title)) {
@@ -469,9 +471,7 @@ export const AppRegisteredGamesSettings = observer(() => {
     if (!selectedExe) return;
     const exe = exeBaseName(selectedExe).toLowerCase();
     if (isBuiltinGameExe(exe)) return;
-    const option = processOptions.find(
-      (o) => o.exe.toLowerCase() === exe
-    );
+    const option = processOptions.find((o) => o.exe.toLowerCase() === exe);
     const name = option?.suggestedName || displayNameFromExe(exe);
     try {
       const created = addCustomGame({ name, exes: [exe] });
@@ -530,7 +530,7 @@ export const AppRegisteredGamesSettings = observer(() => {
 
   if (!isElectron) {
     return (
-      <Stack direction="column" spacing={7.5} pt={2.5} pb={5}>
+      <Stack direction="column" spacing={7.5}>
         <Typography level="body-md" textColor="muted">
           {t("registeredGames.desktopOnly")}
         </Typography>
@@ -541,181 +541,175 @@ export const AppRegisteredGamesSettings = observer(() => {
   const currentShared = current.filter((g) => isGameShared(g.id));
 
   return (
-    <Stack direction="column" spacing={7.5} pt={2.5} pb={5}>
-      <Stack direction="column" spacing={2.5}>
-        <Typography fontSize={20}>{t("registeredGames.currentGame")}</Typography>
-        <Paper
-          variant="outlined"
-          borderRadius={10}
-          py={2.5}
-          px={4}
-          spacing={2}
-          direction="column"
-        >
-          {currentShared.length === 0 ? (
-            <Typography level="body-sm" textColor="muted">
-              {t("registeredGames.noCurrentGame")}
-            </Typography>
-          ) : (
-            currentShared.map((game) => {
-              const editable = game.source === "custom";
-              return (
+    <Stack direction="column" spacing={7.5}>
+      <SettingsSection title={t("registeredGames.currentGame")}>
+        {currentShared.length === 0 ? (
+          <Typography level="body-sm" textColor="muted">
+            {t("registeredGames.noCurrentGame")}
+          </Typography>
+        ) : (
+          currentShared.map((game) => {
+            const editable = game.source === "custom";
+            return (
+              <Stack
+                key={game.id}
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                spacing={1.5}
+                p={1.5}
+                borderRadius={8}
+                css={{ backgroundColor: `${theme.colors.success}22` }}
+              >
                 <Stack
-                  key={game.id}
                   direction="row"
                   alignItems="center"
-                  justifyContent="space-between"
-                  spacing={1.5}
-                  p={1.5}
-                  borderRadius={8}
-                  css={{ backgroundColor: `${theme.colors.success}22` }}
+                  spacing={1.25}
+                  minWidth={0}
+                  flex={1}
                 >
-                  <Stack direction="row" alignItems="center" spacing={1.25} minWidth={0} flex={1}>
-                    <GameIconThumb game={game} source={game.source} playing />
-                    <Stack direction="column" spacing={0.15} minWidth={0} flex={1}>
-                      <GameNameLabel
-                        name={game.name}
-                        official={game.source === "builtin"}
-                        editable={editable}
-                        editing={editingId === game.id}
-                        draft={editDraft}
-                        onBeginEdit={() => beginEdit(game.id, game.name)}
-                        onDraftChange={setEditDraft}
-                        onCommit={() => commitEdit(game.id, game.name)}
-                        onCancel={cancelEdit}
-                        placeholder={t("registeredGames.namePlaceholder")}
-                        officialLabel={t("registeredGames.officialGame")}
-                      />
-                      <Typography level="body-xs" textColor="muted">
-                        {t("registeredGames.nowPlaying")}
-                      </Typography>
-                    </Stack>
-                  </Stack>
-                  <IconButton
-                    variant="plain"
-                    size="sm"
-                    aria-label={t("registeredGames.toggleShare")}
-                    onClick={() => onToggleShare(game.id, false)}
+                  <GameIconThumb game={game} source={game.source} playing />
+                  <Stack
+                    direction="column"
+                    spacing={0.15}
+                    minWidth={0}
+                    flex={1}
                   >
-                    <EyeIcon weight="fill" />
-                  </IconButton>
+                    <GameNameLabel
+                      name={game.name}
+                      official={game.source === "builtin"}
+                      editable={editable}
+                      editing={editingId === game.id}
+                      draft={editDraft}
+                      onBeginEdit={() => beginEdit(game.id, game.name)}
+                      onDraftChange={setEditDraft}
+                      onCommit={() => commitEdit(game.id, game.name)}
+                      onCancel={cancelEdit}
+                      placeholder={t("registeredGames.namePlaceholder")}
+                      officialLabel={t("registeredGames.officialGame")}
+                    />
+                    <Typography level="body-xs" textColor="muted">
+                      {t("registeredGames.nowPlaying")}
+                    </Typography>
+                  </Stack>
                 </Stack>
-              );
-            })
-          )}
-
-          <Typography level="body-sm" textColor="muted">
-            {t("registeredGames.notSeeing")}{" "}
-            <Popover
-              key={addPopoverKey}
-              placement="bottom"
-              closeOnClickOutside={false}
-              closeOnInteract={false}
-              variant="outlined"
-              elevation={app.settings?.preferEmbossed ? 4 : 2}
-              borderRadius={10}
-              p={2}
-              spacing={1.5}
-              direction="column"
-              css={{
-                minWidth: 300,
-                maxWidth: 360
-              }}
-              triggerCss={{ display: "inline-flex", verticalAlign: "baseline" }}
-              trigger={
-                <Button
+                <IconButton
                   variant="plain"
-                  color="primary"
                   size="sm"
-                  onClick={loadProcessOptions}
-                  css={{
-                    display: "inline",
-                    padding: 0,
-                    minHeight: 0,
-                    height: "auto",
-                    verticalAlign: "baseline"
-                  }}
+                  aria-label={t("registeredGames.toggleShare")}
+                  onClick={() => onToggleShare(game.id, false)}
                 >
-                  {t("registeredGames.addIt")}
-                </Button>
-              }
-            >
-              <Typography level="body-sm" fontWeight="bold">
-                {t("registeredGames.notSeeing")} {t("registeredGames.addIt")}
-              </Typography>
-              <Select
-                value={selectedExe || undefined}
-                placeholder={t("registeredGames.selectProcess")}
-                onValueChange={(value) => {
-                  if (typeof value !== "string") return;
-                  setSelectedExe(value);
+                  <EyeIcon weight="fill" />
+                </IconButton>
+              </Stack>
+            );
+          })
+        )}
+
+        <Typography level="body-sm" textColor="muted">
+          {t("registeredGames.notSeeing")}{" "}
+          <Popover
+            key={addPopoverKey}
+            placement="bottom"
+            closeOnClickOutside={false}
+            closeOnInteract={false}
+            variant="outlined"
+            elevation={app.settings?.preferEmbossed ? 4 : 2}
+            borderRadius={10}
+            p={2}
+            spacing={1.5}
+            direction="column"
+            css={{
+              minWidth: 300,
+              maxWidth: 360
+            }}
+            triggerCss={{ display: "inline-flex", verticalAlign: "baseline" }}
+            trigger={
+              <Button
+                variant="plain"
+                color="primary"
+                size="sm"
+                onClick={loadProcessOptions}
+                css={{
+                  display: "inline",
+                  padding: 0,
+                  minHeight: 0,
+                  height: "auto",
+                  verticalAlign: "baseline"
                 }}
               >
-                {processOptions.map((option) => (
-                  <Option key={option.exe} value={option.exe}>
-                    {option.label}
-                  </Option>
-                ))}
-              </Select>
-              <Stack direction="row" spacing={1} justifyContent="flex-end">
-                <Button
-                  variant="plain"
-                  color="neutral"
-                  onClick={closeAddPopover}
-                >
-                  {tCommon("cancel")}
-                </Button>
-                <Button
-                  color="primary"
-                  disabled={!selectedExe}
-                  onClick={onAddGame}
-                >
-                  {t("registeredGames.addGame")}
-                </Button>
-              </Stack>
-            </Popover>
-          </Typography>
-        </Paper>
-      </Stack>
-
-      <Stack direction="column" spacing={2.5}>
-        <Typography fontSize={20}>{t("registeredGames.addedGames")}</Typography>
-        <Typography level="body-sm" textColor="muted">
-          {t("registeredGames.addedGamesDescription")}
-        </Typography>
-        <Paper
-          variant="outlined"
-          borderRadius={10}
-          py={2.5}
-          px={4}
-          spacing={1.5}
-          direction="column"
-        >
-          {rows.length === 0 ? (
-            <Typography level="body-sm" textColor="muted">
-              {t("registeredGames.empty")}
+                {t("registeredGames.addIt")}
+              </Button>
+            }
+          >
+            <Typography level="body-sm" fontWeight="bold">
+              {t("registeredGames.notSeeing")} {t("registeredGames.addIt")}
             </Typography>
-          ) : (
-            rows.map((game) => {
-              const share = getGamePreference(game.id).share;
-              const editable = game.source === "custom";
-              return (
+            <Select
+              value={selectedExe || undefined}
+              placeholder={t("registeredGames.selectProcess")}
+              onValueChange={(value) => {
+                if (typeof value !== "string") return;
+                setSelectedExe(value);
+              }}
+            >
+              {processOptions.map((option) => (
+                <Option key={option.exe} value={option.exe}>
+                  {option.label}
+                </Option>
+              ))}
+            </Select>
+            <Stack direction="row" spacing={1} justifyContent="flex-end">
+              <Button variant="plain" color="neutral" onClick={closeAddPopover}>
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                color="primary"
+                disabled={!selectedExe}
+                onClick={onAddGame}
+              >
+                {t("registeredGames.addGame")}
+              </Button>
+            </Stack>
+          </Popover>
+        </Typography>
+      </SettingsSection>
+
+      <SettingsSection
+        title={t("registeredGames.addedGames")}
+        description={t("registeredGames.addedGamesDescription")}
+      >
+        {rows.length === 0 ? (
+          <Typography level="body-sm" textColor="muted">
+            {t("registeredGames.empty")}
+          </Typography>
+        ) : (
+          rows.map((game) => {
+            const share = getGamePreference(game.id).share;
+            const editable = game.source === "custom";
+            return (
+              <Stack
+                key={game.id}
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                spacing={1.5}
+                minWidth={0}
+                py={0.75}
+              >
                 <Stack
-                  key={game.id}
                   direction="row"
                   alignItems="center"
-                  justifyContent="space-between"
-                  spacing={1.5}
+                  spacing={1.25}
                   minWidth={0}
-                  py={0.75}
+                  flex={1}
                 >
-                  <Stack direction="row" alignItems="center" spacing={1.25} minWidth={0} flex={1}>
-                    <GameIconThumb
-                      game={game}
-                      source={game.source}
-                      playing={game.playing}
-                    />
-                    <Stack direction="column" spacing={0.2} minWidth={0} flex={1}>
+                  <GameIconThumb
+                    game={game}
+                    source={game.source}
+                    playing={game.playing}
+                  />
+                  <Stack direction="column" spacing={0.2} minWidth={0} flex={1}>
                     <GameNameLabel
                       name={game.name}
                       official={game.source === "builtin"}
@@ -735,38 +729,37 @@ export const AppRegisteredGamesSettings = observer(() => {
                         : formatLastPlayed(game.lastPlayedAt, now)}
                     </Typography>
                   </Stack>
-                  </Stack>
-                  <Stack direction="row" alignItems="center" spacing={0.5}>
+                </Stack>
+                <Stack direction="row" alignItems="center" spacing={0.5}>
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    aria-label={t("registeredGames.toggleShare")}
+                    onClick={() => onToggleShare(game.id, !share)}
+                  >
+                    {share ? (
+                      <EyeIcon weight="fill" />
+                    ) : (
+                      <EyeSlashIcon weight="fill" />
+                    )}
+                  </IconButton>
+                  {editable && (
                     <IconButton
                       variant="plain"
                       size="sm"
-                      aria-label={t("registeredGames.toggleShare")}
-                      onClick={() => onToggleShare(game.id, !share)}
+                      color="danger"
+                      aria-label={t("registeredGames.remove")}
+                      onClick={() => onRemove(game.id)}
                     >
-                      {share ? (
-                        <EyeIcon weight="fill" />
-                      ) : (
-                        <EyeSlashIcon weight="fill" />
-                      )}
+                      <TrashIcon weight="fill" />
                     </IconButton>
-                    {editable && (
-                      <IconButton
-                        variant="plain"
-                        size="sm"
-                        color="danger"
-                        aria-label={t("registeredGames.remove")}
-                        onClick={() => onRemove(game.id)}
-                      >
-                        <TrashIcon weight="fill" />
-                      </IconButton>
-                    )}
-                  </Stack>
+                  )}
                 </Stack>
-              );
-            })
-          )}
-        </Paper>
-      </Stack>
+              </Stack>
+            );
+          })
+        )}
+      </SettingsSection>
     </Stack>
   );
 });

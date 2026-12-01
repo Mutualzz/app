@@ -7,15 +7,17 @@ export const openChannelMessage = (
   app: AppStore,
   navigate: AppNavigateFunction,
   channelId: string,
-  messageId?: string
+  messageId?: string,
+  canReopenDM = false
 ) => {
   const channel = app.channels.get(channelId);
-  if (!channel) return;
+  if (!channel && !canReopenDM) return;
 
-  if (channel.space)
+  if (channel?.space)
     navigate({
       to: "/spaces/$spaceId/$channelId",
-      params: { spaceId: channel.space.id, channelId }
+      params: { spaceId: channel.space.id, channelId },
+      search: messageId && channel.isVoiceChannel ? { chat: true } : {}
     });
   else navigate({ to: "/@me/$channelId", params: { channelId } });
 

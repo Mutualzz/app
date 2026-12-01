@@ -8,6 +8,8 @@ export class VoiceState {
   channelId?: Snowflake | null;
   selfMute: boolean;
   selfDeaf: boolean;
+  selfVideo: boolean;
+  selfStream: boolean;
   spaceMute: boolean;
   spaceDeaf: boolean;
   sessionId: string;
@@ -25,6 +27,8 @@ export class VoiceState {
     this.channelId = state.channelId ?? null;
     this.selfMute = state.selfMute;
     this.selfDeaf = state.selfDeaf;
+    this.selfVideo = state.selfVideo ?? false;
+    this.selfStream = state.selfStream ?? false;
     this.spaceMute = state.spaceMute;
     this.spaceDeaf = state.spaceDeaf;
     this.sessionId = state.sessionId;

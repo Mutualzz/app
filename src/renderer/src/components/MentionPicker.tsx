@@ -136,6 +136,7 @@ export const MentionPicker = observer(
 
     useEffect(() => {
       const handler = (e: KeyboardEvent) => {
+        if (filtered.length === 0) return;
         if (e.key === "ArrowDown") {
           e.preventDefault();
           e.stopImmediatePropagation();

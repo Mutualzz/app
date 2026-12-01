@@ -13,8 +13,14 @@ import {
   useTheme,
   Stack
 } from "@mutualzz/ui-web";
-import type { APIUser, Sizes } from "@mutualzz/types";
+import {
+  CDNRoutes,
+  ImageFormat,
+  type APIUser,
+  type Sizes
+} from "@mutualzz/types";
 import type { AccountStore } from "@stores/Account.store";
+import { REST } from "@stores/REST.store";
 import type { User } from "@stores/objects/User";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -41,6 +47,7 @@ function isStoreUser(user: UserLike): user is AccountStore | User {
 interface UserAvatarProps extends AvatarProps {
   user?: UserLike | null;
   member?: SpaceMember;
+  avatarHashOverride?: string | null;
   badge?: boolean;
   showInvisible?: boolean;
   showOffline?: boolean;
@@ -59,6 +66,7 @@ export const UserAvatar = observer(
   ({
     user,
     member,
+    avatarHashOverride,
     css,
     badge,
     showInvisible,
@@ -127,9 +135,21 @@ export const UserAvatar = observer(
     }
 
     const status = app.presence.get(resolvedUser.id)?.status ?? "offline";
-    const memberAvatarUrl = member?.avatar
-      ? member.constructAvatarUrl(focused, size as Sizes)
-      : null;
+    const memberAvatarUrl =
+      avatarHashOverride !== undefined
+        ? avatarHashOverride &&
+          REST.makeCDNUrl(
+            CDNRoutes.profileImage(
+              resolvedUser.id,
+              avatarHashOverride,
+              ImageFormat.WebP,
+              128,
+              focused && avatarHashOverride.startsWith("a_")
+            )
+          )
+        : member?.avatar
+          ? member.constructAvatarUrl(focused, size as Sizes)
+          : null;
     const hasAvatar = !!memberAvatarUrl || !!resolvedUser.avatar;
     const showBadge =
       !!badge && isStatusBadgeVisible(status, showInvisible, showOffline);

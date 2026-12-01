@@ -6,20 +6,24 @@ import {
   MarkdownInput,
   type MarkdownInputHandle
 } from "@components/Markdown/MarkdownInput/MarkdownInput";
+import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { useAppStore } from "@hooks/useStores";
 import type { User } from "@stores/objects/User";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import { buildProfileBackgroundCss } from "@mutualzz/ui-core";
-import type {
-  APIBadgeSettings,
-  APIDisplayNameStyle,
-  APIProfileTheme
+import {
+  CDNRoutes,
+  ImageFormat,
+  type APIBadgeSettings,
+  type APIDisplayNameStyle,
+  type APIProfileTheme
 } from "@mutualzz/types";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { AccountStore } from "@stores/Account.store";
+import { REST } from "@stores/REST.store";
 import { UserPresenceCard } from "@components/Profile/popout/UserPresenceCard";
 import { SmallActivityStatus } from "@components/SmallActivityStatus";
 import { useGoogleFont } from "@hooks/useGoogleFont";
@@ -39,6 +43,8 @@ import {
   useProfileScopedTheme
 } from "../shared/ProfileThemeScope";
 import { UserBadges } from "@renderer/components/User/UserBadges";
+import { ProfileViewSwitchLine } from "../shared/ProfileViewSwitchLine";
+import { useSpaceProfileView } from "../shared/useSpaceProfileView";
 
 export interface ProfilePopoutPreview {
   bio: string;
@@ -50,6 +56,8 @@ export interface ProfilePopoutPreview {
   theme: APIProfileTheme | null;
   displayNameStyle: APIDisplayNameStyle | null;
   badgeSettings?: APIBadgeSettings | null;
+  nickname?: string;
+  avatarHash?: string | null;
 }
 
 interface Props {
@@ -78,8 +86,16 @@ export const UserProfilePopout = observer(
       !!user.flags?.has("System") ||
       iBlockedThem ||
       ("viewerCanDm" in user && user.viewerCanDm === false);
-    const displayName = member?.displayName ?? user.displayName;
     const isPreview = !!preview;
+    const spaceView = useSpaceProfileView(
+      user.id,
+      isPreview ? null : (member?.spaceId ?? null)
+    );
+    const viewMember = isPreview || spaceView.showingSpace ? member : undefined;
+    const displayName =
+      preview?.nickname !== undefined
+        ? preview.nickname.trim() || user.displayName
+        : (viewMember?.displayName ?? user.displayName);
 
     useEffect(() => {
       if (isSelf) return;
@@ -129,12 +145,11 @@ export const UserProfilePopout = observer(
       ? undefined
       : (fetchedProfile ?? app.profiles.get(user.id));
     void displayProfile?.updatedAt;
-    const profileSource = preview ?? displayProfile;
-    const shownPronouns =
-      (isPreview ? null : member?.pronouns) ??
-      user.pronouns ??
-      profileSource?.pronouns;
-    const shownBio = (isPreview ? null : member?.bio) ?? profileSource?.bio;
+    const profileSource = preview ?? spaceView.mergedProfile ?? displayProfile;
+    const shownPronouns = preview
+      ? preview.pronouns
+      : (viewMember?.pronouns ?? user.pronouns ?? profileSource?.pronouns);
+    const shownBio = (isPreview ? null : viewMember?.bio) ?? profileSource?.bio;
 
     useEffect(() => {
       if (profileRestricted || isPreview) return;
@@ -147,13 +162,23 @@ export const UserProfilePopout = observer(
       user.id
     );
 
+    const prefersReducedMotion = usePrefersReducedMotion();
     const presence = profileRestricted ? undefined : app.presence.get(user.id);
-    const bannerUrl = profileRestricted
-      ? undefined
-      : preview
-        ? displayProfile?.constructBannerUrlFrom(preview.banner)
-        : (member?.constructBannerUrl() ??
-          displayProfile?.constructBannerUrl());
+    const bannerSource = preview
+      ? preview.banner
+      : viewMember?.banner || displayProfile?.banner;
+    const bannerUrl =
+      profileRestricted || !bannerSource
+        ? undefined
+        : REST.makeCDNUrl(
+            CDNRoutes.profileBanner(
+              user.id,
+              bannerSource,
+              ImageFormat.WebP,
+              512,
+              !prefersReducedMotion && bannerSource.startsWith("a_")
+            )
+          );
 
     const { data: userConnections } = useQuery({
       queryKey: ["user-connections-public", user.id],
@@ -181,11 +206,19 @@ export const UserProfilePopout = observer(
       ? String(scopedTheme.colors.background)
       : theme.colors.surface;
 
+    const backgroundSource = preview
+      ? preview.backgroundImage
+      : spaceView.mergedProfile
+        ? spaceView.mergedProfile.backgroundImage
+        : displayProfile?.backgroundImage;
     const backgroundImageUrl = profileRestricted
       ? null
-      : ((preview
-          ? displayProfile?.constructBackgroundUrlFrom(preview.backgroundImage)
-          : displayProfile?.constructBackgroundUrl()) ?? null);
+      : (displayProfile?.constructBackgroundUrlFrom(
+          backgroundSource,
+          ImageFormat.WebP,
+          1024,
+          !prefersReducedMotion && backgroundSource?.startsWith("a_")
+        ) ?? null);
     const profileBackground = profileRestricted
       ? theme.colors.surface
       : buildProfileBackgroundCss({
@@ -253,7 +286,8 @@ export const UserProfilePopout = observer(
               >
                 <UserAvatar
                   user={user}
-                  member={member}
+                  member={viewMember}
+                  avatarHashOverride={preview?.avatarHash}
                   size={80}
                   badge
                   disableContextMenu
@@ -269,7 +303,8 @@ export const UserProfilePopout = observer(
                     void app.profiles.resolve(user.id, true).finally(() => {
                       navigate({
                         to: "/users/$username",
-                        params: { username: user.username.toLowerCase() }
+                        params: { username: user.username.toLowerCase() },
+                        search: member ? { spaceId: member.spaceId } : {}
                       });
                     });
                   }}
@@ -309,12 +344,21 @@ export const UserProfilePopout = observer(
                   <Typography level="body-sm" css={{ opacity: 0.7 }}>
                     @{user.username}
                   </Typography>
+                  {spaceView.space && (
+                    <ProfileViewSwitchLine
+                      space={spaceView.space}
+                      value={spaceView.view}
+                      onChange={spaceView.setView}
+                    />
+                  )}
                   <UserBadges
                     flags={user.flags}
                     settings={
                       preview
                         ? (preview.badgeSettings ?? null)
-                        : user.badgeSettings
+                        : spaceView.mergedProfile
+                          ? (spaceView.mergedProfile.badgeSettings ?? null)
+                          : user.badgeSettings
                     }
                     size={20}
                   />
@@ -375,6 +419,7 @@ export const UserProfilePopout = observer(
                   emojiPicker={!denyMessaging}
                   mentions={false}
                   gifPicker={false}
+                  timestampPicker={false}
                   stickerPicker={false}
                   placeholder={
                     denyMessaging

@@ -127,8 +127,7 @@ export const CodedLinkPreview = observer(({ link }: Props) => {
       params: { code: link.code }
     });
 
-  const inviterName =
-    link.inviter?.globalName ?? link.inviter?.username ?? tChat("someone");
+  const inviterName = link.inviter?.globalName ?? link.inviter?.username;
   const memberCount = link.approximateMemberCount;
   const onlineCount = link.approximatePresenceCount;
 
@@ -176,7 +175,9 @@ export const CodedLinkPreview = observer(({ link }: Props) => {
         </Stack>
       </Stack>
       <Typography level="body-xs" textColor="secondary">
-        {t("invite.invitedYouToJoin", { name: inviterName })}
+        {inviterName
+          ? t("invite.invitedYouToJoin", { name: inviterName })
+          : t("invite.spaceInvite")}
         {link.channel?.name ? ` #${link.channel.name}` : ""}
       </Typography>
     </Paper>

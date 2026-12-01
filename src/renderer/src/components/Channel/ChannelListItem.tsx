@@ -93,6 +93,10 @@ export const ChannelListItem = observer(
       channel.isVoiceChannel && app.voice.currentChannelId === channel.id;
 
     const canManageChannel = space.members.me?.canManageChannel(channel);
+    const canOpenSettings = space.members.me?.hasAnyPermission(
+      ["ManageChannels", "ManageRoles"],
+      channel
+    );
     const canInvite = space.members.me?.canInviteToChannel(channel);
 
     const canConnect =
@@ -346,7 +350,7 @@ export const ChannelListItem = observer(
                         <UserPlusIcon weight="fill" />
                       </IconButton>
                     )}
-                    {canManageChannel && (
+                    {canOpenSettings && (
                       <IconButton
                         size={12}
                         variant="plain"

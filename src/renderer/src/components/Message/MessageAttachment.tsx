@@ -26,6 +26,11 @@ import { useTranslation } from "react-i18next";
 import { Link } from "../Link";
 import { MessageEmbedSpoiler } from "@components/Message/MessageEmbedSpoiler";
 import { useAppStore } from "@renderer/hooks/useStores";
+import {
+  computeContainedSize,
+  MESSAGE_GIF_MAX_HEIGHT,
+  MESSAGE_GIF_MAX_WIDTH
+} from "@renderer/utils/gifs";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -469,6 +474,16 @@ export const MessageAttachment = ({ attachment }: Props) => {
   const isVideo = attachment.contentType.startsWith("video/");
   const isAudio = attachment.contentType.startsWith("audio/");
 
+  const imageSize =
+    isImage && attachment.width && attachment.height
+      ? computeContainedSize(
+          attachment.width,
+          attachment.height,
+          MESSAGE_GIF_MAX_WIDTH,
+          MESSAGE_GIF_MAX_HEIGHT
+        )
+      : null;
+
   if (isImage)
     return (
       <MessageEmbedSpoiler spoiler={attachment.spoiler} borderRadius={6}>
@@ -485,7 +500,11 @@ export const MessageAttachment = ({ attachment }: Props) => {
             src={attachment.url}
             alt={attachment.filename?.trim() || t("a11y.imageAttachment")}
             css={{
-              maxWidth: 400,
+              width: imageSize?.width,
+              aspectRatio: imageSize
+                ? `${imageSize.width} / ${imageSize.height}`
+                : undefined,
+              maxWidth: imageSize ? "min(400px, 100%)" : 400,
               maxHeight: 300,
               borderRadius: 6,
               display: "block",

@@ -1,6 +1,10 @@
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import {
+  resolveNameStyle,
+  UserDisplayName
+} from "@components/User/UserDisplayName";
 import { observer } from "mobx-react-lite";
-import { type ReactNode } from "react";
+import { useMarkdownSpaceId } from "@components/Markdown/MarkdownRenderer/MarkdownSpace.context";
+import { type ReactNode, useEffect } from "react";
 import { type Snowflake } from "@mutualzz/types";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
@@ -9,6 +13,7 @@ import { type RenderElementProps } from "slate-react";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { UserProfilePopoutTrigger } from "@renderer/components/Profile/popout/UserProfilePopoutTrigger";
 import { useTranslation } from "react-i18next";
+import { LinkPill } from "./LinkPill";
 
 interface Props {
   userId: Snowflake;
@@ -22,12 +27,35 @@ export const UserMention = observer(
     const app = useAppStore();
     const { theme } = useTheme();
     const { openContextMenu } = useMenu();
-    const space = app.spaces.active;
+    const spaceId = useMarkdownSpaceId();
+    const space =
+      spaceId === undefined
+        ? app.spaces.active
+        : spaceId
+          ? app.spaces.get(spaceId)
+          : null;
 
     const member = space?.members.get(userId);
     const user = app.users.get(userId);
+    const isLoaded = !!user;
 
-    if (!user) return null;
+    useEffect(() => {
+      if (app.isGatewayReady && !isLoaded) app.linkResolver.requestUser(userId);
+    }, [app, app.isGatewayReady, isLoaded, userId]);
+
+    if (!user)
+      return (
+        <LinkPill
+          attributes={attributes}
+          content={
+            <Typography lineHeight={1} textColor="secondary">
+              @{t("unknownUser")}
+            </Typography>
+          }
+        >
+          {children}
+        </LinkPill>
+      );
 
     return (
       <UserProfilePopoutTrigger
@@ -70,7 +98,10 @@ export const UserMention = observer(
             }}
           >
             @
-            <UserDisplayName userId={user.id} nameStyle={user.displayNameStyle}>
+            <UserDisplayName
+              userId={user.id}
+              nameStyle={resolveNameStyle(member, user)}
+            >
               {member?.displayName || user?.displayName || t("deletedUser")}
             </UserDisplayName>
           </Typography>

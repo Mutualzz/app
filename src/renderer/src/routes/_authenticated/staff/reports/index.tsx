@@ -8,6 +8,7 @@ import {
   staffReportStatusColors
 } from "@components/Staff/staffReportLabels";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
+import { STAFF_QUEUE_COUNTS_KEY } from "@components/Staff/staffQueues";
 import { useAppStore } from "@hooks/useStores";
 import type { APIReport, ReportStatus } from "@mutualzz/types";
 import { Option, Select, Stack, Typography } from "@mutualzz/ui-web";
@@ -85,6 +86,7 @@ function StaffReportsRoute() {
     }) => app.rest.patch(`/staff/reports/${reportId}`, { status: newStatus }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff-reports"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
     },
     onError: (err) => {
       toast.error(
@@ -102,6 +104,7 @@ function StaffReportsRoute() {
       ),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["staff-reports"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
       toast.success(
         data.contentRemoved
           ? t("report.toasts.actionCompletedMarked")
@@ -124,6 +127,7 @@ function StaffReportsRoute() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff-reports"] });
+      queryClient.invalidateQueries({ queryKey: STAFF_QUEUE_COUNTS_KEY });
       toast.success(t("report.toasts.lockdownSuccess"));
     },
     onError: (err) => {

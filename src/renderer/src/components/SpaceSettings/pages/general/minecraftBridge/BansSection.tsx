@@ -1,3 +1,4 @@
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { MinecraftAvatar } from "@components/Minecraft/MinecraftAvatar";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography } from "@mutualzz/ui-web";
@@ -7,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { BridgeSection } from "./BridgeSettingsParts";
 import type { BridgeBanRow } from "./types";
 
 export const BansSection = observer(
@@ -60,7 +60,7 @@ export const BansSection = observer(
     const bans = bansQuery.data?.bans ?? [];
 
     return (
-      <BridgeSection
+      <SettingsCard
         title={t("minecraftBridge.bansTitle")}
         description={t("minecraftBridge.bansHint")}
       >
@@ -116,7 +116,7 @@ export const BansSection = observer(
             </Stack>
           ))
         )}
-      </BridgeSection>
+      </SettingsCard>
     );
   }
 );
