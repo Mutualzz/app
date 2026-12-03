@@ -29,6 +29,7 @@ const MAC_TARGETS = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
 const MAC_MINIMUM_SYSTEM_VERSION = "12.0";
 const MAC_BUNDLE_IDENTIFIER = "com.mutualzz.app";
 const MAC_ENTITLEMENTS = join(appDir, "build", "entitlements.rust.mac.plist");
+const MAC_DMG_BACKGROUND = join(appDir, "build", "dmg-background.tiff");
 const MAC_USAGE_DESCRIPTIONS = {
   NSCameraUsageDescription:
     "Application requests access to the device's camera.",
@@ -292,6 +293,31 @@ function notarizeMacApp(appPath) {
   run("xcrun", ["stapler", "staple", appPath]);
 }
 
+function buildMacDmg(appPath, outPath) {
+  const settingsPath = join(releaseDir, "dmg-settings.json");
+  writeFileSync(
+    settingsPath,
+    JSON.stringify({
+      title: "Mutualzz",
+      icon: join(appDir, "resources", "icons", "icon.icns"),
+      background: requireFile(MAC_DMG_BACKGROUND, "dmg-background.tiff"),
+      "icon-size": 80,
+      "text-size": 12,
+      window: {
+        position: { x: 400, y: 100 },
+        size: { width: 540, height: 380 }
+      },
+      format: "UDZO",
+      contents: [
+        { x: 130, y: 220, type: "file", path: appPath },
+        { x: 410, y: 220, type: "link", path: "/Applications" }
+      ]
+    })
+  );
+  run("python3", ["-m", "dmgbuild", "-s", settingsPath, "Mutualzz", outPath]);
+  rmSync(settingsPath, { force: true });
+}
+
 async function assembleMac(version, updaterVersion) {
   const identity = requireEnvironment("APPLE_SIGNING_IDENTITY");
   const appPath = join(stagingDir, "Mutualzz.app");
@@ -331,8 +357,8 @@ async function assembleMac(version, updaterVersion) {
     updaterVersion
   );
 
-  signMacCode(identity, updaterBinary);
   signMacCode(identity, appBinary);
+  signMacCode(identity, updaterBinary);
   signMacCode(identity, appPath);
   run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", appPath]);
   notarizeMacApp(appPath);
@@ -342,7 +368,13 @@ async function assembleMac(version, updaterVersion) {
     `Mutualzz-rust-mac-universal-${version}.zip`
   );
   zipMacApp(appPath, packagePath);
-  return { packagePath };
+
+  const setupPath = join(
+    releaseDir,
+    `Mutualzz-rust-mac-universal-${version}.dmg`
+  );
+  buildMacDmg(appPath, setupPath);
+  return { packagePath, setupPath };
 }
 
 const ASSEMBLERS = {
