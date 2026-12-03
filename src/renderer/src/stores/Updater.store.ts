@@ -43,6 +43,12 @@ interface LatestJson {
 const LATEST_JSON_URL =
   "https://proxy.mutualzz.com/releases/latest/latest.json";
 const CHECK_INTERVAL = import.meta.env.DEV ? 5 * 60 * 1000 : 60 * 60 * 1000;
+const BUSY_STAGES: UpdaterStage[] = [
+  "checking",
+  "downloading",
+  "ready",
+  "restarting"
+];
 
 export class UpdaterStore {
   stage: UpdaterStage = "idle";
@@ -117,6 +123,7 @@ export class UpdaterStore {
   }
 
   async checkForUpdates() {
+    if (BUSY_STAGES.includes(this.stage)) return;
     this.setStage("checking");
     this.setError(null);
 
@@ -132,6 +139,13 @@ export class UpdaterStore {
       const asset = await this.getAssetForPlatform(latest);
 
       if (!isNewerVersion(latest.version, currentVersion)) {
+        if (isNewerVersion(currentVersion, latest.version)) {
+          this.logger.info("No update available");
+          this.clearPendingUpdate();
+          this.setStage("idle");
+          return;
+        }
+
         if (asset && (await this.isUpdaterStale(asset))) {
           this.logger.info(
             "App version current but updater version outdated — forcing full package"
@@ -215,7 +229,7 @@ export class UpdaterStore {
     if (!asset.updaterVersion) return false;
     const local = await window.api.updater.getUpdaterVersion();
     if (!local) return true;
-    return local.trim() !== asset.updaterVersion.trim();
+    return isNewerVersion(asset.updaterVersion.trim(), local.trim());
   }
 
   private async resolveDownloadTarget(

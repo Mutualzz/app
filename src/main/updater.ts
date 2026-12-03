@@ -12,14 +12,17 @@ import {
   renameSync,
   readFileSync,
   readdirSync,
-  writeFileSync
+  writeFileSync,
+  type WriteStream
 } from "fs";
 import { get as httpsGet, type RequestOptions } from "https";
 import { type IncomingMessage } from "http";
 import { URL } from "url";
+import { dataDirectory } from "./desktopEntry";
 
 const ALLOWED_HOSTS = new Set(["proxy.mutualzz.com"]);
 const MAX_REDIRECTS = 5;
+const DOWNLOAD_IDLE_TIMEOUT_MS = 60_000;
 
 export function initUpdaterHandlers() {
   ipcMain.handle("updater:get-version", () => {
@@ -95,10 +98,13 @@ export function initUpdaterHandlers() {
 
       return new Promise<{ path: string }>((resolvePromise, reject) => {
         let settled = false;
+        let activeFile: WriteStream | null = null;
 
         const fail = (err: Error) => {
           if (settled) return;
           settled = true;
+          activeFile?.destroy();
+          activeFile = null;
           reject(err);
         };
 
@@ -148,10 +154,11 @@ export function initUpdaterHandlers() {
             port: parsed.port || undefined,
             path: `${parsed.pathname}${parsed.search}`,
             method: "GET",
-            headers
+            headers,
+            timeout: DOWNLOAD_IDLE_TIMEOUT_MS
           };
 
-          httpsGet(options, (res: IncomingMessage) => {
+          const clientRequest = httpsGet(options, (res: IncomingMessage) => {
             const status = res.statusCode ?? 0;
 
             if (
@@ -166,9 +173,30 @@ export function initUpdaterHandlers() {
               return;
             }
 
+            if (rangeStart > 0 && status === 416) {
+              res.resume();
+              const actual = hasher.digest("hex");
+              if (actual === expected) {
+                succeed();
+                return;
+              }
+              removeIfExists(partialPath);
+              fail(
+                new Error(
+                  `Checksum mismatch: expected ${expected}, got ${actual}`
+                )
+              );
+              return;
+            }
+
             let append = rangeStart > 0 && status === 206;
 
-            if (rangeStart > 0 && status === 200) {
+            if (
+              rangeStart > 0 &&
+              status >= 200 &&
+              status < 300 &&
+              status !== 206
+            ) {
               try {
                 if (existsSync(partialPath)) unlinkSync(partialPath);
               } catch {
@@ -180,6 +208,16 @@ export function initUpdaterHandlers() {
             } else if (status < 200 || status >= 300) {
               res.resume();
               fail(new Error(`HTTP ${status}`));
+              return;
+            }
+
+            if (
+              append &&
+              !contentRangeStartsAt(res.headers["content-range"], rangeStart)
+            ) {
+              res.resume();
+              removeIfExists(partialPath);
+              fail(new Error("Update download resumed at the wrong position"));
               return;
             }
 
@@ -199,6 +237,7 @@ export function initUpdaterHandlers() {
             const file = createWriteStream(partialPath, {
               flags: append ? "a" : "w"
             });
+            activeFile = file;
 
             res.on("data", (chunk: Buffer) => {
               hasher.update(chunk);
@@ -248,7 +287,11 @@ export function initUpdaterHandlers() {
             });
 
             res.on("error", fail);
-          }).on("error", fail);
+          });
+          clientRequest.on("error", fail);
+          clientRequest.on("timeout", () => {
+            clientRequest.destroy(new Error("Update download timed out"));
+          });
         };
 
         request(url, MAX_REDIRECTS, downloaded);
@@ -326,6 +369,22 @@ function cleanupUpdateDir(keepPath: string) {
   }
 }
 
+function removeIfExists(path: string) {
+  try {
+    if (existsSync(path)) unlinkSync(path);
+  } catch {
+    return;
+  }
+}
+
+function contentRangeStartsAt(
+  header: string | undefined,
+  start: number
+): boolean {
+  const match = /^bytes (\d+)-/.exec(header?.trim() ?? "");
+  return match !== null && Number(match[1]) === start;
+}
+
 function hashFile(path: string, hasher: Hash): Promise<number> {
   return new Promise((resolve, reject) => {
     let total = 0;
@@ -370,7 +429,7 @@ function extensionFromUrl(url: string): string | null {
   }
 }
 
-function getUpdaterPath(): string {
+export function getUpdaterPath(): string {
   if (process.platform === "win32") {
     const dataRoot = join(updaterDataDir(), "Update.exe");
     if (existsSync(dataRoot)) return dataRoot;
@@ -388,7 +447,7 @@ function getUpdaterPath(): string {
   return join(process.execPath, "..", "updater");
 }
 
-function updaterDataDir(): string {
+export function updaterDataDir(): string {
   if (process.platform === "win32") {
     return join(
       process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"),
@@ -398,7 +457,7 @@ function updaterDataDir(): string {
   if (process.platform === "darwin") {
     return join(homedir(), "Library", "Application Support", "Mutualzz");
   }
-  return join(homedir(), ".local", "share", "Mutualzz");
+  return join(dataDirectory(), "Mutualzz");
 }
 
 function getInstalledElectronVersion(): string | null {
@@ -417,23 +476,23 @@ function getInstalledElectronVersion(): string | null {
   return null;
 }
 
-function getInstalledUpdaterVersion(): string | null {
-  const dataFile = join(updaterDataDir(), "updater-version.txt");
-  if (existsSync(dataFile)) {
-    const version = readFileSync(dataFile, "utf8").trim();
-    if (version) return version;
-  }
-
-  const bundled = join(process.resourcesPath, "updater-runtime-version.txt");
-  if (existsSync(bundled)) {
-    const version = readFileSync(bundled, "utf8").trim();
-    if (version) return version;
-  }
-
-  return null;
+function readVersionFile(path: string): string | null {
+  if (!existsSync(path)) return null;
+  return readFileSync(path, "utf8").trim() || null;
 }
 
-function getInstalledAppVersion(): string {
+export function getInstalledUpdaterVersion(): string | null {
+  const recorded = readVersionFile(
+    join(updaterDataDir(), "updater-version.txt")
+  );
+  const bundled = readVersionFile(
+    join(process.resourcesPath, "updater-runtime-version.txt")
+  );
+  if (process.platform === "win32") return recorded ?? bundled;
+  return bundled ?? recorded;
+}
+
+export function getInstalledAppVersion(): string {
   const dataFile = join(updaterDataDir(), "version.txt");
   if (existsSync(dataFile)) {
     const version = readFileSync(dataFile, "utf8").trim();
@@ -449,7 +508,7 @@ function getInstalledAppVersion(): string {
   return app.getVersion();
 }
 
-function detectLinuxPackage(): "appimage" | "debian" | "rpm" | "pacman" {
+export function detectLinuxPackage(): "appimage" | "debian" | "rpm" | "pacman" {
   if (process.platform !== "linux") return "appimage";
   if (process.env.APPIMAGE) return "appimage";
 

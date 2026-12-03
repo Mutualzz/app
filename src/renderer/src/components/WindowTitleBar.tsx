@@ -46,7 +46,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
 
   const stage = app.updater?.stage;
 
-  const isUpdating = stage === "restarting" || stage === "downloading";
+  const isRestarting = stage === "restarting";
 
   const isAuthPage =
     location.pathname === "/" ||
@@ -57,24 +57,23 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
   const isOnboardingPage = location.pathname === "/onboarding";
 
   useEffect(() => {
-    if (isUpdating) return;
-    const el = rootRef.current;
-    if (!el) return;
+    const titleBarElement = rootRef.current;
+    if (!titleBarElement) return;
 
     const setHeight = () => {
-      const height = Math.ceil(el.getBoundingClientRect().height);
+      const height = Math.ceil(titleBarElement.getBoundingClientRect().height);
       onHeightChange?.(height);
     };
 
     setHeight();
 
-    const ro = new ResizeObserver(setHeight);
-    ro.observe(el);
+    const resizeObserver = new ResizeObserver(setHeight);
+    resizeObserver.observe(titleBarElement);
     return () => {
-      ro.disconnect();
+      resizeObserver.disconnect();
       onHeightChange?.(0);
     };
-  }, [isMac, isUpdating, onHeightChange]);
+  }, [isMac, onHeightChange]);
 
   const handleMinimize = () => {
     window.api?.window.minimize();
@@ -85,10 +84,9 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
   };
 
   const handleClose = () => {
+    if (isRestarting) return;
     window.api?.window.close();
   };
-
-  if (isUpdating) return null;
 
   return (
     <Stack
@@ -374,30 +372,27 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
           )}
           {isElectron && app.updater?.hasUpdate && (
             <Stack px={isMac ? 3.75 : 0} alignItems="center" spacing={2}>
-              <IconButton
-                onClick={() => {
-                  if (app.updater?.stage === "ready") {
-                    void app.updater.restartForUpdate();
-                  }
-                }}
-                size={16}
-                variant="plain"
-                color="success"
-                padding={4}
-                title={
-                  app.updater.progressLabel ||
-                  (app.updater.stage === "ready"
-                    ? tCommon("updater.restartToUpdate")
-                    : undefined)
-                }
-                css={{
-                  WebkitAppRegion: "no-drag",
-                  opacity: app.updater.stage === "ready" ? 1 : 0.75,
-                  pointerEvents: app.updater.stage === "ready" ? "auto" : "none"
-                }}
-              >
-                <DownloadIcon weight="fill" />
-              </IconButton>
+              <Tooltip content={app.updater.progressLabel}>
+                <IconButton
+                  onClick={() => {
+                    if (app.updater?.stage === "ready") {
+                      void app.updater.restartForUpdate();
+                    }
+                  }}
+                  size={16}
+                  variant="plain"
+                  color="success"
+                  padding={4}
+                  css={{
+                    WebkitAppRegion: "no-drag",
+                    opacity: app.updater.stage === "ready" ? 1 : 0.75,
+                    cursor:
+                      app.updater.stage === "ready" ? "pointer" : "default"
+                  }}
+                >
+                  <DownloadIcon weight="fill" />
+                </IconButton>
+              </Tooltip>
             </Stack>
           )}
           {!isMac && isElectron && (
@@ -427,27 +422,34 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
               >
                 <SquareIcon />
               </IconButton>
-              <IconButton
-                size={16}
-                css={{
-                  opacity: isUpdating ? 0.45 : 1,
-                  pointerEvents: isUpdating ? "none" : "auto",
-                  WebkitAppRegion: "no-drag",
-                  userSelect: "auto"
-                }}
-                shape="square"
-                padding={4}
-                color={closeDanger ? "danger" : theme.typography.colors.primary}
-                onMouseEnter={() => !isUpdating && setCloseDanger(true)}
-                onMouseLeave={() => setCloseDanger(false)}
-                variant={closeDanger ? "solid" : "plain"}
-                onClick={handleClose}
-                title={
-                  isUpdating ? tCommon("updater.pleaseWait") : tCommon("close")
+              <Tooltip
+                content={
+                  isRestarting
+                    ? tCommon("updater.pleaseWait")
+                    : tCommon("close")
                 }
               >
-                <XIcon />
-              </IconButton>
+                <IconButton
+                  size={16}
+                  css={{
+                    opacity: isRestarting ? 0.45 : 1,
+                    cursor: isRestarting ? "default" : "pointer",
+                    WebkitAppRegion: "no-drag",
+                    userSelect: "auto"
+                  }}
+                  shape="square"
+                  padding={4}
+                  color={
+                    closeDanger ? "danger" : theme.typography.colors.primary
+                  }
+                  onMouseEnter={() => !isRestarting && setCloseDanger(true)}
+                  onMouseLeave={() => setCloseDanger(false)}
+                  variant={closeDanger ? "solid" : "plain"}
+                  onClick={handleClose}
+                >
+                  <XIcon />
+                </IconButton>
+              </Tooltip>
             </Stack>
           )}
         </Stack>
