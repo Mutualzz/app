@@ -6,78 +6,96 @@ import { registerProtocolClient, setupProtocols } from "./protocols";
 import { trayManager } from "./tray";
 import { setupCodecIPC } from "./codec";
 import { initUpdaterHandlers } from "./updater";
+import {
+  handOffToUpdater,
+  initRuntimeHandlers,
+  shouldHandOffToUpdater
+} from "./runtime";
 import { setupDisplayMedia } from "./displayMedia";
 import { setupUserAgent } from "./userAgent";
 import { stopProcessCache } from "./processCache";
 import { stopRpc } from "./rpc";
 import { stopMediaWatcher } from "./media";
+import { repairAutostart } from "./autostart";
 
 app.setName("Mutualzz");
 
 let mainWindow: BrowserWindow | null = null;
 
-const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (shouldHandOffToUpdater()) {
+  handOffToUpdater(startElectron);
+} else {
+  startElectron();
+}
 
-if (!gotSingleInstanceLock) app.quit();
+function startElectron() {
+  const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
-setupProtocols();
+  if (!gotSingleInstanceLock) app.quit();
 
-app.on("second-instance", (_, argv) => {
-  const win = mainWindow;
-  if (!win) return;
+  setupProtocols();
 
-  if (win.isMinimized()) win.restore();
-  if (!win.isVisible()) win.show();
-  win.focus();
+  app.on("second-instance", (_, argv) => {
+    const existingWindow = mainWindow;
+    if (!existingWindow) return;
 
-  const url = argv.find((arg) => arg.startsWith("mutualzz://"));
-  if (url) win.webContents.send("deep-link", url);
-});
+    if (existingWindow.isMinimized()) existingWindow.restore();
+    if (!existingWindow.isVisible()) existingWindow.show();
+    existingWindow.focus();
 
-app.whenReady().then(() => {
-  electronApp.setAppUserModelId("com.mutualzz.app");
-  setupUserAgent();
-  setupDisplayMedia();
-
-  app.on("browser-window-created", (_, window) => {
-    optimizer.watchWindowShortcuts(window);
+    const url = argv.find((argument) => argument.startsWith("mutualzz://"));
+    if (url) existingWindow.webContents.send("deep-link", url);
   });
 
-  mainWindow = createMainWindow();
+  app.whenReady().then(() => {
+    electronApp.setAppUserModelId("com.mutualzz.app");
+    setupUserAgent();
+    setupDisplayMedia();
 
-  const startupDeepLink = process.argv.find((arg) =>
-    arg.startsWith("mutualzz://")
-  );
-  if (startupDeepLink) setPendingDeepLink(startupDeepLink);
+    app.on("browser-window-created", (_, window) => {
+      optimizer.watchWindowShortcuts(window);
+    });
 
-  initUpdaterHandlers();
-  setupWindowIPC();
-  setupCodecIPC();
-  setupIPC();
-  trayManager.initialize(mainWindow);
+    mainWindow = createMainWindow();
 
-  registerProtocolClient();
+    const startupDeepLink = process.argv.find((arg) =>
+      arg.startsWith("mutualzz://")
+    );
+    if (startupDeepLink) setPendingDeepLink(startupDeepLink);
 
-  app.on("activate", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) {
-      mainWindow = createMainWindow();
-      trayManager.initialize(mainWindow);
-    } else {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-    }
+    initUpdaterHandlers();
+    initRuntimeHandlers();
+    setupWindowIPC();
+    setupCodecIPC();
+    setupIPC();
+    trayManager.initialize(mainWindow);
+
+    registerProtocolClient();
+    void repairAutostart().catch((error) => {
+      console.error("Failed to repair autostart:", error);
+    });
+
+    app.on("activate", () => {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        mainWindow = createMainWindow();
+        trayManager.initialize(mainWindow);
+      } else {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
   });
-});
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
 
-app.on("before-quit", () => {
-  setQuitting(true);
-  stopProcessCache();
-  stopRpc();
-  stopMediaWatcher();
-  trayManager.destroy();
-});
+  app.on("before-quit", () => {
+    setQuitting(true);
+    stopProcessCache();
+    stopRpc();
+    stopMediaWatcher();
+    trayManager.destroy();
+  });
+}

@@ -95,7 +95,9 @@ const api = {
     maximize: () => ipcRenderer.invoke("window:maximize"),
     close: () => ipcRenderer.invoke("window:close"),
     isMaximized: () => ipcRenderer.invoke("window:is-maximized"),
-    focus: () => ipcRenderer.invoke("window:focus")
+    focus: () => ipcRenderer.invoke("window:focus"),
+    setBackgroundColor: (color: string) =>
+      ipcRenderer.send("window:set-background", color)
   },
   contextMenu: {
     replaceMisspelling: (word: string) =>
@@ -145,6 +147,28 @@ const api = {
         electronVersion,
         updaterVersion
       )
+  },
+  runtime: {
+    getInfo: (): Promise<{
+      current: "electron";
+      active: "electron" | "rust";
+      canSwitch: boolean;
+      reason:
+        | "unpackaged"
+        | "updater-missing"
+        | "updater-too-old"
+        | "no-rust-build"
+        | "missing-libraries"
+        | null;
+      missingLinuxLibraries: string[];
+    }> => ipcRenderer.invoke("runtime:get-info"),
+    switch: (
+      target: "rust",
+      handoffValues: Record<string, unknown>
+    ): Promise<void> =>
+      ipcRenderer.invoke("runtime:switch", target, handoffValues),
+    takeHandoff: (): Promise<Record<string, unknown> | null> =>
+      ipcRenderer.invoke("runtime:take-handoff")
   },
   idle: {
     setThreshold: (ms: number) => ipcRenderer.send("idle:set-threshold", ms),

@@ -12,11 +12,11 @@ function getZoomFilePath() {
   return join(app.getPath("userData"), "zoom.json");
 }
 
-function clampZoomLevel(level: number) {
+export function clampZoomLevel(level: number) {
   return Math.min(MAX_ZOOM_LEVEL, Math.max(MIN_ZOOM_LEVEL, level));
 }
 
-function readSavedZoomLevel() {
+export function readSavedZoomLevel() {
   try {
     const saved = JSON.parse(readFileSync(getZoomFilePath(), "utf8"));
     return typeof saved?.level === "number" ? clampZoomLevel(saved.level) : 0;
@@ -25,7 +25,7 @@ function readSavedZoomLevel() {
   }
 }
 
-function saveZoomLevel(level: number) {
+export function saveZoomLevel(level: number) {
   try {
     writeFileSync(getZoomFilePath(), JSON.stringify({ level }));
   } catch (error) {

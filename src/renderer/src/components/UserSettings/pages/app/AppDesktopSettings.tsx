@@ -1,3 +1,5 @@
+import { SwitchRuntimeConfirm } from "@components/Modals/SwitchRuntimeConfirm";
+import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { IDLE_THRESHOLD_OPTIONS } from "@mutualzz/client";
 import { BADGE_COLOR_PRESETS } from "@mutualzz/types";
@@ -7,6 +9,8 @@ import { isElectron } from "@utils/index";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+import { exportRuntimeHandoff } from "@utils/runtimeHandoff";
 import {
   SettingsSection,
   SettingsSelectField,
@@ -19,11 +23,21 @@ export const AppDesktopSettings = observer(() => {
   const { theme } = useTheme();
   const app = useAppStore();
   const settings = app.settings;
+  const { openModal } = useModal();
   const [launchAtLogin, setLaunchAtLogin] = useState(false);
+  const [canSwitchRuntime, setCanSwitchRuntime] = useState(false);
 
   useEffect(() => {
     if (!isElectron || !window.api?.desktop?.getAutostart) return;
     void window.api.desktop.getAutostart().then(setLaunchAtLogin);
+  }, []);
+
+  useEffect(() => {
+    if (!isElectron || !window.api?.runtime) return;
+    void window.api.runtime
+      .getInfo()
+      .then((info) => setCanSwitchRuntime(info.canSwitch))
+      .catch(() => setCanSwitchRuntime(false));
   }, []);
 
   if (!settings || !isElectron) return null;
@@ -35,8 +49,43 @@ export const AppDesktopSettings = observer(() => {
     });
   };
 
+  const switchToNewRuntime = async () => {
+    app.updater?.stopAutoChecker();
+    try {
+      await settings.sync();
+      await window.api.runtime.switch("rust", exportRuntimeHandoff());
+    } catch (error) {
+      void app.updater?.startAutoChecker();
+      const message = error instanceof Error ? error.message : String(error);
+      toast.error(
+        message.includes("Quit was cancelled")
+          ? t("desktop.newRuntimeUnsaved")
+          : t("desktop.newRuntimeFailed")
+      );
+      throw error;
+    }
+  };
+
+  const handleNewRuntime = (checked: boolean) => {
+    if (!checked) return;
+    openModal(
+      "switch-runtime",
+      <SwitchRuntimeConfirm onConfirm={switchToNewRuntime} />
+    );
+  };
+
   return (
     <Stack spacing={7.5} direction="column">
+      {canSwitchRuntime && (
+        <SettingsSection>
+          <SettingsToggleRow
+            title={t("desktop.newRuntime")}
+            description={t("desktop.newRuntimeDescription")}
+            checked={false}
+            onChange={handleNewRuntime}
+          />
+        </SettingsSection>
+      )}
       <SettingsSection>
         <SettingsToggleRow
           title={t("desktop.launchAtLogin")}

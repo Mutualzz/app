@@ -117,6 +117,7 @@ export interface MutualzzAPI {
     close(): Promise<void>;
     isMaximized(): Promise<boolean>;
     focus(): Promise<void>;
+    setBackgroundColor(color: string): void;
   };
   contextMenu: {
     replaceMisspelling(word: string): Promise<void>;
@@ -143,6 +144,26 @@ export interface MutualzzAPI {
       electronVersion?: string,
       updaterVersion?: string
     ): Promise<void>;
+  };
+  runtime: {
+    getInfo(): Promise<{
+      current: "electron";
+      active: "electron" | "rust";
+      canSwitch: boolean;
+      reason:
+        | "unpackaged"
+        | "updater-missing"
+        | "updater-too-old"
+        | "no-rust-build"
+        | "missing-libraries"
+        | null;
+      missingLinuxLibraries: string[];
+    }>;
+    switch(
+      target: "rust",
+      handoffValues: Record<string, unknown>
+    ): Promise<void>;
+    takeHandoff(): Promise<Record<string, unknown> | null>;
   };
   idle: {
     setThreshold(ms: number): void;
