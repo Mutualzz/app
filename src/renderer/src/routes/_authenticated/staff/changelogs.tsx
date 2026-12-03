@@ -37,6 +37,7 @@ function buildPreviewChangelog(partial: {
   body?: string;
   imageUrl?: string | null;
   desktopVersion?: string | null;
+  desktopRustVersion?: string | null;
   mobileVersion?: string | null;
   publishedAt?: Date;
 }): APIChangelog {
@@ -50,6 +51,7 @@ function buildPreviewChangelog(partial: {
     imageUrl: partial.imageUrl?.trim() || null,
     authorId: "0",
     desktopVersion: partial.desktopVersion?.trim() || "6.26.0",
+    desktopRustVersion: partial.desktopRustVersion?.trim() || null,
     mobileVersion: partial.mobileVersion?.trim() || null,
     publishedAt: partial.publishedAt ?? now,
     createdAt: now,
@@ -69,6 +71,7 @@ function StaffChangelogsRoute() {
   const [body, setBody] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [desktopVersion, setDesktopVersion] = useState("");
+  const [desktopRustVersion, setDesktopRustVersion] = useState("");
   const [mobileVersion, setMobileVersion] = useState("");
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
 
@@ -101,6 +104,7 @@ function StaffChangelogsRoute() {
         body: body.trim(),
         imageUrl: imageUrl.trim() || null,
         desktopVersion: desktopVersion.trim() || null,
+        desktopRustVersion: desktopRustVersion.trim() || null,
         mobileVersion: mobileVersion.trim() || null
       }),
     onSuccess: async () => {
@@ -109,6 +113,7 @@ function StaffChangelogsRoute() {
       setBody("");
       setImageUrl("");
       setDesktopVersion("");
+      setDesktopRustVersion("");
       setMobileVersion("");
       await queryClient.invalidateQueries({ queryKey: ["staff-changelogs"] });
     },
@@ -135,7 +140,9 @@ function StaffChangelogsRoute() {
   const canPublish =
     title.trim().length > 0 &&
     body.trim().length > 0 &&
-    (!!desktopVersion.trim() || !!mobileVersion.trim()) &&
+    (!!desktopVersion.trim() ||
+      !!desktopRustVersion.trim() ||
+      !!mobileVersion.trim()) &&
     !publishMutation.isPending;
 
   return (
@@ -209,6 +216,17 @@ function StaffChangelogsRoute() {
             </Stack>
             <Stack direction="column" spacing={0.35} flex={1}>
               <Typography level="body-xs" textColor="muted">
+                {t("changelogs.desktopRustVersion")}
+              </Typography>
+              <Input
+                placeholder={t("changelogs.versionPlaceholder")}
+                value={desktopRustVersion}
+                onChange={(e) => setDesktopRustVersion(e.target.value)}
+                fullWidth
+              />
+            </Stack>
+            <Stack direction="column" spacing={0.35} flex={1}>
+              <Typography level="body-xs" textColor="muted">
                 {t("changelogs.mobileVersion")}
               </Typography>
               <Input
@@ -230,6 +248,7 @@ function StaffChangelogsRoute() {
                     body,
                     imageUrl,
                     desktopVersion,
+                    desktopRustVersion,
                     mobileVersion
                   })
                 )
@@ -242,7 +261,11 @@ function StaffChangelogsRoute() {
               color="primary"
               disabled={!canPublish}
               onClick={() => {
-                if (!desktopVersion.trim() && !mobileVersion.trim()) {
+                if (
+                  !desktopVersion.trim() &&
+                  !desktopRustVersion.trim() &&
+                  !mobileVersion.trim()
+                ) {
                   toast.error(t("changelogs.errors.versionRequired"));
                   return;
                 }
@@ -299,6 +322,9 @@ function StaffChangelogsRoute() {
                           )}
                           {entry.desktopVersion
                             ? ` · ${t("changelogs.desktop", { version: entry.desktopVersion })}`
+                            : ""}
+                          {entry.desktopRustVersion
+                            ? ` · ${t("changelogs.desktopRust", { version: entry.desktopRustVersion })}`
                             : ""}
                           {entry.mobileVersion
                             ? ` · ${t("changelogs.mobile", { version: entry.mobileVersion })}`
