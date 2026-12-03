@@ -2,7 +2,7 @@ import { Button } from "@components/Button";
 import { useSettings } from "@components/Settings/Settings.context";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Link, Stack } from "@mutualzz/ui-web";
+import { Link, Stack, Typography } from "@mutualzz/ui-web";
 import { LifebuoyIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { isElectron } from "@utils/index";
@@ -83,6 +83,11 @@ export const UserSettingsFooter = observer(() => {
           </Link>
         ))}
       </Stack>
+      {isElectron && app.versions.app && (
+        <Typography level="body-xs" textColor="muted" pt={1} px={1}>
+          {t("desktop.versionClassic", { version: app.versions.app })}
+        </Typography>
+      )}
     </>
   );
 });
