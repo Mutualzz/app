@@ -8,6 +8,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  chmodSync,
   rmSync,
   statSync,
   writeFileSync
@@ -22,6 +23,14 @@ const releaseDir = join(appDir, "release-rust");
 const stagingDir = join(releaseDir, "staging");
 
 const WINDOWS_TARGET = "x86_64-pc-windows-msvc";
+const LINUX_TARGET = "x86_64-unknown-linux-gnu";
+const EXECUTABLE_MODE = 0o755;
+const LINUX_WRAPPER = [
+  "#!/bin/sh",
+  'DIR="$(dirname "$(readlink -f "$0")")"',
+  'exec "$DIR/updater" "$@"',
+  ""
+].join("\n");
 
 function sha256(filePath) {
   return new Promise((resolvePromise, reject) => {
@@ -58,7 +67,10 @@ function zipDirectory(sourceDir, outPath) {
     archive.pipe(output);
     for (const filePath of walkFiles(absoluteSource)) {
       const entryName = relative(absoluteSource, filePath).split(sep).join("/");
-      archive.file(filePath, { name: entryName });
+      archive.file(filePath, {
+        name: entryName,
+        mode: statSync(filePath).mode & 0o777
+      });
     }
     void archive.finalize();
   });
@@ -83,16 +95,16 @@ function readUpdaterVersion() {
   return version;
 }
 
-function findWindowsExecutable() {
+function findExecutable(target, fileName) {
   const candidates = [
     process.env.MUTUALZZ_RUST_EXE,
-    join(rustDir, "target", WINDOWS_TARGET, "release", "mutualzz.exe"),
-    join(rustDir, "target", "release", "mutualzz.exe")
+    join(rustDir, "target", target, "release", fileName),
+    join(rustDir, "target", "release", fileName)
   ].filter(Boolean);
   const executable = candidates.find((candidate) => existsSync(candidate));
   if (!executable) {
     throw new Error(
-      `mutualzz.exe not found, looked in:\n${candidates.join("\n")}`
+      `${fileName} not found, looked in:\n${candidates.join("\n")}`
     );
   }
   return executable;
@@ -105,18 +117,25 @@ function requireFile(path, description) {
   return path;
 }
 
-async function assembleWindows(version, updaterVersion) {
+function writeVersionResources(version, updaterVersion) {
   const resourcesDir = join(stagingDir, "resources");
   mkdirSync(resourcesDir, { recursive: true });
-  cpSync(findWindowsExecutable(), join(stagingDir, "mutualzz.exe"));
-  cpSync(
-    requireFile(join(appDir, "resources", "Update.exe"), "Update.exe"),
-    join(stagingDir, "Update.exe")
-  );
   writeFileSync(join(resourcesDir, "app-version.txt"), version);
   writeFileSync(
     join(resourcesDir, "updater-runtime-version.txt"),
     updaterVersion
+  );
+}
+
+async function assembleWindows(version, updaterVersion) {
+  writeVersionResources(version, updaterVersion);
+  cpSync(
+    findExecutable(WINDOWS_TARGET, "mutualzz.exe"),
+    join(stagingDir, "mutualzz.exe")
+  );
+  cpSync(
+    requireFile(join(appDir, "resources", "Update.exe"), "Update.exe"),
+    join(stagingDir, "Update.exe")
   );
 
   const packagePath = join(releaseDir, `Mutualzz-rust-win-x64-${version}.zip`);
@@ -124,10 +143,37 @@ async function assembleWindows(version, updaterVersion) {
   return { packagePath };
 }
 
+async function assembleLinux(version, updaterVersion) {
+  writeVersionResources(version, updaterVersion);
+  const binaries = [
+    [findExecutable(LINUX_TARGET, "mutualzz"), "mutualzz-bin"],
+    [requireFile(join(appDir, "resources", "updater"), "updater"), "updater"]
+  ];
+  for (const [source, name] of binaries) {
+    cpSync(source, join(stagingDir, name));
+    chmodSync(join(stagingDir, name), EXECUTABLE_MODE);
+  }
+  writeFileSync(join(stagingDir, "mutualzz"), LINUX_WRAPPER, {
+    mode: EXECUTABLE_MODE
+  });
+
+  const packagePath = join(
+    releaseDir,
+    `Mutualzz-rust-linux-x64-${version}.zip`
+  );
+  await zipDirectory(stagingDir, packagePath);
+  return { packagePath };
+}
+
+const ASSEMBLERS = { win: assembleWindows, linux: assembleLinux };
+
 async function main() {
   const platform = process.argv[2];
-  if (platform !== "win") {
-    console.error("Usage: node assemble-rust-release.mjs win");
+  const assemble = Object.hasOwn(ASSEMBLERS, platform)
+    ? ASSEMBLERS[platform]
+    : null;
+  if (!assemble) {
+    console.error("Usage: node assemble-rust-release.mjs <win|linux>");
     process.exit(1);
   }
 
@@ -136,7 +182,7 @@ async function main() {
 
   const version = readRustVersion();
   const updaterVersion = readUpdaterVersion();
-  const artifacts = await assembleWindows(version, updaterVersion);
+  const artifacts = await assemble(version, updaterVersion);
   rmSync(stagingDir, { recursive: true, force: true });
 
   const checksums = {};
