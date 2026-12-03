@@ -1,6 +1,6 @@
 # Credits
 
-_Last updated: November 23, 2026_
+_Last updated: December 3, 2026_
 
 Mutualzz is built with the help of artists, open source projects and services. Thank you to everyone listed here.
 
@@ -31,8 +31,9 @@ Badge icons are from [game-icons.net](https://game-icons.net), licensed under [C
 - [Montserrat](https://fonts.google.com/specimen/Montserrat): Designed by Julieta Ulanovsky and contributors. Licensed under the SIL Open Font License 1.1.
 - [Google Fonts](https://fonts.google.com): Fonts you pick for your profile or themes are served from Google Fonts, each under its own open license.
 
+## Sounds
 
-App sounds were made by me with [Vital](https://vital.audio), a free synthesizer by Matt Tytel.
+App sounds were made by me with [Vital](https://vital.audio), a free synthesizer made by Matt Tytel and published by Vital Audio.
 
 ## Services
 
