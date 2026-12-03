@@ -4,6 +4,8 @@ import iconPng from "../../resources/icons/base/icon.png?asset";
 import { setQuitting } from "./windows";
 import NativeImage = Electron.NativeImage;
 
+const HEADER_OPENS_WINDOW = process.platform === "linux";
+
 class TrayManager extends EventEmitter {
   private tray: Tray | null = null;
   private mainWindow: BrowserWindow | null = null;
@@ -18,7 +20,8 @@ class TrayManager extends EventEmitter {
         {
           label: "Mutualzz",
           icon,
-          enabled: false
+          enabled: HEADER_OPENS_WINDOW,
+          click: () => this.showMainWindow()
         },
         { type: "separator" },
         {
@@ -37,6 +40,13 @@ class TrayManager extends EventEmitter {
     } catch (err) {
       console.error("Failed to update tray menu:", err);
     }
+  }
+
+  private showMainWindow(): void {
+    if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
+    if (this.mainWindow.isMinimized()) this.mainWindow.restore();
+    this.mainWindow.show();
+    this.mainWindow.focus();
   }
 
   initialize(mainWindow: BrowserWindow): void {
@@ -93,7 +103,8 @@ class TrayManager extends EventEmitter {
         {
           label: "Mutualzz",
           icon: icon.resize({ width: 16, height: 16 }),
-          enabled: false
+          enabled: HEADER_OPENS_WINDOW,
+          click: () => this.showMainWindow()
         },
         { type: "separator" },
         {
