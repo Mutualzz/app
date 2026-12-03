@@ -223,11 +223,15 @@ async function assembleMac(version, unpackedDir) {
     cpSync(asar, join(releaseDir, "Mutualzz-mac.asar"));
   }
 
-  const dmgPath = join(releaseDir, "Mutualzz.dmg");
+  const builtDmgPath = join(distDir, "Mutualzz.dmg");
+  rmSync(builtDmgPath, { force: true });
   execSync(
-    `hdiutil create -volname Mutualzz -srcfolder "${appPath}" -ov -format UDZO "${dmgPath}"`,
-    { stdio: "inherit" }
+    `pnpm exec electron-builder --mac dmg --universal --prepackaged "${appPath}" --publish never`,
+    { stdio: "inherit", cwd: appDir }
   );
+
+  const dmgPath = join(releaseDir, "Mutualzz.dmg");
+  cpSync(builtDmgPath, dmgPath);
 
   return {
     setupPath: dmgPath,
