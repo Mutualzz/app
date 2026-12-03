@@ -68,12 +68,57 @@ appImage:
 
 deb:
   artifactName: ${productName}.${ext}
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libwebkit2gtk-4.1-0
+    - gstreamer1.0-plugins-base
+    - gstreamer1.0-plugins-good
+    - gstreamer1.0-libav
 
 rpm:
   artifactName: ${productName}.${ext}
+  depends:
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - "(libXtst or libXtst6)"
+    - xdg-utils
+    - at-spi2-core
+    - "(libuuid or libuuid1)"
+    - "(webkit2gtk4.1 or libwebkit2gtk-4_1-0)"
+    - "(gstreamer1-plugins-base or gstreamer-plugins-base)"
+    - "(gstreamer1-plugins-good or gstreamer-plugins-good)"
+    - "(gstreamer1-plugin-libav or gstreamer-plugins-libav)"
 
 pacman:
   artifactName: ${productName}.${ext}
+  depends:
+    - c-ares
+    - ffmpeg
+    - gtk3
+    - libevent
+    - libvpx
+    - libxslt
+    - libxss
+    - minizip
+    - nss
+    - re2
+    - snappy
+    - libnotify
+    - libappindicator-gtk3
+    - webkit2gtk-4.1
+    - gst-plugins-base
+    - gst-plugins-good
+    - gst-libav
 
 publish:
   provider: github
