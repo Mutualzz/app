@@ -4,6 +4,7 @@ import { is } from "@electron-toolkit/utils";
 import iconPng from "../../resources/icons/base/icon.png?asset";
 import iconIco from "../../resources/icons/base/icon.ico?asset";
 import { isWebUrl, openExternalUrl } from "./openExternal";
+import { readSavedBackground, setupWindowBackground } from "./windowBackground";
 import { setupZoom } from "./zoom";
 
 let mainWindow: BrowserWindow | null = null;
@@ -25,6 +26,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 768,
     show: false,
+    backgroundColor: readSavedBackground(),
     autoHideMenuBar: true,
     frame: false,
     center: true,
@@ -178,6 +180,8 @@ export function createMainWindow(): BrowserWindow {
 }
 
 export function setupWindowIPC(): void {
+  setupWindowBackground(getMainWindow);
+
   ipcMain.handle("window:focus", () => {
     const win = getMainWindow();
     if (!win) return;

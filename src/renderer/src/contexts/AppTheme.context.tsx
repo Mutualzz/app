@@ -1,10 +1,15 @@
 import { usePrefersDark } from "@hooks/usePrefersDark";
 import { useAppStore } from "@hooks/useStores";
-import { extractPrimaryFontFamily } from "@mutualzz/ui-core";
+import {
+  extractColors,
+  extractPrimaryFontFamily,
+  formatColor
+} from "@mutualzz/ui-core";
 import {
   ThemeProvider,
   type ThemeProviderRef,
-  UiLabelsProvider
+  UiLabelsProvider,
+  useTheme
 } from "@mutualzz/ui-web";
 import { Theme } from "@stores/objects/Theme";
 import { ensureAppFont } from "@utils/fonts/appFontLoader";
@@ -15,6 +20,24 @@ import { type PropsWithChildren, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 const fontWaitLimitMs = 150;
+
+const WindowBackgroundSync = () => {
+  const { theme } = useTheme();
+  const background = theme.colors.background;
+
+  useEffect(() => {
+    const solidBackground = extractColors(background)?.[0] ?? background;
+    try {
+      window.api?.window.setBackgroundColor(
+        String(formatColor(solidBackground, { format: "hex" }))
+      );
+    } catch {
+      return;
+    }
+  }, [background]);
+
+  return null;
+};
 
 export const AppTheme = observer(({ children }: PropsWithChildren) => {
   const app = useAppStore();
@@ -119,6 +142,7 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
 
   return (
     <ThemeProvider ref={themeProviderRef}>
+      <WindowBackgroundSync />
       <UiLabelsProvider labels={uiLabels} locale={i18n.language}>
         {children}
       </UiLabelsProvider>
