@@ -161,7 +161,13 @@ const api = {
         | "missing-libraries"
         | null;
       missingLinuxLibraries: string[];
+      linuxInstall:
+        | { kind: "automatic"; packages: string[]; command: string }
+        | { kind: "manual"; packages: string[]; command: string | null }
+        | null;
     }> => ipcRenderer.invoke("runtime:get-info"),
+    installLinuxLibraries: () =>
+      ipcRenderer.invoke("runtime:install-linux-libraries"),
     switch: (
       target: "rust",
       handoffValues: Record<string, unknown>

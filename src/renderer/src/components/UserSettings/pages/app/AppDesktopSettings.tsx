@@ -1,3 +1,4 @@
+import { InstallLinuxLibraries } from "@components/Modals/InstallLinuxLibraries";
 import { SwitchRuntimeConfirm } from "@components/Modals/SwitchRuntimeConfirm";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
@@ -17,15 +18,17 @@ import {
   SettingsToggleRow
 } from "@components/UserSettings/SettingsField";
 
+type RuntimeInfo = Awaited<ReturnType<typeof window.api.runtime.getInfo>>;
+
 export const AppDesktopSettings = observer(() => {
   const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
   const { theme } = useTheme();
   const app = useAppStore();
   const settings = app.settings;
-  const { openModal } = useModal();
+  const { openModal, closeModal } = useModal();
   const [launchAtLogin, setLaunchAtLogin] = useState(false);
-  const [canSwitchRuntime, setCanSwitchRuntime] = useState(false);
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
 
   useEffect(() => {
     if (!isElectron || !window.api?.desktop?.getAutostart) return;
@@ -36,8 +39,8 @@ export const AppDesktopSettings = observer(() => {
     if (!isElectron || !window.api?.runtime) return;
     void window.api.runtime
       .getInfo()
-      .then((info) => setCanSwitchRuntime(info.canSwitch))
-      .catch(() => setCanSwitchRuntime(false));
+      .then(setRuntimeInfo)
+      .catch(() => setRuntimeInfo(null));
   }, []);
 
   if (!settings || !isElectron) return null;
@@ -66,17 +69,39 @@ export const AppDesktopSettings = observer(() => {
     }
   };
 
-  const handleNewRuntime = (checked: boolean) => {
-    if (!checked) return;
+  const openSwitchConfirm = () => {
     openModal(
       "switch-runtime",
       <SwitchRuntimeConfirm onConfirm={switchToNewRuntime} />
     );
   };
 
+  const needsLinuxLibraries =
+    runtimeInfo?.reason === "missing-libraries" && runtimeInfo.linuxInstall;
+  const showRuntimeToggle = runtimeInfo?.canSwitch || needsLinuxLibraries;
+
+  const handleNewRuntime = (checked: boolean) => {
+    if (!checked) return;
+    if (!needsLinuxLibraries || !runtimeInfo.linuxInstall) {
+      openSwitchConfirm();
+      return;
+    }
+    openModal(
+      "install-linux-libraries",
+      <InstallLinuxLibraries
+        install={runtimeInfo.linuxInstall}
+        onInstalled={(info) => {
+          setRuntimeInfo(info);
+          closeModal("install-linux-libraries");
+          openSwitchConfirm();
+        }}
+      />
+    );
+  };
+
   return (
     <Stack spacing={7.5} direction="column">
-      {canSwitchRuntime && (
+      {showRuntimeToggle && (
         <SettingsSection>
           <SettingsToggleRow
             title={t("desktop.newRuntime")}

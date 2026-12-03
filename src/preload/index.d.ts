@@ -158,6 +158,14 @@ export interface MutualzzAPI {
         | "missing-libraries"
         | null;
       missingLinuxLibraries: string[];
+      linuxInstall:
+        | { kind: "automatic"; packages: string[]; command: string }
+        | { kind: "manual"; packages: string[]; command: string | null }
+        | null;
+    }>;
+    installLinuxLibraries(): Promise<{
+      status: "installed" | "cancelled" | "manual" | "failed";
+      info: Awaited<ReturnType<MutualzzAPI["runtime"]["getInfo"]>>;
     }>;
     switch(
       target: "rust",

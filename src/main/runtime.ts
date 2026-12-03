@@ -28,12 +28,31 @@ export type SwitchBlockReason =
   | "no-rust-build"
   | "missing-libraries";
 
+export type LinuxInstall =
+  | { kind: "automatic"; packages: string[]; command: string }
+  | { kind: "manual"; packages: string[]; command: string | null };
+
+export type LinuxInstallStatus =
+  | "installed"
+  | "cancelled"
+  | "manual"
+  | "failed";
+
 export interface RuntimeInfo {
   current: "electron";
   active: RuntimeName;
   canSwitch: boolean;
   reason: SwitchBlockReason | null;
   missingLinuxLibraries: string[];
+  linuxInstall: LinuxInstall | null;
+}
+
+type LinuxFamily = "debian" | "fedora" | "arch" | "suse";
+
+interface LinuxPackageManager {
+  executable: string;
+  installArguments: string[];
+  packages: string[];
 }
 
 interface RustPlatformAsset {
@@ -62,6 +81,66 @@ const LDCONFIG_PATHS = [
   "/sbin/ldconfig",
   "/usr/bin/ldconfig"
 ];
+const PKEXEC_PATH = "/usr/bin/pkexec";
+const PKEXEC_NOT_AUTHORIZED = 126;
+const PKEXEC_NO_AGENT = 127;
+const OS_RELEASE_PATHS = ["/etc/os-release", "/usr/lib/os-release"];
+const OSTREE_BOOTED_PATH = "/run/ostree-booted";
+const IMMUTABLE_DISTRO_IDS = ["nixos", "steamos"];
+const LINUX_FAMILIES: Record<string, LinuxFamily> = {
+  debian: "debian",
+  ubuntu: "debian",
+  fedora: "fedora",
+  arch: "arch",
+  opensuse: "suse",
+  suse: "suse",
+  "opensuse-tumbleweed": "suse",
+  "opensuse-leap": "suse"
+};
+const LINUX_PACKAGE_MANAGERS: Record<LinuxFamily, LinuxPackageManager> = {
+  debian: {
+    executable: "/usr/bin/apt-get",
+    installArguments: ["install", "-y"],
+    packages: [
+      "libwebkit2gtk-4.1-0",
+      "gstreamer1.0-plugins-base",
+      "gstreamer1.0-plugins-good",
+      "gstreamer1.0-libav"
+    ]
+  },
+  fedora: {
+    executable: "/usr/bin/dnf",
+    installArguments: ["install", "-y"],
+    packages: [
+      "webkit2gtk4.1",
+      "gstreamer1-plugins-base",
+      "gstreamer1-plugins-good",
+      "gstreamer1-plugin-libav"
+    ]
+  },
+  arch: {
+    executable: "/usr/bin/pacman",
+    installArguments: ["-S", "--needed", "--noconfirm"],
+    packages: [
+      "webkit2gtk-4.1",
+      "gst-plugins-base",
+      "gst-plugins-good",
+      "gst-libav"
+    ]
+  },
+  suse: {
+    executable: "/usr/bin/zypper",
+    installArguments: ["--non-interactive", "install"],
+    packages: [
+      "libwebkit2gtk-4_1-0",
+      "gstreamer-plugins-base",
+      "gstreamer-plugins-good",
+      "gstreamer-plugins-libav"
+    ]
+  }
+};
+
+let installingLinuxLibraries = false;
 
 let rustBuildCache: { available: boolean; checkedAt: number } | null = null;
 
@@ -69,6 +148,10 @@ export function initRuntimeHandlers() {
   ipcMain.handle("runtime:get-info", () => getRuntimeInfo());
 
   ipcMain.handle("runtime:take-handoff", (event) => takeHandoff(event.sender));
+
+  ipcMain.handle("runtime:install-linux-libraries", () =>
+    installLinuxLibraries()
+  );
 
   ipcMain.handle(
     "runtime:switch",
@@ -201,6 +284,109 @@ async function findMissingLinuxLibraries(): Promise<string[]> {
   }
 }
 
+function readOsRelease(): Record<string, string> {
+  for (const path of OS_RELEASE_PATHS) {
+    try {
+      const fields: Record<string, string> = {};
+      for (const line of readFileSync(path, "utf8").split("\n")) {
+        const match = /^([A-Z_]+)=(.*)$/.exec(line.trim());
+        if (!match) continue;
+        fields[match[1]] = match[2].replace(/^(["'])(.*)\1$/, "$2");
+      }
+      return fields;
+    } catch {
+      continue;
+    }
+  }
+  return {};
+}
+
+function detectLinuxFamily(): LinuxFamily | null {
+  const osRelease = readOsRelease();
+  const distroId = (osRelease.ID ?? "").toLowerCase();
+  if (existsSync(OSTREE_BOOTED_PATH)) return null;
+  if (IMMUTABLE_DISTRO_IDS.includes(distroId)) return null;
+  const candidates = [
+    distroId,
+    ...(osRelease.ID_LIKE ?? "").toLowerCase().split(/\s+/)
+  ];
+  const known = candidates.find((candidate) =>
+    Object.hasOwn(LINUX_FAMILIES, candidate)
+  );
+  return known ? LINUX_FAMILIES[known] : null;
+}
+
+function displayCommand(manager: LinuxPackageManager): string {
+  return [
+    "sudo",
+    manager.executable.split("/").pop(),
+    ...manager.installArguments,
+    ...manager.packages
+  ].join(" ");
+}
+
+function linuxInstallFor(missingLibraries: string[]): LinuxInstall | null {
+  if (process.platform !== "linux" || missingLibraries.length === 0) {
+    return null;
+  }
+  const family = detectLinuxFamily();
+  if (!family) {
+    return { kind: "manual", packages: missingLibraries, command: null };
+  }
+  const manager = LINUX_PACKAGE_MANAGERS[family];
+  const command = displayCommand(manager);
+  if (!existsSync(PKEXEC_PATH) || !existsSync(manager.executable)) {
+    return { kind: "manual", packages: manager.packages, command };
+  }
+  return { kind: "automatic", packages: manager.packages, command };
+}
+
+function runPkexec(manager: LinuxPackageManager): Promise<number | null> {
+  return new Promise((resolve) => {
+    const child = spawn(
+      PKEXEC_PATH,
+      [manager.executable, ...manager.installArguments, ...manager.packages],
+      { stdio: "ignore", shell: false }
+    );
+    child.once("error", (error) => {
+      console.error("Could not start pkexec:", error);
+      resolve(null);
+    });
+    child.once("exit", (code) => resolve(code));
+  });
+}
+
+async function installLinuxLibraries(): Promise<{
+  status: LinuxInstallStatus;
+  info: RuntimeInfo;
+}> {
+  const before = await getRuntimeInfo();
+  if (installingLinuxLibraries) return { status: "failed", info: before };
+  if (!before.linuxInstall) return { status: "installed", info: before };
+  const family = detectLinuxFamily();
+  if (before.linuxInstall.kind !== "automatic" || !family) {
+    return { status: "manual", info: before };
+  }
+  installingLinuxLibraries = true;
+  let exitCode: number | null;
+  try {
+    exitCode = await runPkexec(LINUX_PACKAGE_MANAGERS[family]);
+  } finally {
+    installingLinuxLibraries = false;
+  }
+  const after = await getRuntimeInfo();
+  if (exitCode === PKEXEC_NOT_AUTHORIZED) {
+    return { status: "cancelled", info: after };
+  }
+  if (exitCode === PKEXEC_NO_AGENT || exitCode === null) {
+    return { status: "manual", info: after };
+  }
+  if (exitCode !== 0 || after.missingLinuxLibraries.length > 0) {
+    return { status: "failed", info: after };
+  }
+  return { status: "installed", info: after };
+}
+
 export async function getRuntimeInfo(): Promise<RuntimeInfo> {
   const [missingLinuxLibraries, rustBuild] = await Promise.all([
     findMissingLinuxLibraries(),
@@ -218,7 +404,8 @@ export async function getRuntimeInfo(): Promise<RuntimeInfo> {
     active: readActiveRuntime(),
     canSwitch: reason === null,
     reason,
-    missingLinuxLibraries
+    missingLinuxLibraries,
+    linuxInstall: linuxInstallFor(missingLinuxLibraries)
   };
 }
 
