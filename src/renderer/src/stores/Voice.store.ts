@@ -1,5 +1,6 @@
 import {
   comparer,
+  isObservableMap,
   makeAutoObservable,
   observable,
   reaction,
@@ -137,7 +138,7 @@ interface UserMix {
 }
 
 function serializeVolumeMap(value: unknown) {
-  if (!(value instanceof Map)) return {};
+  if (!isObservableMap(value) && !(value instanceof Map)) return {};
   return Object.fromEntries(value.entries());
 }
 
@@ -152,7 +153,7 @@ function deserializeVolumeMap(value: unknown) {
 }
 
 function serializeMutedUsers(value: unknown) {
-  if (!(value instanceof Map)) return [];
+  if (!isObservableMap(value) && !(value instanceof Map)) return [];
   return Array.from(value.entries())
     .filter(([, muted]) => muted)
     .map(([userId]) => userId);
@@ -326,10 +327,7 @@ class MediasoupSession {
   }
 
   unlockAudio() {
-    if (!this.audioContext) {
-      this.audioContext = new AudioContext();
-    }
-    this.ensureAudioContextActive();
+    this.ensureAudioGraph();
     this.app.sounds.unlock();
   }
 
@@ -1423,22 +1421,15 @@ class MediasoupSession {
     const [sourceTrack] = stream.getAudioTracks();
     if (!sourceTrack) return;
 
-    const AudioContextCtor =
-      window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContextCtor) return;
-
-    if (!this.audioContext) {
-      this.audioContext = new AudioContextCtor();
-    }
-    this.ensureAudioContextActive();
+    const audioContext = this.ensureAudioGraph();
 
     const vadTrack = sourceTrack.clone();
     const vadStream = new MediaStream([vadTrack]);
 
-    const analyser = this.audioContext.createAnalyser();
+    const analyser = audioContext.createAnalyser();
     analyser.fftSize = 512;
 
-    const sourceNode = this.audioContext.createMediaStreamSource(vadStream);
+    const sourceNode = audioContext.createMediaStreamSource(vadStream);
     sourceNode.connect(analyser);
 
     this.speakingDetectors.set(userId, {
@@ -1840,10 +1831,7 @@ class MediasoupSession {
 
         await this.playElement(video);
       } else {
-        if (!this.audioContext) {
-          this.audioContext = new AudioContext();
-        }
-        const audioCtx = this.audioContext;
+        const audioCtx = this.ensureAudioGraph();
 
         if (audioCtx.state === "suspended") {
           try {
@@ -1855,11 +1843,12 @@ class MediasoupSession {
 
         const audio = document.createElement("audio");
         audio.autoplay = true;
+        audio.muted = true;
         audio.style.display = "none";
         document.body.appendChild(audio);
         audio.srcObject = stream;
 
-        const sourceNode = audioCtx.createMediaElementSource(audio);
+        const sourceNode = audioCtx.createMediaStreamSource(stream);
         const gainNode = audioCtx.createGain();
         gainNode.gain.value = kind === "screen-audio" ? 0 : 1;
 
