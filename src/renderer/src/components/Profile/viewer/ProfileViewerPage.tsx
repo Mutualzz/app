@@ -22,7 +22,12 @@ import { Paper, Stack, Typography } from "@mutualzz/ui-web";
 import { getUserDisplayName } from "@utils/profileRoute.utils";
 import { navigateToResumeRoute } from "@utils/index";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+  useRouterState
+} from "@tanstack/react-router";
 import { getProfilePageHeight, isProfileBlockOnlyMe } from "@mutualzz/ui-core";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
@@ -42,6 +47,12 @@ export const ProfileViewerPage = observer(
     const { t: tChat } = useTranslation("chat");
     const app = useAppStore();
     const navigate = useNavigate();
+    const canGoBack = useCanGoBack();
+    const router = useRouter();
+    const backToEditor = () => {
+      if (canGoBack) router.history.back();
+      else navigate({ to: "/profile", replace: true });
+    };
     const isPreviewMode = useRouterState({
       select: (state) =>
         (state.location.state as { profilePreview?: boolean } | undefined)
@@ -228,11 +239,7 @@ export const ProfileViewerPage = observer(
     }
 
     const ownerActions = isPreviewing ? (
-      <Button
-        color="primary"
-        size="sm"
-        onClick={() => navigate({ to: "/profile" })}
-      >
+      <Button color="primary" size="sm" onClick={backToEditor}>
         {t("profile.editor.keepEditing")}
       </Button>
     ) : isSelf ? (
