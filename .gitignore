@@ -14,3 +14,5 @@ out
 resources/mediaremote
 
 .tanstack
+
+release-rust

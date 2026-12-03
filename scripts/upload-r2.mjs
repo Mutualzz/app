@@ -3,12 +3,13 @@ import { execFileSync } from "child_process";
 import { createReadStream, existsSync, readFileSync, statSync } from "fs";
 import { basename, dirname, extname, join, resolve } from "path";
 import { fileURLToPath } from "url";
+import { parseArgs } from "util";
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appDir = resolve(__dirname, "..");
 const BUCKET = "mutualzz";
-const KEY_PREFIX = "releases/latest";
+const DEFAULT_KEY_PREFIX = "releases/latest";
 const WRANGLER_LIMIT = 300 * 1024 * 1024;
 
 const MIME_TYPES = {
@@ -97,22 +98,39 @@ async function uploadWithS3(client, localPath, key) {
   process.stdout.write("\n");
 }
 
-function uploadWithWrangler(localPath, objectName) {
+function uploadWithWrangler(localPath, key) {
   execFileSync(
     "wrangler",
-    ["r2", "object", "put", `${BUCKET}/${KEY_PREFIX}/${objectName}`, "--file", localPath, "--remote"],
+    [
+      "r2",
+      "object",
+      "put",
+      `${BUCKET}/${key}`,
+      "--file",
+      localPath,
+      "--remote"
+    ],
     { stdio: "inherit", env: process.env }
   );
 }
 
-async function uploadFile(localPath, objectName, s3Client) {
+async function uploadFile(
+  localPath,
+  objectName,
+  s3Client,
+  keyPrefix,
+  required
+) {
   if (!existsSync(localPath)) {
+    if (required) {
+      throw new Error(`${objectName} missing: ${localPath}`);
+    }
     console.log(`Skipping ${objectName} (${localPath} not found)`);
     return;
   }
 
   const size = statSync(localPath).size;
-  const key = `${KEY_PREFIX}/${objectName}`;
+  const key = `${keyPrefix}/${objectName}`;
   console.log(`Uploading ${localPath} -> ${BUCKET}/${key} (${size} bytes)`);
 
   if (size > WRANGLER_LIMIT) {
@@ -135,16 +153,12 @@ async function uploadFile(localPath, objectName, s3Client) {
     return;
   }
 
-  uploadWithWrangler(localPath, objectName);
+  uploadWithWrangler(localPath, key);
 }
 
-async function main() {
-  const releaseDir = resolve(process.argv[2] ?? "release");
-  const latestJson = resolve(process.argv[3] ?? "latest.json");
+function electronUploads(releaseDir) {
   const version = readVersion();
-  const s3Client = createS3Client();
-
-  const uploads = [
+  return [
     [join(releaseDir, "MutualzzSetup.exe"), "MutualzzSetup.exe"],
     [join(releaseDir, "Mutualzz.dmg"), "Mutualzz.dmg"],
     [join(releaseDir, "Mutualzz.deb"), "Mutualzz.deb"],
@@ -161,6 +175,28 @@ async function main() {
     [join(releaseDir, "Mutualzz-mac.asar"), "Mutualzz-mac.asar"],
     [join(releaseDir, "Mutualzz-linux.asar"), "Mutualzz-linux.asar"]
   ];
+}
+
+async function main() {
+  const { values: options, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      prefix: { type: "string", default: DEFAULT_KEY_PREFIX },
+      file: { type: "string", multiple: true, default: [] }
+    }
+  });
+  const releaseDir = resolve(positionals[0] ?? "release");
+  const manifestPath = resolve(positionals[1] ?? "latest.json");
+  const keyPrefix = options.prefix.replace(/^\/+|\/+$/g, "");
+  const filesRequired = options.file.length > 0;
+  const s3Client = createS3Client();
+
+  const uploads = filesRequired
+    ? options.file.map((fileName) => [
+        join(releaseDir, fileName),
+        basename(fileName)
+      ])
+    : electronUploads(releaseDir);
 
   const largeUploads = uploads.filter(
     ([localPath]) => existsSync(localPath) && statSync(localPath).size > WRANGLER_LIMIT
@@ -180,10 +216,16 @@ async function main() {
   }
 
   for (const [localPath, objectName] of uploads) {
-    await uploadFile(localPath, objectName, s3Client);
+    await uploadFile(localPath, objectName, s3Client, keyPrefix, filesRequired);
   }
 
-  await uploadFile(latestJson, "latest.json", s3Client);
+  await uploadFile(
+    manifestPath,
+    basename(manifestPath),
+    s3Client,
+    keyPrefix,
+    true
+  );
 }
 
 main().catch((err) => {
