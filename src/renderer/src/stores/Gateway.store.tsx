@@ -131,7 +131,7 @@ export type GatewayStatus = (typeof GatewayStatus)[keyof typeof GatewayStatus];
 
 export interface DiscordImportResult {
   space: APISpace;
-  inviteCode: string;
+  inviteCode: string | null;
   importedExpressionCount: number;
   skippedExpressionCount: number;
 }
@@ -1118,7 +1118,7 @@ export class GatewayStore {
 
   async importDiscordServer(
     guildId: string,
-    spaceName: string,
+    target: { spaceName: string } | { targetSpaceId: string },
     selection: DiscordImportSelection,
     onProgress: (progress: DiscordImportProgressPayload) => void
   ) {
@@ -1128,7 +1128,7 @@ export class GatewayStore {
     try {
       return await this.request<DiscordImportResult>(
         GatewayOpcodes.DiscordImportExecute,
-        { guildId, spaceName, ...selection },
+        { guildId, ...target, ...selection },
         5 * 60_000,
         nonce
       );

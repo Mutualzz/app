@@ -15,6 +15,8 @@ import {
   Divider,
   Input,
   LinearProgress,
+  Option,
+  Select,
   Stack,
   Typography
 } from "@mutualzz/ui-web";
@@ -77,7 +79,10 @@ interface ImportPreview {
   maxExpressions: number;
   skippedChannelCount: number;
   skippedStickerCount: number;
+  previousImports: { spaceId: string; lastImportedAt: string }[];
 }
+
+const NEW_SPACE_TARGET = "new";
 
 interface ImportSelectionState {
   channels: Set<string>;
@@ -449,8 +454,18 @@ function ImageSelectionGrid({
   );
 }
 
-function ImportProgressPanel({ progress }: { progress: ImportProgressState }) {
+function ImportProgressPanel({
+  progress,
+  existingSpace
+}: {
+  progress: ImportProgressState;
+  existingSpace: boolean;
+}) {
   const { t } = useTranslation("settings");
+  const stageLabel = (stage: DiscordImportStage) =>
+    existingSpace && stage === "space"
+      ? t("discordImport.stages.preparingSpace")
+      : t(`discordImport.stages.${stage}`);
   const percent = overallPercent(progress);
   const activeStage = IMPORT_STAGES.find(
     ({ stage }) => !isStageDone(progress[stage])
@@ -462,7 +477,7 @@ function ImportProgressPanel({ progress }: { progress: ImportProgressState }) {
         <Stack direction="row" justifyContent="space-between">
           <Typography level="body-sm" fontWeight="bold">
             {activeStage
-              ? t(`discordImport.stages.${activeStage}`)
+              ? stageLabel(activeStage)
               : t("discordImport.stages.done")}
           </Typography>
           <Typography level="body-sm" textColor="muted">
@@ -506,7 +521,7 @@ function ImportProgressPanel({ progress }: { progress: ImportProgressState }) {
                 textColor={done || active ? undefined : "muted"}
                 flex={1}
               >
-                {t(`discordImport.stages.${stage}`)}
+                {stageLabel(stage)}
               </Typography>
               {stageProgress && stageProgress.total > 1 ? (
                 <Typography level="body-xs" textColor="muted">
@@ -527,9 +542,10 @@ export const DiscordImportSettings = observer(
     const account = app.account;
     const navigate = useNavigate();
     const { closeAllModals } = useModal();
-    const { t } = useTranslation("settings");
+    const { t, i18n } = useTranslation("settings");
     const [guildId, setGuildId] = useState("");
     const [spaceName, setSpaceName] = useState("");
+    const [importTarget, setImportTarget] = useState(NEW_SPACE_TARGET);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
     const [selection, setSelection] = useState<ImportSelectionState | null>(
       null
@@ -590,13 +606,23 @@ export const DiscordImportSettings = observer(
       [app.rest]
     );
 
+    const ownedSpaces = app.spaces.positioned.filter(
+      (space) => space.ownerId === account?.id
+    );
+    const targetSpace =
+      importTarget === NEW_SPACE_TARGET
+        ? undefined
+        : ownedSpaces.find((space) => space.id === importTarget);
+
     const { mutate: runImport, isPending: importing } = useMutation({
       mutationFn: async () => {
         if (!selection) throw new Error(t("discordImport.failed"));
         setProgress(EMPTY_PROGRESS);
         const ack = await app.gateway.importDiscordServer(
           guildId.trim(),
-          spaceName.trim(),
+          targetSpace
+            ? { targetSpaceId: targetSpace.id }
+            : { spaceName: spaceName.trim() },
           {
             channelIds: [...selection.channels],
             roleIds: [...selection.roles],
@@ -629,6 +655,7 @@ export const DiscordImportSettings = observer(
 
         setGuildId(pendingGuildId);
         setSpaceName("");
+        setImportTarget(NEW_SPACE_TARGET);
         setPreview(null);
         setSelection(null);
         setPreviewError(null);
@@ -689,7 +716,7 @@ export const DiscordImportSettings = observer(
     };
 
     const copyInviteLink = async () => {
-      if (!importResult) return;
+      if (!importResult?.inviteCode) return;
       const inviteUrl = Invite.constructUrl(importResult.inviteCode);
       if (isElectron) await window.api.clipboard.write(inviteUrl);
       else await navigator.clipboard.writeText(inviteUrl);
@@ -733,8 +760,16 @@ export const DiscordImportSettings = observer(
       ).length ?? 0;
     const selectedExpressionCount =
       (selection?.emojis.size ?? 0) + (selection?.stickers.size ?? 0);
-    const maxExpressions = preview?.maxExpressions ?? 100;
+    const spaceExpressionLimit = preview?.maxExpressions ?? 100;
+    const maxExpressions = targetSpace
+      ? Math.max(spaceExpressionLimit - targetSpace.expressions.size, 0)
+      : spaceExpressionLimit;
     const isOverExpressionLimit = selectedExpressionCount > maxExpressions;
+    const previousImport = targetSpace
+      ? preview?.previousImports.find(
+          (previous) => previous.spaceId === targetSpace.id
+        )
+      : undefined;
     const hasAnythingSelected =
       selection !== null &&
       (selection.channels.size > 0 ||
@@ -743,7 +778,7 @@ export const DiscordImportSettings = observer(
 
     const canImport =
       Boolean(preview) &&
-      Boolean(spaceName.trim()) &&
+      (Boolean(targetSpace) || Boolean(spaceName.trim())) &&
       hasAnythingSelected &&
       !isOverExpressionLimit &&
       !importing;
@@ -1041,10 +1076,15 @@ export const DiscordImportSettings = observer(
                     color={isOverExpressionLimit ? "danger" : undefined}
                   >
                     {isOverExpressionLimit
-                      ? t("discordImport.expressionLimit", {
-                          max: maxExpressions,
-                          over: selectedExpressionCount - maxExpressions
-                        })
+                      ? t(
+                          targetSpace
+                            ? "discordImport.expressionLimitExisting"
+                            : "discordImport.expressionLimit",
+                          {
+                            max: maxExpressions,
+                            over: selectedExpressionCount - maxExpressions
+                          }
+                        )
                       : t("discordImport.expressionCount", {
                           selected: selectedExpressionCount,
                           max: maxExpressions
@@ -1059,7 +1099,13 @@ export const DiscordImportSettings = observer(
         <StepCard
           step={2}
           title={t("discordImport.importStep")}
-          description={t("discordImport.importStepHint")}
+          description={
+            targetSpace
+              ? t("discordImport.importIntoSpaceHint", {
+                  name: targetSpace.name
+                })
+              : t("discordImport.importStepHint")
+          }
           done={Boolean(importResult)}
           disabled={!preview}
         >
@@ -1067,23 +1113,77 @@ export const DiscordImportSettings = observer(
             <Stack direction="column" spacing={2}>
               {!importResult ? (
                 <>
-                  <Stack direction="row" spacing={1.5} alignItems="flex-end">
-                    <Stack direction="column" spacing={0.75} flex={1}>
+                  {ownedSpaces.length > 0 ? (
+                    <Stack direction="column" spacing={0.75}>
                       <Typography level="body-sm" fontWeight="bold">
-                        {t("discordImport.spaceName")}
+                        {t("discordImport.importTarget")}
                       </Typography>
-                      <Input
-                        fullWidth
-                        placeholder={t("discordImport.spaceNamePlaceholder")}
-                        value={spaceName}
+                      <Select
+                        value={importTarget}
                         disabled={importing}
-                        maxLength={100}
-                        onChange={(event) => {
-                          setSpaceName(event.target.value);
+                        onValueChange={(value) => {
+                          if (typeof value !== "string") return;
+                          setImportTarget(value);
                           setImportError(null);
                         }}
-                      />
+                      >
+                        <Option value={NEW_SPACE_TARGET}>
+                          {t("discordImport.targetNewSpace")}
+                        </Option>
+                        {ownedSpaces.map((space) => (
+                          <Option key={space.id} value={space.id}>
+                            {space.name}
+                          </Option>
+                        ))}
+                      </Select>
                     </Stack>
+                  ) : null}
+                  {previousImport ? (
+                    <Paper
+                      variant="soft"
+                      color="warning"
+                      borderRadius={10}
+                      px={2.5}
+                      py={2}
+                      direction="row"
+                      spacing={1.5}
+                      alignItems="center"
+                    >
+                      <WarningCircleIcon size={20} weight="fill" />
+                      <Typography level="body-sm">
+                        {t("discordImport.alreadyImported", {
+                          server: preview.guild.name,
+                          date: new Date(
+                            previousImport.lastImportedAt
+                          ).toLocaleDateString(i18n.language)
+                        })}
+                      </Typography>
+                    </Paper>
+                  ) : null}
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    alignItems="flex-end"
+                    justifyContent="flex-end"
+                  >
+                    {!targetSpace ? (
+                      <Stack direction="column" spacing={0.75} flex={1}>
+                        <Typography level="body-sm" fontWeight="bold">
+                          {t("discordImport.spaceName")}
+                        </Typography>
+                        <Input
+                          fullWidth
+                          placeholder={t("discordImport.spaceNamePlaceholder")}
+                          value={spaceName}
+                          disabled={importing}
+                          maxLength={100}
+                          onChange={(event) => {
+                            setSpaceName(event.target.value);
+                            setImportError(null);
+                          }}
+                        />
+                      </Stack>
+                    ) : null}
                     <Button
                       variant="solid"
                       disabled={!canImport}
@@ -1110,7 +1210,10 @@ export const DiscordImportSettings = observer(
               {showProgress ? (
                 <>
                   <Divider textColor="muted" css={{ opacity: 0.35 }} />
-                  <ImportProgressPanel progress={progress} />
+                  <ImportProgressPanel
+                    progress={progress}
+                    existingSpace={Boolean(targetSpace)}
+                  />
                 </>
               ) : null}
 
@@ -1148,11 +1251,17 @@ export const DiscordImportSettings = observer(
                           name: importResult.space.name
                         })}
                       </Typography>
-                      <Typography level="body-sm">
-                        {t("discordImport.inviteReady", {
-                          code: importResult.inviteCode
-                        })}
-                      </Typography>
+                      {importResult.inviteCode ? (
+                        <Typography level="body-sm">
+                          {t("discordImport.inviteReady", {
+                            code: importResult.inviteCode
+                          })}
+                        </Typography>
+                      ) : (
+                        <Typography level="body-sm">
+                          {t("discordImport.importedIntoSpace")}
+                        </Typography>
+                      )}
                       {importResult.skippedExpressionCount > 0 ? (
                         <Typography level="body-xs">
                           {t("discordImport.expressionsSkipped", {
@@ -1174,24 +1283,27 @@ export const DiscordImportSettings = observer(
                         {t("discordImport.openSpace")}
                       </Button>
                     )}
-                    <Button
-                      variant="outlined"
-                      size="sm"
-                      startDecorator={
-                        inviteCopied ? <CheckCircleIcon /> : <CopyIcon />
-                      }
-                      onClick={() => void copyInviteLink()}
-                    >
-                      {inviteCopied
-                        ? t("discordImport.copied")
-                        : t("discordImport.copyInvite")}
-                    </Button>
+                    {importResult.inviteCode ? (
+                      <Button
+                        variant="outlined"
+                        size="sm"
+                        startDecorator={
+                          inviteCopied ? <CheckCircleIcon /> : <CopyIcon />
+                        }
+                        onClick={() => void copyInviteLink()}
+                      >
+                        {inviteCopied
+                          ? t("discordImport.copied")
+                          : t("discordImport.copyInvite")}
+                      </Button>
+                    ) : null}
                     <Button
                       variant="plain"
                       size="sm"
                       onClick={() => {
                         setGuildId("");
                         setSpaceName("");
+                        setImportTarget(NEW_SPACE_TARGET);
                         resetImport();
                       }}
                     >
