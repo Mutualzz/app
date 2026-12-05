@@ -1,8 +1,13 @@
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
+import { DiscordImportLink } from "@components/Space/DiscordImportLink";
 import { Link } from "@components/Link";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { type APIInvite, type APISpaceMember, InviteType } from "@mutualzz/types";
+import {
+  type APIInvite,
+  type APISpaceMember,
+  InviteType
+} from "@mutualzz/types";
 import {
   Button,
   ButtonGroup,
@@ -210,6 +215,7 @@ export const SpaceJoin = observer(({ setCreating }: Props) => {
           {t("onboarding.joinSpace.backToCreating")}
         </Link>
       </Stack>
+      <DiscordImportLink disabled={isGettingInvite || isJoining} />
     </AnimatedPaper>
   );
 });

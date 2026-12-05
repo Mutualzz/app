@@ -1,4 +1,5 @@
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
+import { DiscordImportLink } from "@components/Space/DiscordImportLink";
 import { Link } from "@components/Link";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
@@ -308,20 +309,23 @@ export const SpaceCreate = observer(({ setCreating, stayOnPage }: Props) => {
         </ButtonGroup>
       </Stack>
       {setCreating && (
-        <Stack mt={2.5} alignItems="center" spacing={2}>
-          <Typography>
-            {t("onboarding.createSpace.alreadyHaveInvite")}
-          </Typography>
-          <Link
-            variant="plain"
-            color="success"
-            disabled={creating}
-            underline="always"
-            onClick={() => setCreating(false)}
-          >
-            {t("onboarding.createSpace.backToJoin")}
-          </Link>
-        </Stack>
+        <>
+          <Stack mt={2.5} alignItems="center" spacing={2}>
+            <Typography>
+              {t("onboarding.createSpace.alreadyHaveInvite")}
+            </Typography>
+            <Link
+              variant="plain"
+              color="success"
+              disabled={creating}
+              underline="always"
+              onClick={() => setCreating(false)}
+            >
+              {t("onboarding.createSpace.backToJoin")}
+            </Link>
+          </Stack>
+          <DiscordImportLink disabled={creating} />
+        </>
       )}
     </AnimatedPaper>
   );
