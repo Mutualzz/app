@@ -18,6 +18,7 @@ import {
 } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import {
   ChannelType,
+  GatewayOpcodes,
   HttpException,
   HttpStatusCode,
   MessageType
@@ -334,12 +335,11 @@ export const MessageInput = observer(
       const triggerTyping = () => {
         if (!channel || message?.editing) return;
         if (app.settings?.sendTypingIndicators === false) return;
-        if (!typingCooldownRef.current) {
-          app.rest.post(`/channels/${channel.id}/typing`).catch(() => {
-            return;
-          });
-        }
-        clearTimeout(typingCooldownRef.current!);
+        if (typingCooldownRef.current) return;
+        void app.gateway.send({
+          op: GatewayOpcodes.TypingStart,
+          d: { channelId: channel.id }
+        });
         typingCooldownRef.current = setTimeout(() => {
           typingCooldownRef.current = null;
         }, 8_000);

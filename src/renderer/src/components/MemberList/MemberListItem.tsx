@@ -1,3 +1,4 @@
+import { UserTypingTrio } from "@components/UserTypingTrio";
 import {
   resolveNameStyle,
   UserDisplayName
@@ -72,16 +73,7 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
             })
         }}
       >
-        <UserAvatar
-          user={member.user}
-          member={member}
-          badge
-          typing={
-            channelId && member.userId
-              ? app.typing.isUserTyping(channelId, member.userId)
-              : false
-          }
-        />
+        <UserAvatar user={member.user} member={member} badge />
         <Stack direction="column" minWidth={0} flex={1} spacing={0.35}>
           <Stack
             direction="row"
@@ -89,22 +81,36 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
             spacing={0.75}
             minWidth={0}
           >
-            <Typography
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={0.5}
               flex={1}
-              whiteSpace="nowrap"
-              overflow="hidden"
-              textOverflow="ellipsis"
-              level="label-sm"
-              textColor={nameColor}
+              minWidth={0}
             >
-              <UserDisplayName
-                userId={member.userId}
-                nameStyle={resolveNameStyle(member, member.user)}
-                fallbackColor={String(nameColor)}
+              <Typography
+                flex="0 1 auto"
+                minWidth={0}
+                whiteSpace="nowrap"
+                overflow="hidden"
+                textOverflow="ellipsis"
+                level="label-sm"
+                textColor={nameColor}
               >
-                {member.displayName}
-              </UserDisplayName>
-            </Typography>
+                <UserDisplayName
+                  userId={member.userId}
+                  nameStyle={resolveNameStyle(member, member.user)}
+                  fallbackColor={String(nameColor)}
+                >
+                  {member.displayName}
+                </UserDisplayName>
+              </Typography>
+              {channelId &&
+                member.userId &&
+                app.typing.isUserTyping(channelId, member.userId) && (
+                  <UserTypingTrio user={member.user} member={member} />
+                )}
+            </Stack>
             {isOwner && (
               <Tooltip content={t("owner")}>
                 <IconSlot size={14}>

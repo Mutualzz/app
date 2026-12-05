@@ -5,10 +5,10 @@ import {
 } from "@components/User/UserDisplayName";
 import { observer } from "mobx-react-lite";
 import { useAppStore } from "@hooks/useStores";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Typography } from "@mutualzz/ui-web";
 import { Paper } from "@components/Paper";
-import { UserAvatar } from "@components/User/UserAvatar";
 import { useTranslation } from "react-i18next";
+import { UserTypingTrio } from "@components/UserTypingTrio";
 
 export const TypingIndicator = observer(
   ({ channelId }: { channelId: string }) => {
@@ -27,15 +27,33 @@ export const TypingIndicator = observer(
 
     if (users.length === 0) return null;
 
-    const styledNames = users.slice(0, 2).map((user) => (
-      <UserDisplayName
-        key={user.id}
-        userId={user.id}
-        nameStyle={resolveNameStyle(typingSpace?.members.get(user.id), user)}
-      >
-        {user.displayName}
-      </UserDisplayName>
-    ));
+    const styledNames = users.slice(0, 2).map((user) => {
+      const member = typingSpace?.members.get(user.id);
+      return (
+        <span
+          key={user.id}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            verticalAlign: "bottom"
+          }}
+        >
+          <UserTypingTrio
+            user={user}
+            member={member}
+            emojiSize={16}
+            dotSize={5}
+          />
+          <UserDisplayName
+            userId={user.id}
+            nameStyle={resolveNameStyle(member, user)}
+          >
+            {user.displayName}
+          </UserDisplayName>
+        </span>
+      );
+    });
 
     const template =
       users.length === 1
@@ -55,17 +73,6 @@ export const TypingIndicator = observer(
         alignItems="center"
         spacing={0.75}
       >
-        <Stack direction="row" spacing={-2.5}>
-          {users.slice(0, 3).map((user) => (
-            <UserAvatar
-              key={user.id}
-              user={user}
-              member={app.spaces.active?.members.get(user.id)}
-              size="sm"
-              badge={false}
-            />
-          ))}
-        </Stack>
         <Typography
           textColor="secondary"
           css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}

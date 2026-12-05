@@ -1,5 +1,7 @@
 import {
   type APIDisplayNameStyle,
+  type APITypingEmojis,
+  type TypingEmojiAnimation,
   type APISpaceMember,
   type Sizes,
   type Snowflake,
@@ -38,6 +40,8 @@ export class SpaceMember {
   bio?: string | null;
   pronouns?: string | null;
   displayNameStyle: APIDisplayNameStyle | null;
+  typingEmojis: APITypingEmojis | null = null;
+  typingEmojiAnimation: TypingEmojiAnimation | null = null;
   roles = observable.set<string>();
   joinedAt: Date;
   updatedAt: Date;
@@ -66,6 +70,8 @@ export class SpaceMember {
     this.bio = member.bio ?? null;
     this.pronouns = member.pronouns ?? null;
     this.displayNameStyle = member.displayNameStyle ?? null;
+    this.typingEmojis = member.typingEmojis ?? null;
+    this.typingEmojiAnimation = member.typingEmojiAnimation ?? null;
 
     this.joinedAt = new Date(member.joinedAt);
     this.updatedAt = new Date(member.updatedAt);
@@ -115,7 +121,11 @@ export class SpaceMember {
   }
 
   get displayName() {
-    return this.nickname ?? this.user?.displayName ?? i18n.t("deletedUser", { ns: "chat" });
+    return (
+      this.nickname ??
+      this.user?.displayName ??
+      i18n.t("deletedUser", { ns: "chat" })
+    );
   }
 
   get space() {
@@ -213,6 +223,8 @@ export class SpaceMember {
     this.bio = member.bio ?? null;
     this.pronouns = member.pronouns ?? null;
     this.displayNameStyle = member.displayNameStyle ?? null;
+    this.typingEmojis = member.typingEmojis ?? null;
+    this.typingEmojiAnimation = member.typingEmojiAnimation ?? null;
 
     this.flags = BitField.fromString(memberFlags, member.flags.toString());
 

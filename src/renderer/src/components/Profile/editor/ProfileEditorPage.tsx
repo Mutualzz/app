@@ -371,6 +371,8 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
         pageFontFamily: draft.pageFontFamily,
         theme: draft.theme,
         displayNameStyle: draft.displayNameStyle,
+        typingEmojis: draft.typingEmojis,
+        typingEmojiAnimation: draft.typingEmojiAnimation,
         badgeSettings: draft.badgeSettings,
         ...buildProfileMusicSaveFields(draft),
         blocks,
@@ -848,6 +850,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
       setDraft({ ...draft, blocks }),
     onSelectBlock: (blockId: string | null) =>
       setSelectedBlockIds(blockId ? [blockId] : []),
+    typingEmojiSpaceId: selectedSpaceId,
     ...(selectedSpaceId && mainDraft
       ? {
           spaceSection: (

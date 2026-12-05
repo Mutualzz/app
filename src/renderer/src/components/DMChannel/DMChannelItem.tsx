@@ -1,3 +1,4 @@
+import { UserTypingTrio } from "@components/UserTypingTrio";
 import { UserDisplayName } from "@components/User/UserDisplayName";
 import { observer } from "mobx-react-lite";
 import { useNavigate } from "@tanstack/react-router";
@@ -134,17 +135,7 @@ export const DMChannelItem = observer(({ channel }: Props) => {
         minWidth={0}
       >
         {channel.type === ChannelType.DM ? (
-          <UserAvatar
-            user={recipient}
-            size={AVATAR_SIZE}
-            badge
-            showOffline
-            typing={
-              recipient
-                ? app.typing.isUserTyping(channel.id, recipient.id)
-                : false
-            }
-          />
+          <UserAvatar user={recipient} size={AVATAR_SIZE} badge showOffline />
         ) : channel.iconUrl ? (
           <Avatar
             src={channel.iconUrl}
@@ -156,25 +147,34 @@ export const DMChannelItem = observer(({ channel }: Props) => {
         )}
 
         <Stack direction="column" minWidth={0} flex={1}>
-          <Typography
-            level="label-sm"
-            textColor="secondary"
-            weight={isUnread || active ? 700 : 600}
-            whiteSpace="nowrap"
-            overflow="hidden"
-            textOverflow="ellipsis"
-          >
-            {channel.type === ChannelType.DM && recipient ? (
-              <UserDisplayName
-                userId={recipient.id}
-                nameStyle={recipient.displayNameStyle}
-              >
-                {title}
-              </UserDisplayName>
-            ) : (
-              title
-            )}
-          </Typography>
+          <Stack direction="row" alignItems="center" spacing={0.5} minWidth={0}>
+            <Typography
+              level="label-sm"
+              textColor="secondary"
+              weight={isUnread || active ? 700 : 600}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              flex="0 1 auto"
+              minWidth={0}
+            >
+              {channel.type === ChannelType.DM && recipient ? (
+                <UserDisplayName
+                  userId={recipient.id}
+                  nameStyle={recipient.displayNameStyle}
+                >
+                  {title}
+                </UserDisplayName>
+              ) : (
+                title
+              )}
+            </Typography>
+            {channel.type === ChannelType.DM &&
+              recipient &&
+              app.typing.isUserTyping(channel.id, recipient.id) && (
+                <UserTypingTrio user={recipient} />
+              )}
+          </Stack>
 
           {preview &&
             (typeof preview === "string" ? (

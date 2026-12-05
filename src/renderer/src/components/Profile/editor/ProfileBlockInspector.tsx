@@ -83,6 +83,7 @@ import {
 } from "@mutualzz/ui-web";
 import { ProfileThemePicker } from "./ProfileThemePicker";
 import { ProfileNameStylePanel } from "./ProfileNameStylePanel";
+import { ProfileTypingEmojisPanel } from "./ProfileTypingEmojisPanel";
 import { getOrderedBadges } from "@mutualzz/bitfield";
 import { ProfileBadgesPanel } from "./ProfileBadgesPanel";
 
@@ -106,6 +107,7 @@ interface Props {
   bioMaxLength?: number;
   pronounsMaxLength?: number;
   allowBannerUrl?: boolean;
+  typingEmojiSpaceId?: string | null;
 }
 
 const HASH_PATTERN = /^[a-f0-9_]+$/i;
@@ -160,7 +162,8 @@ export const ProfileBlockInspector = observer(
     spaceSection,
     bioMaxLength = 512,
     pronounsMaxLength = 32,
-    allowBannerUrl = true
+    allowBannerUrl = true,
+    typingEmojiSpaceId
   }: Props) => {
     const { t } = useTranslation("settings");
     const { theme } = useTheme();
@@ -622,6 +625,20 @@ export const ProfileBlockInspector = observer(
                     onChange={(displayNameStyle) =>
                       onDraftChange({ displayNameStyle })
                     }
+                  />
+                </SettingCard>
+                <SettingCard>
+                  <FieldLabel>
+                    {t("profile.inspector.appearance.typingEmojis")}
+                  </FieldLabel>
+                  <FieldHint>
+                    {t("profile.inspector.appearance.typingEmojisHint")}
+                  </FieldHint>
+                  <ProfileTypingEmojisPanel
+                    value={draft.typingEmojis}
+                    animation={draft.typingEmojiAnimation}
+                    spaceId={typingEmojiSpaceId ?? null}
+                    onChange={onDraftChange}
                   />
                 </SettingCard>
               </>

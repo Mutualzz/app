@@ -120,6 +120,14 @@ export const AppMessagesSettings = observer(({ section }: Props) => {
           />
 
           <SettingsToggleRow
+            title={t("textAndChat.showCustomTypingEmojis")}
+            description={t("textAndChat.showCustomTypingEmojisDescription")}
+            checked={settings.showCustomTypingEmojis}
+            disabled={!settings.showTypingIndicators}
+            onChange={(checked) => patch({ showCustomTypingEmojis: checked })}
+          />
+
+          <SettingsToggleRow
             title={t("textAndChat.confirmDeletes")}
             description={t("textAndChat.confirmDeletesDescription")}
             checked={app.confirmDeletes}

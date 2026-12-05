@@ -21,6 +21,10 @@ export const SPACE_PROFILE_SETTINGS = [
   { id: "bio", draftKeys: ["bio"] },
   { id: "pronouns", draftKeys: ["pronouns"] },
   { id: "nameStyle", draftKeys: ["displayNameStyle"] },
+  {
+    id: "typingEmojis",
+    draftKeys: ["typingEmojis", "typingEmojiAnimation"]
+  },
   { id: "theme", draftKeys: ["theme"] },
   {
     id: "background",
@@ -140,6 +144,10 @@ export const buildSpaceProfileSavePayload = (
     bio: overridden("bio") ? draft.bio.trim() || null : null,
     pronouns: overridden("pronouns") ? draft.pronouns.trim() || null : null,
     displayNameStyle: overridden("nameStyle") ? draft.displayNameStyle : null,
+    typingEmojis: overridden("typingEmojis") ? draft.typingEmojis : null,
+    typingEmojiAnimation: overridden("typingEmojis")
+      ? draft.typingEmojiAnimation
+      : null,
     theme: overridden("theme") ? draft.theme : null,
     backgroundColor: useBackground ? draft.backgroundColor : null,
     backgroundImage: useBackground ? draft.backgroundImage : null,

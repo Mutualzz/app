@@ -8,12 +8,7 @@ import {
   useRef,
   useState
 } from "react";
-import {
-  Divider,
-  Stack,
-  Typography,
-  useTheme
-} from "@mutualzz/ui-web";
+import { Divider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
@@ -326,6 +321,7 @@ export interface EmojiPickerProps {
   disableEmoji?: boolean;
   disableGif?: boolean;
   disableStickers?: boolean;
+  customEmojiFilter?: (emoji: Expression) => boolean;
 }
 
 export const EmojiPicker = observer(
@@ -340,7 +336,8 @@ export const EmojiPicker = observer(
 
     disableEmoji,
     disableGif,
-    disableStickers
+    disableStickers,
+    customEmojiFilter
   }: EmojiPickerProps) => {
     const { t } = useTranslation("chat");
     const { theme } = useTheme();
@@ -362,13 +359,15 @@ export const EmojiPicker = observer(
     const joinedSpaceIds = app.spaces.all.map((space) => space.id);
 
     const canUseEmoji = (emoji: Expression) =>
-      canUseCustomEmoji(
-        app.account?.id ?? "",
-        emoji,
-        me,
-        channel,
-        joinedSpaceIds
-      );
+      customEmojiFilter
+        ? customEmojiFilter(emoji)
+        : canUseCustomEmoji(
+            app.account?.id ?? "",
+            emoji,
+            me,
+            channel,
+            joinedSpaceIds
+          );
 
     const myEmojis = app.expressions.emojis
       .filter((e) => !e.spaceId)
@@ -424,7 +423,8 @@ export const EmojiPicker = observer(
           animated: r.animated ?? false
         };
       })
-      .filter(Boolean) as (| {
+      .filter(Boolean) as (
+      | {
           kind: "standard";
           emoji: PickerEmoji;
           sheetX: number;
@@ -437,7 +437,8 @@ export const EmojiPicker = observer(
           name: string;
           url: string;
           animated: boolean;
-        })[];
+        }
+    )[];
 
     const handleSelectEmoji = useCallback(
       (emoji: PickerEmoji, tone?: SkinTone) => {
@@ -547,7 +548,8 @@ export const EmojiPicker = observer(
           tone
         };
       })
-      .filter(Boolean) as (| {
+      .filter(Boolean) as (
+      | {
           kind: "standard";
           key: string;
           emoji: PickerEmoji;
@@ -561,7 +563,8 @@ export const EmojiPicker = observer(
           name: string;
           url: string;
           animated: boolean;
-        })[];
+        }
+    )[];
 
     const clapCoords = CLAP_COORDS[skinTone ?? "default"];
 

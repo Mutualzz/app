@@ -3,6 +3,8 @@ import type {
   APIProfileMusicSearchTrack,
   APIProfileTheme,
   APIDisplayNameStyle,
+  APITypingEmojis,
+  TypingEmojiAnimation,
   APIUserProfileSnapshot,
   ProfileBackgroundImageFit,
   APIBadgeSettings
@@ -22,6 +24,8 @@ export interface ProfileDraftState {
   pageFontFamily: string | null;
   theme: APIProfileTheme | null;
   displayNameStyle: APIDisplayNameStyle | null;
+  typingEmojis: APITypingEmojis | null;
+  typingEmojiAnimation: TypingEmojiAnimation | null;
   badgeSettings: APIBadgeSettings | null;
   profileMusicUrl: string | null;
   profileMusicTrackId: string | null;
@@ -72,6 +76,8 @@ export const createDraftFromProfile = (
     pageFontFamily: profile.pageFontFamily ?? null,
     theme: profile.theme ?? null,
     displayNameStyle: profile.displayNameStyle ?? null,
+    typingEmojis: profile.typingEmojis ?? null,
+    typingEmojiAnimation: profile.typingEmojiAnimation ?? null,
     badgeSettings: profile.badgeSettings ?? null,
     profileMusicTrackId: musicTrackId,
     profileMusicTrackSource: musicTrackId
@@ -122,6 +128,8 @@ export const createEmptyDraft = (): ProfileDraftState => ({
   pageFontFamily: null,
   theme: null,
   displayNameStyle: null,
+  typingEmojis: null,
+  typingEmojiAnimation: null,
   badgeSettings: null,
   profileMusicUrl: null,
   profileMusicTrackId: null,
@@ -162,6 +170,8 @@ export const EMPTY_PROFILE_SAVE_PAYLOAD = {
   backgroundImageFit: null,
   theme: null,
   displayNameStyle: null,
+  typingEmojis: null,
+  typingEmojiAnimation: null,
   profileMusicUrl: null,
   profileMusicTrackId: null,
   profileMusicTrackSource: null,

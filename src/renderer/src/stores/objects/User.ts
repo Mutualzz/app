@@ -1,6 +1,8 @@
 import type {
   APIBadgeSettings,
   APIDisplayNameStyle,
+  APITypingEmojis,
+  TypingEmojiAnimation,
   Snowflake
 } from "@mutualzz/types";
 import {
@@ -25,6 +27,8 @@ export class User {
   globalName?: string | null = null;
   pronouns?: string | null = null;
   displayNameStyle?: APIDisplayNameStyle | null = null;
+  typingEmojis: APITypingEmojis | null = null;
+  typingEmojiAnimation: TypingEmojiAnimation | null = null;
   badgeSettings?: APIBadgeSettings | null = null;
   accentColor: string;
   createdAt: Date;
@@ -42,6 +46,8 @@ export class User {
     this.globalName = user.globalName ?? null;
     this.pronouns = user.pronouns ?? null;
     this.displayNameStyle = user.displayNameStyle ?? null;
+    this.typingEmojis = user.typingEmojis ?? null;
+    this.typingEmojiAnimation = user.typingEmojiAnimation ?? null;
     this.badgeSettings = user.badgeSettings ?? null;
     this.accentColor = user.accentColor;
     this.createdAt = new Date(user.createdAt);
@@ -72,6 +78,8 @@ export class User {
     this.globalName = user.globalName ?? null;
     this.pronouns = user.pronouns ?? null;
     this.displayNameStyle = user.displayNameStyle ?? null;
+    this.typingEmojis = user.typingEmojis ?? null;
+    this.typingEmojiAnimation = user.typingEmojiAnimation ?? null;
     this.badgeSettings = user.badgeSettings ?? null;
 
     this.accentColor = user.accentColor;
