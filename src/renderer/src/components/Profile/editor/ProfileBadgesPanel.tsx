@@ -169,7 +169,10 @@ export const ProfileBadgesPanel = observer(
           modifiers={[restrictToVerticalAxis]}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext items={badges} strategy={verticalListSortingStrategy}>
+          <SortableContext
+            items={badges}
+            strategy={verticalListSortingStrategy}
+          >
             <Stack direction="column" spacing={0.25}>
               {badges.map((badge) => (
                 <BadgeRow

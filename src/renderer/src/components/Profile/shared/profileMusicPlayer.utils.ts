@@ -135,9 +135,10 @@ export const getDraftProfileMusic = (
     return {
       url: ref,
       audioHash: ref,
-      title: profile.profileMusic?.audioHash === ref
-        ? profile.profileMusic.title ?? fallbackTitle
-        : fallbackTitle
+      title:
+        profile.profileMusic?.audioHash === ref
+          ? (profile.profileMusic.title ?? fallbackTitle)
+          : fallbackTitle
     };
   }
 

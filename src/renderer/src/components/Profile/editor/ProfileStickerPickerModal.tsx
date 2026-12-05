@@ -18,7 +18,7 @@ export const ProfileStickerPickerModal = ({ onSelect }: Props) => {
 
   return (
     <Paper
-          surfaceRole="modal"
+      surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={16}
       padding={3}
@@ -28,7 +28,7 @@ export const ProfileStickerPickerModal = ({ onSelect }: Props) => {
         width: "min(92vw, 420px)",
         maxHeight: "min(85vh, 720px)",
         display: "flex",
-        flexDirection: "column",
+        flexDirection: "column"
       }}
     >
       <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -47,7 +47,7 @@ export const ProfileStickerPickerModal = ({ onSelect }: Props) => {
           flex: 1,
           minHeight: 0,
           height: "min(55vh, 520px)",
-          display: "flex",
+          display: "flex"
         }}
       >
         <StickerPicker

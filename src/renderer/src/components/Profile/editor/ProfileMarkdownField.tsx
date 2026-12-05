@@ -38,10 +38,7 @@ export const ProfileMarkdownField = ({
         }}
       />
       {maxLength != null && (
-        <Typography
-          level="body-xs"
-          css={{ opacity: 0.5, textAlign: "right" }}
-        >
+        <Typography level="body-xs" css={{ opacity: 0.5, textAlign: "right" }}>
           {value.length}/{maxLength}
         </Typography>
       )}

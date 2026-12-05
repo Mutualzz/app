@@ -1,15 +1,6 @@
 import { observer } from "mobx-react-lite";
 
-const HANDLES = [
-  "nw",
-  "n",
-  "ne",
-  "e",
-  "se",
-  "s",
-  "sw",
-  "w"
-] as const;
+const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 
 interface Props {
   onPointerDown: (
@@ -50,18 +41,38 @@ const getHandleStyle = (handle: (typeof HANDLES)[number]) => {
     case "nw":
       return { top: -5, left: -5, cursor: "nwse-resize" };
     case "n":
-      return { top: -5, left: "50%", transform: "translateX(-50%)", cursor: "ns-resize" };
+      return {
+        top: -5,
+        left: "50%",
+        transform: "translateX(-50%)",
+        cursor: "ns-resize"
+      };
     case "ne":
       return { top: -5, right: -5, cursor: "nesw-resize" };
     case "e":
-      return { top: "50%", right: -5, transform: "translateY(-50%)", cursor: "ew-resize" };
+      return {
+        top: "50%",
+        right: -5,
+        transform: "translateY(-50%)",
+        cursor: "ew-resize"
+      };
     case "se":
       return { bottom: -5, right: -5, cursor: "nwse-resize" };
     case "s":
-      return { bottom: -5, left: "50%", transform: "translateX(-50%)", cursor: "ns-resize" };
+      return {
+        bottom: -5,
+        left: "50%",
+        transform: "translateX(-50%)",
+        cursor: "ns-resize"
+      };
     case "sw":
       return { bottom: -5, left: -5, cursor: "nesw-resize" };
     case "w":
-      return { top: "50%", left: -5, transform: "translateY(-50%)", cursor: "ew-resize" };
+      return {
+        top: "50%",
+        left: -5,
+        transform: "translateY(-50%)",
+        cursor: "ew-resize"
+      };
   }
 };

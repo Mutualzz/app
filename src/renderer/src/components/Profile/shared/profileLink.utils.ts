@@ -130,7 +130,8 @@ const parseYoutube = (
     /\/(?:watch\/|embed\/|shorts\/|live\/|v\/)([a-zA-Z0-9_-]{11})/
   );
   const videoFromQuery = parsed.searchParams.get("v");
-  const videoFromShort = host === "youtu.be" ? path.slice(1).split(/[/?#]/)[0] : null;
+  const videoFromShort =
+    host === "youtu.be" ? path.slice(1).split(/[/?#]/)[0] : null;
   const videoId =
     (videoFromQuery && /^[a-zA-Z0-9_-]{11}$/.test(videoFromQuery)
       ? videoFromQuery
@@ -141,17 +142,10 @@ const parseYoutube = (
       : null);
 
   if (videoId) {
-    return build(
-      "youtube",
-      "video",
-      "YouTube Video",
-      host,
-      videoId,
-      {
-        provider: "youtube",
-        url: `https://www.youtube.com/embed/${videoId}`
-      }
-    );
+    return build("youtube", "video", "YouTube Video", host, videoId, {
+      provider: "youtube",
+      url: `https://www.youtube.com/embed/${videoId}`
+    });
   }
 
   const playlistId = parsed.searchParams.get("list");
@@ -177,13 +171,7 @@ const parseYoutube = (
 
   const customChannel = path.match(/^\/c\/([a-zA-Z0-9._-]+)/)?.[1];
   if (customChannel) {
-    return build(
-      "youtube",
-      "channel",
-      "YouTube Channel",
-      host,
-      customChannel
-    );
+    return build("youtube", "channel", "YouTube Channel", host, customChannel);
   }
 
   const userChannel = path.match(/^\/user\/([a-zA-Z0-9._-]+)/)?.[1];
@@ -196,7 +184,13 @@ const parseYoutube = (
   }
 
   if (host.includes("youtube.com") || host === "youtu.be") {
-    return build("youtube", "page", "YouTube", host, path !== "/" ? path : undefined);
+    return build(
+      "youtube",
+      "page",
+      "YouTube",
+      host,
+      path !== "/" ? path : undefined
+    );
   }
 
   return null;
@@ -235,9 +229,14 @@ const parseTwitch = (host: string, path: string): ResolvedProfileUrl | null => {
   return build("twitch", "page", "Twitch", host);
 };
 
-const parseSpotify = (host: string, path: string): ResolvedProfileUrl | null => {
+const parseSpotify = (
+  host: string,
+  path: string
+): ResolvedProfileUrl | null => {
   if (!host.includes("spotify.com")) return null;
-  const match = path.match(/^\/(track|album|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/);
+  const match = path.match(
+    /^\/(track|album|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/
+  );
   if (!match) return build("spotify", "page", "Spotify", host);
 
   const [, type, id] = match;
@@ -269,15 +268,26 @@ const parseSpotify = (host: string, path: string): ResolvedProfileUrl | null => 
   );
 };
 
-const parseSoundcloud = (host: string, path: string, href: string): ResolvedProfileUrl | null => {
+const parseSoundcloud = (
+  host: string,
+  path: string,
+  href: string
+): ResolvedProfileUrl | null => {
   if (!host.includes("soundcloud.com")) return null;
 
   if (path.match(/^\/[\w-]+\/sets\//)) {
     const detail = path.split("/").filter(Boolean).slice(-1)[0];
-    return build("soundcloud", "playlist", "SoundCloud Playlist", host, slugToTitle(detail), {
-      provider: "soundcloud",
-      url: `https://w.soundcloud.com/player/?url=${encodeURIComponent(href)}&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false`
-    });
+    return build(
+      "soundcloud",
+      "playlist",
+      "SoundCloud Playlist",
+      host,
+      slugToTitle(detail),
+      {
+        provider: "soundcloud",
+        url: `https://w.soundcloud.com/player/?url=${encodeURIComponent(href)}&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false`
+      }
+    );
   }
 
   if (path.match(/^\/[\w-]+\/[\w-]+/)) {
@@ -297,7 +307,13 @@ const parseSoundcloud = (host: string, path: string, href: string): ResolvedProf
 
   const profile = path.match(/^\/([\w-]+)$/)?.[1];
   if (profile && !["discover", "stream", "you", "pages"].includes(profile)) {
-    return build("soundcloud", "artist", "SoundCloud Artist", host, slugToTitle(profile));
+    return build(
+      "soundcloud",
+      "artist",
+      "SoundCloud Artist",
+      host,
+      slugToTitle(profile)
+    );
   }
 
   return build("soundcloud", "page", "SoundCloud", host);
@@ -308,7 +324,9 @@ const parseApple = (host: string, path: string): ResolvedProfileUrl | null => {
     return null;
   }
 
-  const match = path.match(/^\/[a-z]{2}\/(album|playlist|artist|song|music-video)\/([^/]+)\/(\d+)/);
+  const match = path.match(
+    /^\/[a-z]{2}\/(album|playlist|artist|song|music-video)\/([^/]+)\/(\d+)/
+  );
   if (!match) return build("apple", "page", "Apple Music", host);
 
   const [, type, slug, id] = match;
@@ -362,17 +380,10 @@ const parseDeezer = (host: string, path: string): ResolvedProfileUrl | null => {
           ? "Deezer Playlist"
           : "Deezer Artist";
 
-  return build(
-    "deezer",
-    type as ProfileUrlResourceType,
-    label,
-    host,
-    id,
-    {
-      provider: "deezer",
-      url: `https://widget.deezer.com/widget/dark/${type}/${id}`
-    }
-  );
+  return build("deezer", type as ProfileUrlResourceType, label, host, id, {
+    provider: "deezer",
+    url: `https://widget.deezer.com/widget/dark/${type}/${id}`
+  });
 };
 
 const parseBandcamp = (
@@ -409,7 +420,13 @@ const parseBandcamp = (
 
   if (isArtistSubdomain) {
     const artist = host.replace(".bandcamp.com", "");
-    return build("bandcamp", "artist", "Bandcamp Artist", host, slugToTitle(artist));
+    return build(
+      "bandcamp",
+      "artist",
+      "Bandcamp Artist",
+      host,
+      slugToTitle(artist)
+    );
   }
 
   return build("bandcamp", "page", "Bandcamp", host);
@@ -419,7 +436,13 @@ const parseGithub = (host: string, path: string): ResolvedProfileUrl | null => {
   if (host !== "github.com") return null;
   const parts = path.split("/").filter(Boolean);
   if (parts.length >= 2) {
-    return build("github", "repository", "GitHub Repository", host, `${parts[0]}/${parts[1]}`);
+    return build(
+      "github",
+      "repository",
+      "GitHub Repository",
+      host,
+      `${parts[0]}/${parts[1]}`
+    );
   }
   if (parts.length === 1) {
     return build("github", "profile", "GitHub Profile", host, parts[0]);
@@ -427,17 +450,28 @@ const parseGithub = (host: string, path: string): ResolvedProfileUrl | null => {
   return build("github", "page", "GitHub", host);
 };
 
-const parseDiscord = (host: string, path: string): ResolvedProfileUrl | null => {
+const parseDiscord = (
+  host: string,
+  path: string
+): ResolvedProfileUrl | null => {
   if (host === "discord.gg" || host.includes("discord.com")) {
-    const invite = host === "discord.gg" ? path.slice(1) : path.match(/invite\/([\w-]+)/)?.[1];
-    if (invite) return build("discord", "invite", "Discord Invite", host, invite);
+    const invite =
+      host === "discord.gg"
+        ? path.slice(1)
+        : path.match(/invite\/([\w-]+)/)?.[1];
+    if (invite)
+      return build("discord", "invite", "Discord Invite", host, invite);
     return build("discord", "page", "Discord", host);
   }
   return null;
 };
 
-const parseTwitter = (host: string, path: string): ResolvedProfileUrl | null => {
-  if (!["twitter.com", "x.com", "mobile.twitter.com"].includes(host)) return null;
+const parseTwitter = (
+  host: string,
+  path: string
+): ResolvedProfileUrl | null => {
+  if (!["twitter.com", "x.com", "mobile.twitter.com"].includes(host))
+    return null;
   const parts = path.split("/").filter(Boolean);
   if (parts.length >= 3 && ["status", "post"].includes(parts[1])) {
     return build("twitter", "post", "X Post", host, `@${parts[0]}`);
@@ -448,14 +482,23 @@ const parseTwitter = (host: string, path: string): ResolvedProfileUrl | null => 
   return build("twitter", "page", "X", host);
 };
 
-const parseInstagram = (host: string, path: string): ResolvedProfileUrl | null => {
+const parseInstagram = (
+  host: string,
+  path: string
+): ResolvedProfileUrl | null => {
   if (!host.includes("instagram.com")) return null;
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "p" || parts[0] === "reel") {
     return build("instagram", "post", "Instagram Post", host);
   }
   if (parts[0]) {
-    return build("instagram", "profile", "Instagram Profile", host, `@${parts[0]}`);
+    return build(
+      "instagram",
+      "profile",
+      "Instagram Profile",
+      host,
+      `@${parts[0]}`
+    );
   }
   return build("instagram", "page", "Instagram", host);
 };
@@ -472,13 +515,28 @@ const parseTiktok = (host: string, path: string): ResolvedProfileUrl | null => {
   return build("tiktok", "page", "TikTok", host);
 };
 
-const parseLinkedin = (host: string, path: string): ResolvedProfileUrl | null => {
+const parseLinkedin = (
+  host: string,
+  path: string
+): ResolvedProfileUrl | null => {
   if (!host.includes("linkedin.com")) return null;
   if (path.startsWith("/in/")) {
-    return build("linkedin", "profile", "LinkedIn Profile", host, path.split("/")[2]);
+    return build(
+      "linkedin",
+      "profile",
+      "LinkedIn Profile",
+      host,
+      path.split("/")[2]
+    );
   }
   if (path.startsWith("/company/")) {
-    return build("linkedin", "page", "LinkedIn Company", host, path.split("/")[2]);
+    return build(
+      "linkedin",
+      "page",
+      "LinkedIn Company",
+      host,
+      path.split("/")[2]
+    );
   }
   return build("linkedin", "page", "LinkedIn", host);
 };
@@ -486,10 +544,22 @@ const parseLinkedin = (host: string, path: string): ResolvedProfileUrl | null =>
 const parseReddit = (host: string, path: string): ResolvedProfileUrl | null => {
   if (!host.includes("reddit.com")) return null;
   if (path.startsWith("/r/")) {
-    return build("reddit", "page", "Subreddit", host, `r/${path.split("/")[2]}`);
+    return build(
+      "reddit",
+      "page",
+      "Subreddit",
+      host,
+      `r/${path.split("/")[2]}`
+    );
   }
   if (path.startsWith("/u/") || path.startsWith("/user/")) {
-    return build("reddit", "profile", "Reddit Profile", host, `u/${path.split("/")[2]}`);
+    return build(
+      "reddit",
+      "profile",
+      "Reddit Profile",
+      host,
+      `u/${path.split("/")[2]}`
+    );
   }
   return build("reddit", "page", "Reddit", host);
 };
@@ -500,7 +570,9 @@ export const resolveProfileUrl = (url: string): ResolvedProfileUrl | null => {
 
   let parsed: URL;
   try {
-    parsed = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    parsed = new URL(
+      trimmed.startsWith("http") ? trimmed : `https://${trimmed}`
+    );
   } catch {
     return null;
   }

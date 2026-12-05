@@ -6,7 +6,7 @@ import {
   dynamicElevation,
   formatColor,
   resolveProfileBackgroundFill,
-  resolveProfileBlockCornerRadius,
+  resolveProfileBlockCornerRadius
 } from "@mutualzz/ui-core";
 import { Box, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { QuotesIcon } from "@phosphor-icons/react";
@@ -78,7 +78,7 @@ export const ProfileQuoteBlockView = ({ block }: Props) => {
           : styles.background,
         backdropFilter: "blur(10px)",
         border: styles.border,
-        overflow: "auto",
+        overflow: "auto"
       }}
     >
       <QuotesIcon size={20} weight="fill" color={styles.accent} />
@@ -93,7 +93,10 @@ export const ProfileQuoteBlockView = ({ block }: Props) => {
         <ProfileMarkdownContent value={block.content} />
       </Box>
       {block.attribution && (
-        <Typography level="body-xs" css={{ opacity: 0.7, fontStyle: "italic", fontSize: "var(--pcf-xs)" }}>
+        <Typography
+          level="body-xs"
+          css={{ opacity: 0.7, fontStyle: "italic", fontSize: "var(--pcf-xs)" }}
+        >
           — {block.attribution}
         </Typography>
       )}

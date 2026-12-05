@@ -30,8 +30,7 @@ export const ProfileDividerBlockView = ({ block }: Props) => {
             style === "dotted"
               ? "2px dotted rgba(255,255,255,0.35)"
               : undefined,
-          background:
-            style === "line" ? "rgba(255,255,255,0.28)" : undefined,
+          background: style === "line" ? "rgba(255,255,255,0.28)" : undefined,
           borderRadius: 999
         }}
       />

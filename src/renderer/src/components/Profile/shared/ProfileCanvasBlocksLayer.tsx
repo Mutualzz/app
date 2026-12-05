@@ -6,10 +6,7 @@ import type { CanvasRect } from "@components/Profile/viewer/profileLayout.utils"
 import { useEffect, type ReactNode } from "react";
 
 interface LayerProps {
-  children: (ctx: {
-    canvasRect: CanvasRect;
-    canvasScale: number;
-  }) => ReactNode;
+  children: (ctx: { canvasRect: CanvasRect; canvasScale: number }) => ReactNode;
 }
 
 export function ProfileCanvasBlocksLayer({ children }: LayerProps) {

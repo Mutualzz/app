@@ -6,32 +6,35 @@ export function useProfileCanvasRect(onChange?: (rect: CanvasRect) => void) {
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const [canvasRect, setCanvasRect] = useState<CanvasRect | null>(null);
 
-  const canvasRef = useCallback((node: HTMLDivElement | null) => {
-    if (nodeRef.current === node) return;
+  const canvasRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (nodeRef.current === node) return;
 
-    observerRef.current?.disconnect();
-    observerRef.current = null;
-    nodeRef.current = node;
+      observerRef.current?.disconnect();
+      observerRef.current = null;
+      nodeRef.current = node;
 
-    if (!node) {
-      setCanvasRect(null);
-      return;
-    }
+      if (!node) {
+        setCanvasRect(null);
+        return;
+      }
 
-    const measure = () => {
-      const { width, height } = node.getBoundingClientRect();
-      if (width <= 0 || height <= 0) return;
+      const measure = () => {
+        const { width, height } = node.getBoundingClientRect();
+        if (width <= 0 || height <= 0) return;
 
-      const next = { width, height };
-      setCanvasRect(next);
-      onChange?.(next);
-    };
+        const next = { width, height };
+        setCanvasRect(next);
+        onChange?.(next);
+      };
 
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    observerRef.current = observer;
-  }, [onChange]);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      observerRef.current = observer;
+    },
+    [onChange]
+  );
 
   useEffect(() => () => observerRef.current?.disconnect(), []);
 
