@@ -30,6 +30,7 @@ import {
   DEFAULT_MICROPHONE_VOLUME,
   DEFAULT_SPEAKER_VOLUME,
   clampVoiceVolume,
+  type NoiseSuppressionQuality,
   type ScreenShareQuality,
   type VoiceInputMode
 } from "@utils/voiceSettings.utils";
@@ -56,6 +57,7 @@ export class AccountSettingsStore {
   whoCanDm: APIUserSettings["whoCanDm"] = "everyone";
   profileVisibility: APIUserSettings["profileVisibility"] = "everyone";
   onboardingStep: OnboardingStep | null = null;
+  lastSeenChangelogId: Snowflake | null = null;
   convertEmoticons = DEFAULT_CLIENT_PREFERENCES.convertEmoticons;
   uiDensity = DEFAULT_CLIENT_PREFERENCES.uiDensity;
   messageDisplay = DEFAULT_CLIENT_PREFERENCES.messageDisplay;
@@ -87,6 +89,7 @@ export class AccountSettingsStore {
   voiceInputSensitivity = DEFAULT_VOICE_INPUT_SENSITIVITY;
   voiceInputSensitivityAuto = true;
   noiseSuppression = true;
+  noiseSuppressionQuality: NoiseSuppressionQuality = "standard";
   microphoneVolume = DEFAULT_MICROPHONE_VOLUME;
   speakerVolume = DEFAULT_SPEAKER_VOLUME;
   pushToTalkKey = DEFAULT_PUSH_TO_TALK_KEY;
@@ -112,6 +115,7 @@ export class AccountSettingsStore {
     );
     this.applySyncedSettings(settings);
     this.onboardingStep = settings.onboardingStep ?? null;
+    this.lastSeenChangelogId = settings.lastSeenChangelogId ?? null;
     this.updatedAt = new Date(settings.updatedAt);
 
     this.syncEngine = new AccountSettingsSyncEngine(
@@ -134,6 +138,7 @@ export class AccountSettingsStore {
         "voiceInputSensitivity",
         "voiceInputSensitivityAuto",
         "noiseSuppression",
+        "noiseSuppressionQuality",
         "microphoneVolume",
         "speakerVolume",
         "pushToTalkKey",
@@ -413,6 +418,15 @@ export class AccountSettingsStore {
     }
   }
 
+  markChangelogSeen(changelogId: Snowflake) {
+    if (
+      this.lastSeenChangelogId !== null &&
+      BigInt(changelogId) <= BigInt(this.lastSeenChangelogId)
+    )
+      return;
+    this.lastSeenChangelogId = changelogId;
+  }
+
   setOnboardingStep(step: OnboardingStep | null) {
     if (this.onboardingStep === null) return;
     this.onboardingStep = step;
@@ -425,9 +439,13 @@ export class AccountSettingsStore {
     if (settings.onboardingStep !== undefined)
       this.setOnboardingStep(settings.onboardingStep);
 
+    if (settings.lastSeenChangelogId)
+      this.markChangelogSeen(settings.lastSeenChangelogId);
+
     const {
       spacePositions: _spacePositions,
       onboardingStep: _onboardingStep,
+      lastSeenChangelogId: _lastSeenChangelogId,
       updatedAt,
       ...rest
     } = settings;
@@ -462,6 +480,12 @@ export class AccountSettingsStore {
     if (this.noiseSuppression === value) return;
     this.noiseSuppression = value;
     void this.app.voice?.setNoiseSuppression(value);
+  }
+
+  setNoiseSuppressionQuality(value: NoiseSuppressionQuality) {
+    if (this.noiseSuppressionQuality === value) return;
+    this.noiseSuppressionQuality = value;
+    void this.app.voice?.setNoiseSuppressionQuality(value);
   }
 
   setMicrophoneVolume(value: number) {

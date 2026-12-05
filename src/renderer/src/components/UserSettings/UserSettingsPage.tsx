@@ -17,6 +17,7 @@ import { AppPrivacySettings } from "./pages/app/AppPrivacySettings";
 import { AppRegisteredGamesSettings } from "./pages/app/AppRegisteredGamesSettings";
 import { AppScreenShareSettings } from "./pages/app/AppScreenShareSettings";
 import { AppVoiceVideoSettings } from "./pages/app/AppVoiceVideoSettings";
+import { AppWhatsNewSettings } from "./pages/app/AppWhatsNewSettings";
 import { DiscordImportSettings } from "./pages/user/DiscordImportSettings";
 import { SpaceProfilesSettings } from "./pages/user/SpaceProfilesSettings";
 import { UserAccountSettings } from "./pages/user/UserAccountSettings";
@@ -62,7 +63,8 @@ const pages: Record<string, ReactNode> = {
   applications: <UserApplicationsSettings />,
   "desktop/general": <AppDesktopSettings />,
   "desktop/keybinds": <AppKeybindsSettings />,
-  games: <AppRegisteredGamesSettings />
+  games: <AppRegisteredGamesSettings />,
+  "whats-new": <AppWhatsNewSettings />
 };
 
 export const renderUserSettingsPage = ({

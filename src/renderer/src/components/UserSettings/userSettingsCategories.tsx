@@ -17,6 +17,7 @@ import {
   PersonIcon,
   ShieldIcon,
   SmileyIcon,
+  SparkleIcon,
   UserGearIcon
 } from "@phosphor-icons/react";
 import { isElectron } from "@utils/index";
@@ -203,6 +204,19 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
         titleKey: "settings:pages.registeredGames",
         icon: <GameControllerIcon weight="fill" />,
         isVisible: ({ isDesktop }) => isDesktop
+      }
+    ]
+  },
+  {
+    id: "about",
+    titleKey: "settings:about",
+    pages: [
+      {
+        id: "whats-new",
+        titleKey: "common:whatsNew.title",
+        descriptionKey: "settings:whatsNew.description",
+        icon: <SparkleIcon weight="fill" />,
+        fullWidth: true
       }
     ]
   }

@@ -46,6 +46,7 @@ import { Route as AuthenticatedStaffAppealsRouteImport } from "./routes/_authent
 import { Route as AuthenticatedStaffActivityRouteImport } from "./routes/_authenticated/staff/activity"
 import { Route as AuthenticatedFeedSavedRouteImport } from "./routes/_authenticated/feed/saved"
 import { Route as AuthenticatedFeedFriendsRouteImport } from "./routes/_authenticated/feed/friends"
+import { Route as AuthenticatedChangelogsChangelogIdRouteImport } from "./routes/_authenticated/changelogs/$changelogId"
 import { Route as AuthenticatedAtmeFriendsRouteImport } from "./routes/_authenticated/@me/friends"
 import { Route as AuthenticatedSupportTicketsRouteRouteImport } from "./routes/_authenticated/support/tickets/route"
 import { Route as AuthenticatedStaffSupportRouteRouteImport } from "./routes/_authenticated/staff/support/route"
@@ -262,6 +263,12 @@ const AuthenticatedFeedFriendsRoute =
     path: "/friends",
     getParentRoute: () => AuthenticatedFeedRouteRoute,
   } as any)
+const AuthenticatedChangelogsChangelogIdRoute =
+  AuthenticatedChangelogsChangelogIdRouteImport.update({
+    id: "/changelogs/$changelogId",
+    path: "/changelogs/$changelogId",
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAtmeFriendsRoute =
   AuthenticatedAtmeFriendsRouteImport.update({
     id: "/friends",
@@ -421,6 +428,7 @@ export interface FileRoutesByFullPath {
   "/staff/support": typeof AuthenticatedStaffSupportRouteRouteWithChildren
   "/support/tickets": typeof AuthenticatedSupportTicketsRouteRouteWithChildren
   "/@me/friends": typeof AuthenticatedAtmeFriendsRoute
+  "/changelogs/$changelogId": typeof AuthenticatedChangelogsChangelogIdRoute
   "/feed/friends": typeof AuthenticatedFeedFriendsRoute
   "/feed/saved": typeof AuthenticatedFeedSavedRoute
   "/staff/activity": typeof AuthenticatedStaffActivityRoute
@@ -476,6 +484,7 @@ export interface FileRoutesByTo {
   "/@me/$channelId": typeof AuthenticatedAtmeChannelIdRouteRouteWithChildren
   "/spaces/$spaceId": typeof AuthenticatedSpacesSpaceIdRouteRouteWithChildren
   "/@me/friends": typeof AuthenticatedAtmeFriendsRoute
+  "/changelogs/$changelogId": typeof AuthenticatedChangelogsChangelogIdRoute
   "/feed/friends": typeof AuthenticatedFeedFriendsRoute
   "/feed/saved": typeof AuthenticatedFeedSavedRoute
   "/staff/activity": typeof AuthenticatedStaffActivityRoute
@@ -537,6 +546,7 @@ export interface FileRoutesById {
   "/_authenticated/staff/support": typeof AuthenticatedStaffSupportRouteRouteWithChildren
   "/_authenticated/support/tickets": typeof AuthenticatedSupportTicketsRouteRouteWithChildren
   "/_authenticated/@me/friends": typeof AuthenticatedAtmeFriendsRoute
+  "/_authenticated/changelogs/$changelogId": typeof AuthenticatedChangelogsChangelogIdRoute
   "/_authenticated/feed/friends": typeof AuthenticatedFeedFriendsRoute
   "/_authenticated/feed/saved": typeof AuthenticatedFeedSavedRoute
   "/_authenticated/staff/activity": typeof AuthenticatedStaffActivityRoute
@@ -598,6 +608,7 @@ export interface FileRouteTypes {
     | "/staff/support"
     | "/support/tickets"
     | "/@me/friends"
+    | "/changelogs/$changelogId"
     | "/feed/friends"
     | "/feed/saved"
     | "/staff/activity"
@@ -653,6 +664,7 @@ export interface FileRouteTypes {
     | "/@me/$channelId"
     | "/spaces/$spaceId"
     | "/@me/friends"
+    | "/changelogs/$changelogId"
     | "/feed/friends"
     | "/feed/saved"
     | "/staff/activity"
@@ -713,6 +725,7 @@ export interface FileRouteTypes {
     | "/_authenticated/staff/support"
     | "/_authenticated/support/tickets"
     | "/_authenticated/@me/friends"
+    | "/_authenticated/changelogs/$changelogId"
     | "/_authenticated/feed/friends"
     | "/_authenticated/feed/saved"
     | "/_authenticated/staff/activity"
@@ -1024,6 +1037,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/feed/friends"
       preLoaderRoute: typeof AuthenticatedFeedFriendsRouteImport
       parentRoute: typeof AuthenticatedFeedRouteRoute
+    }
+    "/_authenticated/changelogs/$changelogId": {
+      id: "/_authenticated/changelogs/$changelogId"
+      path: "/changelogs/$changelogId"
+      fullPath: "/changelogs/$changelogId"
+      preLoaderRoute: typeof AuthenticatedChangelogsChangelogIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     "/_authenticated/@me/friends": {
       id: "/_authenticated/@me/friends"
@@ -1365,6 +1385,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedThemeCreatorRouteRoute: typeof AuthenticatedThemeCreatorRouteRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedSupportTicketsRouteRoute: typeof AuthenticatedSupportTicketsRouteRouteWithChildren
+  AuthenticatedChangelogsChangelogIdRoute: typeof AuthenticatedChangelogsChangelogIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1378,6 +1399,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedSupportTicketsRouteRoute:
     AuthenticatedSupportTicketsRouteRouteWithChildren,
+  AuthenticatedChangelogsChangelogIdRoute:
+    AuthenticatedChangelogsChangelogIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
