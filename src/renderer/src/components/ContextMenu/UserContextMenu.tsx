@@ -8,7 +8,7 @@ import { ContextSubmenu } from "@components/ContextSubmenu";
 import type { Role } from "@stores/objects/Role";
 import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
 import { Checkbox, Divider, Slider, Stack, Typography } from "@mutualzz/ui-web";
-import { useEffect } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@components/Button";
 import { useModal } from "@contexts/Modal.context";
@@ -339,400 +339,162 @@ export const UserContextMenu = observer(
       ? space?.roles.byHierarchy.filter((role) => member.roles.has(role.id))
       : [];
 
-    const id = generateMenuIDs.user(user.id, space?.id);
+    const hasVoiceModeration =
+      !!voiceState &&
+      (canMuteMembers || canDeafenMembers || !!canDisconnectMembers);
+    const hasMemberModeration = !isSelf && (canKickMember || canBanMember);
 
-    return (
-      <ContextMenu
-        id={id}
-        elevation={app.settings?.preferEmbossed ? 5 : 1}
-        key={id}
-      >
-        {readState && (
-          <>
-            <ContextItem
-              onClick={() => readState.ack()}
-              disabled={!readState.isUnread}
-            >
-              {t("contextMenu.markAsRead")}
-            </ContextItem>
-            <ContextItem
-              onClick={() => void readState.setMuted(!readState.isMuted)}
-            >
-              {readState.isMuted
-                ? t("contextMenu.unmuteNotifications")
-                : t("contextMenu.muteNotifications")}
-            </ContextItem>
-            <Divider css={{ opacity: 0.5 }} />
-          </>
+    const openProfile = () => {
+      clearMenu();
+      navigate({
+        to: "/users/$username",
+        params: { username: user.username },
+        search: member ? { spaceId: member.spaceId } : {}
+      });
+    };
+
+    const readGroup = readState && (
+      <>
+        <ContextItem
+          onClick={() => readState.ack()}
+          disabled={!readState.isUnread}
+        >
+          {t("contextMenu.markAsRead")}
+        </ContextItem>
+        <ContextItem
+          onClick={() => void readState.setMuted(!readState.isMuted)}
+        >
+          {readState.isMuted
+            ? t("contextMenu.unmuteNotifications")
+            : t("contextMenu.muteNotifications")}
+        </ContextItem>
+      </>
+    );
+
+    const profileGroup = (
+      <>
+        <ContextItem onClick={openProfile}>
+          {t("contextMenu.viewProfile")}
+        </ContextItem>
+        {!isSelf && !insideDMs && (
+          <ContextItem
+            onClick={() => openDm()}
+            disabled={openingDm || iBlockedThem || theyBlockedMe || cannotDm}
+          >
+            {t("contextMenu.message")}
+          </ContextItem>
         )}
-        {isSelf ? (
-          <>
-            <ContextItem
-              onClick={() => {
-                clearMenu();
-                navigate({
-                  to: "/users/$username",
-                  params: { username: user.username },
-                  search: member ? { spaceId: member.spaceId } : {}
-                });
-              }}
-            >
-              {t("contextMenu.viewProfile")}
-            </ContextItem>
-            <ContextItem
-              onClick={() => void copyProfileLink()}
-              endDecorator={<LinkIcon weight="fill" />}
-            >
-              {t("contextMenu.copyProfileLink")}
-            </ContextItem>
-            <ContextItem
-              onClick={() => {
-                clearMenu();
-                navigate({ to: "/profile" });
-              }}
-            >
-              {t("contextMenu.editProfile")}
-            </ContextItem>
-            {space && member && (
-              <ContextItem
-                onClick={() => {
-                  clearMenu();
-                  navigate({
-                    to: "/profile",
-                    search: { spaceId: space.id }
-                  });
-                }}
-              >
-                {tSpace("spaceProfile.menuEdit")}
-              </ContextItem>
-            )}
-          </>
-        ) : (
-          <>
-            <ContextItem
-              onClick={() => {
-                clearMenu();
-                navigate({
-                  to: "/users/$username",
-                  params: { username: user.username },
-                  search: member ? { spaceId: member.spaceId } : {}
-                });
-              }}
-            >
-              {t("contextMenu.viewProfile")}
-            </ContextItem>
-            <ContextItem
-              onClick={() => void copyProfileLink()}
-              endDecorator={<LinkIcon weight="fill" />}
-            >
-              {t("contextMenu.copyProfileLink")}
-            </ContextItem>
-            {space && member && canManageNickname && (
-              <ContextItem
-                onClick={() => {
-                  clearMenu();
-                  openModal(
-                    `member-nickname-${space.id}-${member.userId}`,
-                    <MemberNicknameModal space={space} member={member} />
-                  );
-                }}
-              >
-                {tSpace("spaceProfile.changeNickname")}
-              </ContextItem>
-            )}
-            {!insideDMs && (
-              <ContextItem
-                onClick={() => openDm()}
-                disabled={openingDm || iBlockedThem || theyBlockedMe || cannotDm}
-              >
-                {t("contextMenu.message")}
-              </ContextItem>
-            )}
-
-            <ContextSubmenu
-              elevation={app.settings?.preferEmbossed ? 5 : 1}
-              arrow={<ArrowLeftIcon />}
-              label={t("contextMenu.inviteToSpace")}
-              disabled={iBlockedThem || theyBlockedMe || cannotDm}
-              style={{ maxHeight: "15rem", overflowY: "auto" }}
-            >
-              {invitableSpaces.length === 0 ? (
-                <Typography level="body-sm" px={2} py={1}>
-                  {t("contextMenu.noSpacesToInvite")}
-                </Typography>
-              ) : (
-                invitableSpaces.map((s) => (
-                  <ContextItem
-                    key={s.id}
-                    onClick={() => inviteToSpace(s)}
-                    disabled={invitingToSpace}
-                  >
-                    {s.name}
-                  </ContextItem>
-                ))
-              )}
-            </ContextSubmenu>
-
-            {insideDMs && (
-              <ContextItem onClick={() => closeDm()} disabled={closingDm}>
-                {t("contextMenu.closeDm")}
-              </ContextItem>
-            )}
-
-            {canRemoveFromGroup && (
-              <ContextItem
-                onClick={() => removeFromGroup()}
-                disabled={removingFromGroup}
-                color="danger"
-                endDecorator={<UserMinusIcon weight="fill" />}
-              >
-                {t("contextMenu.removeFromGroup")}
-              </ContextItem>
-            )}
-
-            {!isFriend && !isIncomingRequest && !isOutgoingRequest && (
-              <ContextItem
-                onClick={() => addFriend()}
-                disabled={addingFriend || iBlockedThem}
-              >
-                {tAuth("invite.addFriend")}
-              </ContextItem>
-            )}
-
-            {isIncomingRequest && (
-              <>
-                <ContextItem
-                  onClick={() => acceptFriend()}
-                  disabled={acceptingFriend || iBlockedThem}
-                >
-                  {t("contextMenu.acceptFriendRequest")}
-                </ContextItem>
-                <ContextItem
-                  onClick={() => declineFriend()}
-                  disabled={decliningFriend || iBlockedThem}
-                >
-                  {t("contextMenu.declineFriendRequest")}
-                </ContextItem>
-              </>
-            )}
-
-            {isOutgoingRequest && (
-              <ContextItem
-                onClick={() => declineFriend()}
-                disabled={decliningFriend || iBlockedThem}
-              >
-                {t("contextMenu.cancelFriendRequest")}
-              </ContextItem>
-            )}
-
-            {isFriend && (
-              <ContextItem
-                onClick={() => removeFriend()}
-                disabled={removingFriend || iBlockedThem}
-              >
-                {t("contextMenu.removeFriend")}
-              </ContextItem>
-            )}
-
-            {iBlockedThem ? (
-              <ContextItem
-                onClick={() => unblockUser()}
-                disabled={unblockingUser}
-              >
-                {t("contextMenu.unblock")}
-              </ContextItem>
-            ) : (
-              <ContextItem onClick={() => blockUser()} disabled={blockingUser}>
-                {t("contextMenu.block")}
-              </ContextItem>
-            )}
-
-            <ContextItem
-              color="danger"
-              endDecorator={<FlagIcon weight="fill" />}
-              onClick={() => {
-                openModal(
-                  `report-user-${user.id}`,
-                  <ReportContentModal
-                    targetType="user"
-                    targetId={user.id}
-                    contentLabel={t("contextMenu.reportAccount")}
-                    modalId={`report-user-${user.id}`}
-                  />
-                );
-                clearMenu();
-              }}
-            >
-              {t("contextMenu.reportUser")}
-            </ContextItem>
-
-            <Divider css={{ opacity: 0.5 }} />
-          </>
-        )}
-
-        {space && member && (
-          <ContextSubmenu
-            elevation={app.settings?.preferEmbossed ? 5 : 1}
-            arrow={<ArrowLeftIcon />}
-            label={t("contextMenu.roles")}
-            style={{
-              height:
-                visibleRoleCount === 0 && !canManageRoles ? "2.5rem" : "15rem",
-              maxHeight: "15rem",
-              overflowY: "auto"
+        {isSelf && (
+          <ContextItem
+            onClick={() => {
+              clearMenu();
+              navigate({ to: "/profile" });
             }}
           >
-            {canManageRoles ? (
-              visibleRoleCount === 0 ? (
-                <Stack
-                  direction="column"
-                  justifyContent="center"
-                  alignItems="center"
-                  height="100%"
-                  spacing={1.25}
-                >
-                  <Typography level="body-sm">
-                    {t("contextMenu.noRolesToAssign")}
-                  </Typography>
-                  <Button
-                    color="info"
-                    size="sm"
-                    onClick={() => createRole()}
-                    disabled={creatingRole}
-                  >
-                    {t("contextMenu.createRole")}
-                  </Button>
-                </Stack>
-              ) : (
-                <>
-                  {lockedMemberRoles.map((role) => (
-                    <ContextRoleItem
-                      key={role.id}
-                      role={role}
-                      canManage={false}
-                      hasRole
-                      locked
-                      toggleRole={toggleRole}
-                      toggling={togglingRole}
-                    />
-                  ))}
-                  {manageableRoles.map((role) => (
-                    <ContextRoleItem
-                      key={role.id}
-                      role={role}
-                      canManage={canManageRoles}
-                      hasRole={member.roles.has(role.id)}
-                      toggleRole={toggleRole}
-                      toggling={togglingRole}
-                    />
-                  ))}
-                </>
-              )
-            ) : (assignedRoles?.length ?? 0) === 0 ? (
-              <Stack
-                direction="column"
-                justifyContent="center"
-                alignItems="center"
-                height="100%"
-              >
-                <Typography level="body-sm">
-                  {t("contextMenu.noRolesAssigned")}
-                </Typography>
-              </Stack>
-            ) : (
-              assignedRoles?.map((role) => (
-                <ContextRoleItem
-                  key={role.id}
-                  role={role}
-                  canManage={false}
-                  toggleRole={toggleRole}
-                  hasRole={member.roles.has(role.id)}
-                  toggling={togglingRole}
-                />
-              ))
-            )}
-          </ContextSubmenu>
+            {t("contextMenu.editProfile")}
+          </ContextItem>
         )}
-        {!isSelf && inSameVoiceChannel && (
-          <>
-            <Divider css={{ opacity: 0.5 }} />
-            <ContextItem
-              variant="plain"
-              closeOnClick={false}
-              style={{ flex: 0 }}
-              size="sm"
-              onClick={() => app.voice.toggleUserVoiceMuted(user.id)}
-            >
-              <Stack
-                justifyContent="space-between"
-                flex={1}
-                alignItems="center"
-              >
-                <Typography level="body-xs">{t("voice.controls.muteUser")}</Typography>
-                <Checkbox
-                  color="neutral"
-                  checked={userVoiceMuted}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    app.voice.toggleUserVoiceMuted(user.id);
-                  }}
-                />
-              </Stack>
-            </ContextItem>
-            <ContextItem
-              variant="plain"
-              closeOnClick={false}
-              style={{ flex: 0, minWidth: 220 }}
-              size="sm"
-            >
-              <Stack direction="column" spacing={1} width="100%">
-                <Stack justifyContent="space-between" alignItems="center">
-                  <Typography level="body-xs">{t("voice.controls.userVolume")}</Typography>
-                  <Typography level="body-xs" textColor="muted">
-                    {userVoiceVolume}%
-                  </Typography>
-                </Stack>
-                <Slider
-                  min={0}
-                  max={200}
-                  color="neutral"
-                  value={userVoiceVolume}
-                  disabled={userVoiceMuted}
-                  onChange={(_, value) => {
-                    if (typeof value === "number") {
-                      app.voice.setUserVoiceVolume(user.id, value);
-                    }
-                  }}
-                />
-              </Stack>
-            </ContextItem>
-          </>
+        {isSelf && space && member && (
+          <ContextItem
+            onClick={() => {
+              clearMenu();
+              navigate({
+                to: "/profile",
+                search: { spaceId: space.id }
+              });
+            }}
+          >
+            {tSpace("spaceProfile.menuEdit")}
+          </ContextItem>
         )}
-        {isSharingScreen && inSameVoiceChannel && (
-          <>
-            <Divider css={{ opacity: 0.5 }} />
-            {!isWatchingStream ? (
+        <ContextItem
+          onClick={() => void copyProfileLink()}
+          endDecorator={<LinkIcon weight="fill" />}
+        >
+          {t("contextMenu.copyProfileLink")}
+        </ContextItem>
+      </>
+    );
+
+    const voiceGroup = !isSelf && inSameVoiceChannel && (
+      <>
+        <ContextItem
+          variant="plain"
+          closeOnClick={false}
+          style={{ flex: 0 }}
+          size="sm"
+          onClick={() => app.voice.toggleUserVoiceMuted(user.id)}
+        >
+          <Stack justifyContent="space-between" flex={1} alignItems="center">
+            <Typography level="body-xs">
+              {t("voice.controls.muteUser")}
+            </Typography>
+            <Checkbox
+              color="neutral"
+              checked={userVoiceMuted}
+              onClick={(event) => {
+                event.stopPropagation();
+                app.voice.toggleUserVoiceMuted(user.id);
+              }}
+            />
+          </Stack>
+        </ContextItem>
+        <ContextItem
+          variant="plain"
+          closeOnClick={false}
+          style={{ flex: 0, minWidth: 220 }}
+          size="sm"
+        >
+          <Stack direction="column" spacing={1} width="100%">
+            <Stack justifyContent="space-between" alignItems="center">
+              <Typography level="body-xs">
+                {t("voice.controls.userVolume")}
+              </Typography>
+              <Typography level="body-xs" textColor="muted">
+                {userVoiceVolume}%
+              </Typography>
+            </Stack>
+            <Slider
+              min={0}
+              max={200}
+              color="neutral"
+              value={userVoiceVolume}
+              disabled={userVoiceMuted}
+              onChange={(_, value) => {
+                if (typeof value === "number") {
+                  app.voice.setUserVoiceVolume(user.id, value);
+                }
+              }}
+            />
+          </Stack>
+        </ContextItem>
+        {isSharingScreen &&
+          (!isWatchingStream ? (
+            <ContextItem
+              onClick={() => {
+                void app.voice.watchScreenShare(user.id).catch((error) => {
+                  console.error("watchScreenShare failed", error);
+                  toast.error(t("voice.errors.watchStreamFailed"));
+                });
+                clearMenu();
+              }}
+            >
+              {t("voice.watchStream")}
+            </ContextItem>
+          ) : (
+            <>
               <ContextItem
                 onClick={() => {
-                  void app.voice.watchScreenShare(user.id).catch((err) => {
-                    console.error("watchScreenShare failed", err);
-                    toast.error(t("voice.errors.watchStreamFailed"));
-                  });
+                  app.voice.stopWatchingScreenShare(user.id);
                   clearMenu();
                 }}
               >
-                {t("voice.watchStream")}
+                {t("voice.stopWatching")}
               </ContextItem>
-            ) : (
-              <>
-                <ContextItem
-                  onClick={() => {
-                    app.voice.stopWatchingScreenShare(user.id);
-                    clearMenu();
-                  }}
-                >
-                  {t("voice.stopWatching")}
-                </ContextItem>
+              <ContextSubmenu
+                arrow={<ArrowLeftIcon />}
+                label={t("contextMenu.stream")}
+              >
                 <ContextItem
                   variant="plain"
                   closeOnClick={false}
@@ -751,8 +513,8 @@ export const UserContextMenu = observer(
                     <Checkbox
                       color="neutral"
                       checked={streamMuted}
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={(event) => {
+                        event.stopPropagation();
                         app.voice.toggleScreenStreamMuted(user.id);
                       }}
                     />
@@ -787,23 +549,209 @@ export const UserContextMenu = observer(
                     />
                   </Stack>
                 </ContextItem>
-              </>
-            )}
+              </ContextSubmenu>
+            </>
+          ))}
+      </>
+    );
+
+    const socialGroup = !isSelf && (
+      <>
+        <ContextSubmenu
+          elevation={app.settings?.preferEmbossed ? 5 : 1}
+          arrow={<ArrowLeftIcon />}
+          label={t("contextMenu.inviteToSpace")}
+          disabled={iBlockedThem || theyBlockedMe || cannotDm}
+          style={{ maxHeight: "15rem", overflowY: "auto" }}
+        >
+          {invitableSpaces.length === 0 ? (
+            <Typography level="body-sm" px={2} py={1}>
+              {t("contextMenu.noSpacesToInvite")}
+            </Typography>
+          ) : (
+            invitableSpaces.map((invitableSpace) => (
+              <ContextItem
+                key={invitableSpace.id}
+                onClick={() => inviteToSpace(invitableSpace)}
+                disabled={invitingToSpace}
+              >
+                {invitableSpace.name}
+              </ContextItem>
+            ))
+          )}
+        </ContextSubmenu>
+
+        {!isFriend && !isIncomingRequest && !isOutgoingRequest && (
+          <ContextItem
+            onClick={() => addFriend()}
+            disabled={addingFriend || iBlockedThem}
+          >
+            {tAuth("invite.addFriend")}
+          </ContextItem>
+        )}
+
+        {isIncomingRequest && (
+          <>
+            <ContextItem
+              onClick={() => acceptFriend()}
+              disabled={acceptingFriend || iBlockedThem}
+            >
+              {t("contextMenu.acceptFriendRequest")}
+            </ContextItem>
+            <ContextItem
+              onClick={() => declineFriend()}
+              disabled={decliningFriend || iBlockedThem}
+            >
+              {t("contextMenu.declineFriendRequest")}
+            </ContextItem>
           </>
         )}
-        {voiceState && (
-          <>
-            {canMuteMembers && (
+
+        {isOutgoingRequest && (
+          <ContextItem
+            onClick={() => declineFriend()}
+            disabled={decliningFriend || iBlockedThem}
+          >
+            {t("contextMenu.cancelFriendRequest")}
+          </ContextItem>
+        )}
+
+        {isFriend && (
+          <ContextItem
+            onClick={() => removeFriend()}
+            disabled={removingFriend || iBlockedThem}
+          >
+            {t("contextMenu.removeFriend")}
+          </ContextItem>
+        )}
+
+        {insideDMs && (
+          <ContextItem onClick={() => closeDm()} disabled={closingDm}>
+            {t("contextMenu.closeDm")}
+          </ContextItem>
+        )}
+
+        {canRemoveFromGroup && (
+          <ContextItem
+            onClick={() => removeFromGroup()}
+            disabled={removingFromGroup}
+            color="danger"
+            endDecorator={<UserMinusIcon weight="fill" />}
+          >
+            {t("contextMenu.removeFromGroup")}
+          </ContextItem>
+        )}
+      </>
+    );
+
+    const spaceGroup = space && member && (
+      <>
+        {!isSelf && canManageNickname && (
+          <ContextItem
+            onClick={() => {
+              clearMenu();
+              openModal(
+                `member-nickname-${space.id}-${member.userId}`,
+                <MemberNicknameModal space={space} member={member} />
+              );
+            }}
+          >
+            {tSpace("spaceProfile.changeNickname")}
+          </ContextItem>
+        )}
+        <ContextSubmenu
+          elevation={app.settings?.preferEmbossed ? 5 : 1}
+          arrow={<ArrowLeftIcon />}
+          label={t("contextMenu.roles")}
+          style={{
+            height:
+              visibleRoleCount === 0 && !canManageRoles ? "2.5rem" : "15rem",
+            maxHeight: "15rem",
+            overflowY: "auto"
+          }}
+        >
+          {canManageRoles ? (
+            visibleRoleCount === 0 ? (
+              <Stack
+                direction="column"
+                justifyContent="center"
+                alignItems="center"
+                height="100%"
+                spacing={1.25}
+              >
+                <Typography level="body-sm">
+                  {t("contextMenu.noRolesToAssign")}
+                </Typography>
+                <Button
+                  color="info"
+                  size="sm"
+                  onClick={() => createRole()}
+                  disabled={creatingRole}
+                >
+                  {t("contextMenu.createRole")}
+                </Button>
+              </Stack>
+            ) : (
+              <>
+                {lockedMemberRoles.map((role) => (
+                  <ContextRoleItem
+                    key={role.id}
+                    role={role}
+                    canManage={false}
+                    hasRole
+                    locked
+                    toggleRole={toggleRole}
+                    toggling={togglingRole}
+                  />
+                ))}
+                {manageableRoles.map((role) => (
+                  <ContextRoleItem
+                    key={role.id}
+                    role={role}
+                    canManage={canManageRoles}
+                    hasRole={member.roles.has(role.id)}
+                    toggleRole={toggleRole}
+                    toggling={togglingRole}
+                  />
+                ))}
+              </>
+            )
+          ) : (assignedRoles?.length ?? 0) === 0 ? (
+            <Stack
+              direction="column"
+              justifyContent="center"
+              alignItems="center"
+              height="100%"
+            >
+              <Typography level="body-sm">
+                {t("contextMenu.noRolesAssigned")}
+              </Typography>
+            </Stack>
+          ) : (
+            assignedRoles?.map((role) => (
+              <ContextRoleItem
+                key={role.id}
+                role={role}
+                canManage={false}
+                toggleRole={toggleRole}
+                hasRole={member.roles.has(role.id)}
+                toggling={togglingRole}
+              />
+            ))
+          )}
+        </ContextSubmenu>
+        {(hasVoiceModeration || hasMemberModeration) && (
+          <ContextSubmenu
+            arrow={<ArrowLeftIcon />}
+            label={t("contextMenu.moderation")}
+          >
+            {voiceState && canMuteMembers && (
               <ContextItem
                 variant="plain"
                 disabled={moderating}
-                onClick={() => {
-                  moderateMember("mute");
-                }}
+                onClick={() => moderateMember("mute")}
                 closeOnClick={false}
-                style={{
-                  flex: 0
-                }}
+                style={{ flex: 0 }}
                 size="sm"
                 color="danger"
               >
@@ -812,34 +760,28 @@ export const UserContextMenu = observer(
                   flex={1}
                   alignItems="center"
                 >
-                  <Stack alignItems="center" spacing={1.25}>
-                    <Typography color="danger" variant="plain" level="body-xs">
-                      {t("voice.moderation.spaceMuteToggle")}
-                    </Typography>
-                  </Stack>
+                  <Typography color="danger" variant="plain" level="body-xs">
+                    {t("voice.moderation.spaceMuteToggle")}
+                  </Typography>
                   <Checkbox
                     disabled={moderating}
                     color="neutral"
                     checked={voiceState.spaceMute}
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={(event) => {
+                      event.stopPropagation();
                       moderateMember("mute");
                     }}
                   />
                 </Stack>
               </ContextItem>
             )}
-            {canDeafenMembers && (
+            {voiceState && canDeafenMembers && (
               <ContextItem
                 variant="plain"
                 disabled={moderating}
-                onClick={() => {
-                  moderateMember("deafen");
-                }}
+                onClick={() => moderateMember("deafen")}
                 closeOnClick={false}
-                style={{
-                  flex: 0
-                }}
+                style={{ flex: 0 }}
                 size="sm"
                 color="danger"
               >
@@ -848,24 +790,22 @@ export const UserContextMenu = observer(
                   flex={1}
                   alignItems="center"
                 >
-                  <Stack alignItems="center" spacing={1.25}>
-                    <Typography color="danger" variant="plain" level="body-xs">
-                      {t("voice.moderation.spaceDeafenToggle")}
-                    </Typography>
-                  </Stack>
+                  <Typography color="danger" variant="plain" level="body-xs">
+                    {t("voice.moderation.spaceDeafenToggle")}
+                  </Typography>
                   <Checkbox
                     disabled={moderating}
                     color="neutral"
                     checked={voiceState.spaceDeaf}
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={(event) => {
+                      event.stopPropagation();
                       moderateMember("deafen");
                     }}
                   />
                 </Stack>
               </ContextItem>
             )}
-            {canDisconnectMembers && voiceState && (
+            {voiceState && canDisconnectMembers && (
               <ContextItem
                 variant="plain"
                 disabled={moderating}
@@ -877,11 +817,10 @@ export const UserContextMenu = observer(
                 {t("voice.connection.disconnect")}
               </ContextItem>
             )}
-          </>
-        )}
-        {space && member && (
-          <>
-            {canKickMember && !isSelf && (
+            {hasVoiceModeration && hasMemberModeration && (
+              <Divider css={{ opacity: 0.5 }} />
+            )}
+            {!isSelf && canKickMember && (
               <ContextItem
                 variant="plain"
                 style={{ flex: 0 }}
@@ -889,17 +828,17 @@ export const UserContextMenu = observer(
                 color="danger"
                 onClick={() => {
                   openModal(
-                    `kick-member-${member?.id}`,
+                    `kick-member-${member.id}`,
                     <MemberKick space={space} member={member} />
                   );
                 }}
               >
                 {t("contextMenu.kickMember", {
-                  username: member?.user?.username
+                  username: member.user?.username
                 })}
               </ContextItem>
             )}
-            {canBanMember && !isSelf && (
+            {!isSelf && canBanMember && (
               <ContextItem
                 variant="plain"
                 style={{ flex: 0 }}
@@ -907,34 +846,91 @@ export const UserContextMenu = observer(
                 color="danger"
                 onClick={() => {
                   openModal(
-                    `ban-member-${member?.id}`,
+                    `ban-member-${member.id}`,
                     <MemberBan space={space} member={member} />
                   );
                 }}
               >
                 {t("contextMenu.banMember", {
-                  username: member?.user?.username
+                  username: member.user?.username
                 })}
               </ContextItem>
             )}
-          </>
+          </ContextSubmenu>
         )}
-        {isViewerStaff && !isSelf && (
-          <>
-            <Divider css={{ opacity: 0.5 }} />
-            <ContextItem
-              onClick={() => {
-                clearMenu();
-                navigate({
-                  to: "/staff/users/$userId",
-                  params: { userId: user.id }
-                });
-              }}
-            >
-              {t("contextMenu.openInStaffPanel")}
-            </ContextItem>
-          </>
+      </>
+    );
+
+    const safetyGroup = !isSelf && (
+      <>
+        {iBlockedThem ? (
+          <ContextItem onClick={() => unblockUser()} disabled={unblockingUser}>
+            {t("contextMenu.unblock")}
+          </ContextItem>
+        ) : (
+          <ContextItem onClick={() => blockUser()} disabled={blockingUser}>
+            {t("contextMenu.block")}
+          </ContextItem>
         )}
+        <ContextItem
+          color="danger"
+          endDecorator={<FlagIcon weight="fill" />}
+          onClick={() => {
+            openModal(
+              `report-user-${user.id}`,
+              <ReportContentModal
+                targetType="user"
+                targetId={user.id}
+                contentLabel={t("contextMenu.reportAccount")}
+                modalId={`report-user-${user.id}`}
+              />
+            );
+            clearMenu();
+          }}
+        >
+          {t("contextMenu.reportUser")}
+        </ContextItem>
+      </>
+    );
+
+    const staffGroup = isViewerStaff && !isSelf && (
+      <ContextItem
+        onClick={() => {
+          clearMenu();
+          navigate({
+            to: "/staff/users/$userId",
+            params: { userId: user.id }
+          });
+        }}
+      >
+        {t("contextMenu.openInStaffPanel")}
+      </ContextItem>
+    );
+
+    const menuGroups: ReactNode[] = [
+      readGroup,
+      profileGroup,
+      voiceGroup,
+      socialGroup,
+      spaceGroup,
+      safetyGroup,
+      staffGroup
+    ].filter(Boolean);
+
+    const id = generateMenuIDs.user(user.id, space?.id);
+
+    return (
+      <ContextMenu
+        id={id}
+        elevation={app.settings?.preferEmbossed ? 5 : 1}
+        key={id}
+      >
+        {menuGroups.map((group, index) => (
+          <Fragment key={index}>
+            {index > 0 && <Divider css={{ opacity: 0.5 }} />}
+            {group}
+          </Fragment>
+        ))}
       </ContextMenu>
     );
   }

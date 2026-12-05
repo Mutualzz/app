@@ -6,6 +6,7 @@ import { ClipboardIcon, CopyIcon, ScissorsIcon } from "@phosphor-icons/react";
 import { Checkbox, Divider } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
+import { Fragment, type ReactNode } from "react";
 
 interface Props {
   isEditable: boolean;
@@ -74,75 +75,81 @@ export const EditableContextMenu = observer(
       clearMenu();
     };
 
+    const spellingGroup = hasSpellcheck && (
+      <>
+        {dictionarySuggestions.map((suggestion) => (
+          <ContextItem
+            key={suggestion}
+            onClick={() => replaceMisspelling(suggestion)}
+          >
+            {suggestion}
+          </ContextItem>
+        ))}
+        <ContextItem onClick={addToDictionary}>
+          {t("editable.addToDictionary")}
+        </ContextItem>
+      </>
+    );
+
+    const clipboardGroup = (canCut || canCopy || canPaste) && (
+      <>
+        {canCut && (
+          <ContextItem
+            endDecorator={<ScissorsIcon weight="fill" />}
+            onClick={cut}
+          >
+            {t("editable.cut")}
+          </ContextItem>
+        )}
+        {canCopy && (
+          <ContextItem endDecorator={<CopyIcon weight="fill" />} onClick={copy}>
+            {t("editable.copy")}
+          </ContextItem>
+        )}
+        {canPaste && (
+          <ContextItem
+            endDecorator={<ClipboardIcon weight="fill" />}
+            onClick={paste}
+          >
+            {t("editable.paste")}
+          </ContextItem>
+        )}
+      </>
+    );
+
+    const settingsGroup = isEditable && (
+      <ContextItem
+        endDecorator={
+          <Checkbox
+            checked={spellcheckEnabled}
+            readOnly
+            size={14}
+            css={{ pointerEvents: "none" }}
+          />
+        }
+        onClick={toggleSpellcheck}
+      >
+        {t("editable.spellcheck")}
+      </ContextItem>
+    );
+
+    const menuGroups: ReactNode[] = [
+      spellingGroup,
+      clipboardGroup,
+      settingsGroup
+    ].filter(Boolean);
+
     return (
       <ContextMenu
         elevation={app.settings?.preferEmbossed ? 5 : 1}
         id={generateMenuIDs.editable()}
       >
-        {hasSpellcheck && (
-          <>
-            {dictionarySuggestions.map((suggestion) => (
-              <ContextItem
-                key={suggestion}
-                onClick={() => replaceMisspelling(suggestion)}
-              >
-                {suggestion}
-              </ContextItem>
-            ))}
-            <Divider css={{ opacity: 0.5 }} />
-            <ContextItem onClick={addToDictionary}>
-              {t("editable.addToDictionary")}
-            </ContextItem>
-          </>
-        )}
-        {isEditable && (
-          <>
-            <ContextItem
-              endDecorator={
-                <Checkbox
-                  checked={spellcheckEnabled}
-                  readOnly
-                  size={14}
-                  css={{ pointerEvents: "none" }}
-                />
-              }
-              onClick={toggleSpellcheck}
-            >
-              {t("editable.spellcheck")}
-            </ContextItem>
-          </>
-        )}
-        {(canCut || canCopy || canPaste) && (
-          <>
-            {(hasSpellcheck || isEditable) && (
-              <Divider css={{ opacity: 0.5 }} />
-            )}
-            {canCut && (
-              <ContextItem
-                endDecorator={<ScissorsIcon weight="fill" />}
-                onClick={cut}
-              >
-                {t("editable.cut")}
-              </ContextItem>
-            )}
-            {canCopy && (
-              <ContextItem
-                endDecorator={<CopyIcon weight="fill" />}
-                onClick={copy}
-              >
-                {t("editable.copy")}
-              </ContextItem>
-            )}
-            {canPaste && (
-              <ContextItem
-                endDecorator={<ClipboardIcon weight="fill" />}
-                onClick={paste}
-              >
-                {t("editable.paste")}
-              </ContextItem>
-            )}
-          </>
-        )}
+        {menuGroups.map((group, index) => (
+          <Fragment key={index}>
+            {index > 0 && <Divider css={{ opacity: 0.5 }} />}
+            {group}
+          </Fragment>
+        ))}
       </ContextMenu>
     );
   }

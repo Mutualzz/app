@@ -2,10 +2,12 @@ import { ContextMenu } from "@components/ContextMenu";
 import { ContextItem } from "@components/ContextItem";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
 import { ReminderSubmenu } from "./ReminderSubmenu";
+import { ContextSubmenu } from "@components/ContextSubmenu";
 import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
 import { useModal } from "@contexts/Modal.context";
 import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
 import { useAppStore } from "@hooks/useStores";
+import { useConfirmDelete } from "@hooks/useConfirmDelete";
 import { Divider, Stack } from "@mutualzz/ui-web";
 import { styled } from "@mutualzz/ui-core";
 import { type Message } from "@stores/objects/Message";
@@ -13,6 +15,7 @@ import { getSpriteStyle } from "@utils/emojis/emojiSprite";
 import { getQuickReactionItems } from "@utils/quickReactionEmojis";
 import {
   ArrowBendUpLeftIcon,
+  ArrowRightIcon,
   BookmarkSimpleIcon,
   CopyIcon,
   FlagIcon,
@@ -28,6 +31,7 @@ import { isElectron } from "@renderer/utils";
 import { useTranslation } from "react-i18next";
 import { buildMessageUrl } from "@utils/appUrl";
 import { isChannelPinnedMessage } from "@mutualzz/client";
+import { Fragment, type ReactNode } from "react";
 
 const EMOJI_SIZE = 24;
 
@@ -80,10 +84,21 @@ export const MessageContextMenu = observer(({ message }: Props) => {
     ? true
     : !!me?.hasPermission("AddReactions", message.channel);
 
-  const { mutate: deleteMessage } = useMutation({
+  const { mutateAsync: deleteMessage } = useMutation({
     mutationKey: ["delete-message", message.id],
     mutationFn: (): any => message.delete()
   });
+  const confirmDelete = useConfirmDelete();
+
+  const requestDelete = (event: { shiftKey: boolean }) => {
+    confirmDelete({
+      event,
+      modalId: `delete-message-${message.id}`,
+      title: t("actions.deleteMessage"),
+      description: t("message.deleteConfirm"),
+      onConfirm: () => deleteMessage()
+    });
+  };
 
   const handleQuickReaction = (item: (typeof quickItems)[number]) => {
     if (item.kind === "standard") {
@@ -111,8 +126,8 @@ export const MessageContextMenu = observer(({ message }: Props) => {
         {canDelete && (
           <ContextItem
             color="danger"
-            onClick={() => {
-              deleteMessage();
+            onClick={({ event }) => {
+              requestDelete(event);
               clearMenu();
             }}
             endDecorator={<TrashIcon weight="fill" />}
@@ -124,55 +139,51 @@ export const MessageContextMenu = observer(({ message }: Props) => {
     );
   }
 
-  return (
-    <ContextMenu
-      elevation={app.settings?.preferEmbossed ? 5 : 1}
-      id={generateMenuIDs.message(message.channelId, message.id)}
-      key={message.id}
+  const canCopyText = !!message.content;
+  const canCopyLink = !message.flags.has("Ephemeral");
+
+  const writeToClipboard = (text: string) => {
+    if (isElectron) window.api.clipboard.write(text);
+    else navigator.clipboard.writeText(text);
+    clearMenu();
+  };
+
+  const reactionGroup = quickItems.length > 0 && canReact && (
+    <Stack
+      direction="row"
+      alignItems="center"
+      spacing={0.5}
+      px={1}
+      py={0.75}
+      justifyContent="center"
     >
-      {quickItems.length > 0 && canReact && (
-        <>
-          <Stack
-            direction="row"
-            alignItems="center"
-            spacing={0.5}
-            px={1}
-            py={0.75}
-            justifyContent="center"
-          >
-            {quickItems.map((item) => (
-              <QuickEmojiButton
-                key={item.key}
-                type="button"
-                onClick={() => handleQuickReaction(item)}
-                aria-label={t("actions.reactWith", { emoji: item.title })}
-                title={`:${item.title}:`}
-              >
-                {item.kind === "standard" ? (
-                  <span
-                    style={getSpriteStyle(item.sheetX, item.sheetY, EMOJI_SIZE)}
-                    aria-hidden
-                  />
-                ) : (
-                  <CustomEmojiImg
-                    src={item.expression.url}
-                    alt={item.title}
-                    draggable={false}
-                  />
-                )}
-              </QuickEmojiButton>
-            ))}
-          </Stack>
-          {(canEdit || canDelete) && (
-            <Divider
-              css={{
-                opacity: 0.5
-              }}
+      {quickItems.map((item) => (
+        <QuickEmojiButton
+          key={item.key}
+          type="button"
+          onClick={() => handleQuickReaction(item)}
+          aria-label={t("actions.reactWith", { emoji: item.title })}
+          title={`:${item.title}:`}
+        >
+          {item.kind === "standard" ? (
+            <span
+              style={getSpriteStyle(item.sheetX, item.sheetY, EMOJI_SIZE)}
+              aria-hidden
+            />
+          ) : (
+            <CustomEmojiImg
+              src={item.expression.url}
+              alt={item.title}
+              draggable={false}
             />
           )}
-        </>
-      )}
+        </QuickEmojiButton>
+      ))}
+    </Stack>
+  );
 
+  const actionGroup = (
+    <>
       <ContextItem
         endDecorator={<ArrowBendUpLeftIcon weight="fill" />}
         onClick={() => {
@@ -182,39 +193,6 @@ export const MessageContextMenu = observer(({ message }: Props) => {
       >
         {t("actions.reply")}
       </ContextItem>
-
-      <Divider orientation="horizontal" css={{ opacity: 0.5 }} />
-
-      {message.content && (
-        <ContextItem
-          endDecorator={<CopyIcon weight="fill" />}
-          onClick={() => {
-            if (isElectron) window.api.clipboard.write(message.content!);
-            else navigator.clipboard.writeText(message.content!);
-            clearMenu();
-          }}
-        >
-          {t("actions.copyText")}
-        </ContextItem>
-      )}
-
-      {!message.flags.has("Ephemeral") && (
-        <ContextItem
-          endDecorator={<LinkIcon weight="fill" />}
-          onClick={() => {
-            const url = buildMessageUrl(
-              message.channel?.spaceId ?? message.spaceId,
-              message.channelId,
-              message.id
-            );
-            if (isElectron) window.api.clipboard.write(url);
-            else navigator.clipboard.writeText(url);
-            clearMenu();
-          }}
-        >
-          {t("actions.copyMessageLink")}
-        </ContextItem>
-      )}
 
       {canEdit && (
         <ContextItem
@@ -259,20 +237,41 @@ export const MessageContextMenu = observer(({ message }: Props) => {
       </ContextItem>
 
       <ReminderSubmenu messageId={message.id} />
+    </>
+  );
 
-      {canDelete && (
+  const copyGroup = (canCopyText || canCopyLink) && (
+    <ContextSubmenu arrow={<ArrowRightIcon />} label={t("actions.copy")}>
+      {canCopyText && (
         <ContextItem
-          color="danger"
-          onClick={() => {
-            deleteMessage();
-            clearMenu();
-          }}
-          endDecorator={<TrashIcon weight="fill" />}
+          endDecorator={<CopyIcon weight="fill" />}
+          onClick={() => writeToClipboard(message.content!)}
         >
-          {t("actions.deleteMessage")}
+          {t("actions.copyText")}
         </ContextItem>
       )}
 
+      {canCopyLink && (
+        <ContextItem
+          endDecorator={<LinkIcon weight="fill" />}
+          onClick={() =>
+            writeToClipboard(
+              buildMessageUrl(
+                message.channel?.spaceId ?? message.spaceId,
+                message.channelId,
+                message.id
+              )
+            )
+          }
+        >
+          {t("actions.copyMessageLink")}
+        </ContextItem>
+      )}
+    </ContextSubmenu>
+  );
+
+  const dangerGroup = (canReport || canDelete) && (
+    <>
       {canReport && (
         <ContextItem
           color="danger"
@@ -293,6 +292,41 @@ export const MessageContextMenu = observer(({ message }: Props) => {
           {t("actions.reportMessage")}
         </ContextItem>
       )}
+
+      {canDelete && (
+        <ContextItem
+          color="danger"
+          onClick={({ event }) => {
+            requestDelete(event);
+            clearMenu();
+          }}
+          endDecorator={<TrashIcon weight="fill" />}
+        >
+          {t("actions.deleteMessage")}
+        </ContextItem>
+      )}
+    </>
+  );
+
+  const menuGroups: ReactNode[] = [
+    reactionGroup,
+    actionGroup,
+    copyGroup,
+    dangerGroup
+  ].filter(Boolean);
+
+  return (
+    <ContextMenu
+      elevation={app.settings?.preferEmbossed ? 5 : 1}
+      id={generateMenuIDs.message(message.channelId, message.id)}
+      key={message.id}
+    >
+      {menuGroups.map((group, index) => (
+        <Fragment key={index}>
+          {index > 0 && <Divider css={{ opacity: 0.5 }} />}
+          {group}
+        </Fragment>
+      ))}
     </ContextMenu>
   );
 });

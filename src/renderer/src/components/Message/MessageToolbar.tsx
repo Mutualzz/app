@@ -2,6 +2,7 @@ import { EmojiPicker } from "@components/Expression/EmojiPicker";
 import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
+import { useConfirmDelete } from "@hooks/useConfirmDelete";
 import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
 import { Portal, Stack, useTheme } from "@mutualzz/ui-web";
 import { Message } from "@stores/objects/Message";
@@ -53,10 +54,11 @@ const ToolbarContent = observer(
     const { theme } = useTheme();
     const { t } = useTranslation("chat");
 
-    const { mutate: deleteMessage } = useMutation({
+    const { mutateAsync: deleteMessage } = useMutation({
       mutationKey: ["delete-message", message.id],
       mutationFn: (): any => message.delete()
     });
+    const confirmDelete = useConfirmDelete();
 
     const me = message.space?.members.me;
 
@@ -128,7 +130,15 @@ const ToolbarContent = observer(
                 color="danger"
                 variant="plain"
                 size="sm"
-                onClick={() => deleteMessage()}
+                onClick={(event) =>
+                  confirmDelete({
+                    event,
+                    modalId: `delete-message-${message.id}`,
+                    title: t("actions.deleteMessage"),
+                    description: t("message.deleteConfirm"),
+                    onConfirm: () => deleteMessage()
+                  })
+                }
               >
                 <TrashIcon weight="fill" />
               </IconButton>

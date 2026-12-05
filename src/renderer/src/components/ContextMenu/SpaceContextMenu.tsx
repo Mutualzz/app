@@ -3,13 +3,18 @@ import { ContextSubmenu } from "@components/ContextSubmenu";
 import { SpaceSettingsModal } from "@components/SpaceSettings/SpaceSettingsModal";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Divider, Stack } from "@mutualzz/ui-web";
+import { Divider } from "@mutualzz/ui-web";
 import { Invite } from "@stores/objects/Invite";
 import type { Space } from "@stores/objects/Space";
 import { buildSpaceUrl } from "@utils/appUrl";
 import { copyText } from "@utils/copyText";
 import { observer } from "mobx-react-lite";
-import { type Dispatch, type SetStateAction } from "react";
+import {
+  Fragment,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction
+} from "react";
 import { getSpaceSettingsCategories } from "@components/SpaceSettings/spaceSettingsCategories";
 import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
 import { useNavigate } from "@tanstack/react-router";
@@ -71,24 +76,14 @@ export const SpaceContextMenu = observer(
       await copyUrl(Invite.constructUrl(space.activeVanityCode));
     };
 
-    return (
-      <ContextMenu
-        elevation={app.settings?.preferEmbossed ? 5 : 1}
-        id={generateMenuIDs.space(space.id, fromSidebar)}
-        onVisibilityChange={onVisibilityChange}
-        key={space.id}
-      >
-        {fromSidebar && (
-          <>
-            <ContextItem
-              onClick={() => space.markAsRead()}
-              disabled={!hasUnread}
-            >
-              {t("contextMenu.markAsRead")}
-            </ContextItem>
-            <Divider css={{ opacity: 0.5 }} />
-          </>
-        )}
+    const readGroup = fromSidebar && (
+      <ContextItem onClick={() => space.markAsRead()} disabled={!hasUnread}>
+        {t("contextMenu.markAsRead")}
+      </ContextItem>
+    );
+
+    const memberGroup = (canInvite || space.members.me) && (
+      <>
         {canInvite && (
           <ContextItem
             onClick={() =>
@@ -102,20 +97,6 @@ export const SpaceContextMenu = observer(
             {t("contextMenu.inviteToSpace")}
           </ContextItem>
         )}
-        <ContextItem
-          onClick={() => void copyUrl(buildSpaceUrl(space.id))}
-          endDecorator={<LinkIcon weight="bold" />}
-        >
-          {t("contextMenu.copyLink")}
-        </ContextItem>
-        {space.activeVanityCode && (
-          <ContextItem
-            onClick={() => void copyVanityUrl()}
-            endDecorator={<LinkIcon weight="bold" />}
-          >
-            {tSpace("vanity.copyLink")}
-          </ContextItem>
-        )}
         {space.members.me && (
           <ContextItem
             onClick={() => {
@@ -126,9 +107,18 @@ export const SpaceContextMenu = observer(
             {tSpace("spaceProfile.menuEdit")}
           </ContextItem>
         )}
+      </>
+    );
+
+    const settingsGroup = (
+      <>
         <SpaceNotificationSettingsMenu space={space} />
         {settingsCategories.length > 0 && (
-          <Stack direction="column" spacing={1.25}>
+          <ContextSubmenu
+            label={tSpace("menu.spaceSettings")}
+            arrow={<ArrowRightIcon weight="fill" />}
+            onClick={() => openSettings(settingsCategories[0].pages[0].id)}
+          >
             {settingsCategories.map((category) => (
               <ContextSubmenu
                 key={category.id}
@@ -149,44 +139,91 @@ export const SpaceContextMenu = observer(
                 ))}
               </ContextSubmenu>
             ))}
-          </Stack>
+          </ContextSubmenu>
         )}
-        {!isOwner && (
-          <>
-            <ContextItem
-              color="danger"
-              endDecorator={<FlagIcon weight="fill" />}
-              onClick={() =>
-                openModal(
-                  `report-space-${space.id}`,
-                  <ReportContentModal
-                    targetType="space"
-                    targetId={space.id}
-                    contentLabel={t("contextMenu.reportSpaceLabel")}
-                    modalId={`report-space-${space.id}`}
-                  />
-                )
-              }
-              id={`space-report-${space.id}`}
-            >
-              {t("contextMenu.reportSpace")}
-            </ContextItem>
-            <ContextItem
-              color="danger"
-              endDecorator={<DoorOpenIcon />}
-              onClick={() =>
-                openModal(
-                  "leave-space-confirm",
-                  <SpaceActionConfirm space={space} action="leave" />
-                )
-              }
-              id={`space-leave-${space.id}`}
-              textColor={undefined}
-            >
-              {t("contextMenu.leaveSpace")}
-            </ContextItem>
-          </>
+      </>
+    );
+
+    const copyGroup = (
+      <ContextSubmenu
+        label={t("actions.copy")}
+        arrow={<ArrowRightIcon weight="fill" />}
+      >
+        <ContextItem
+          onClick={() => void copyUrl(buildSpaceUrl(space.id))}
+          endDecorator={<LinkIcon weight="bold" />}
+        >
+          {t("contextMenu.copyLink")}
+        </ContextItem>
+        {space.activeVanityCode && (
+          <ContextItem
+            onClick={() => void copyVanityUrl()}
+            endDecorator={<LinkIcon weight="bold" />}
+          >
+            {tSpace("vanity.copyLink")}
+          </ContextItem>
         )}
+      </ContextSubmenu>
+    );
+
+    const dangerGroup = !isOwner && (
+      <>
+        <ContextItem
+          color="danger"
+          endDecorator={<FlagIcon weight="fill" />}
+          onClick={() =>
+            openModal(
+              `report-space-${space.id}`,
+              <ReportContentModal
+                targetType="space"
+                targetId={space.id}
+                contentLabel={t("contextMenu.reportSpaceLabel")}
+                modalId={`report-space-${space.id}`}
+              />
+            )
+          }
+          id={`space-report-${space.id}`}
+        >
+          {t("contextMenu.reportSpace")}
+        </ContextItem>
+        <ContextItem
+          color="danger"
+          endDecorator={<DoorOpenIcon />}
+          onClick={() =>
+            openModal(
+              "leave-space-confirm",
+              <SpaceActionConfirm space={space} action="leave" />
+            )
+          }
+          id={`space-leave-${space.id}`}
+          textColor={undefined}
+        >
+          {t("contextMenu.leaveSpace")}
+        </ContextItem>
+      </>
+    );
+
+    const menuGroups: ReactNode[] = [
+      readGroup,
+      memberGroup,
+      settingsGroup,
+      copyGroup,
+      dangerGroup
+    ].filter(Boolean);
+
+    return (
+      <ContextMenu
+        elevation={app.settings?.preferEmbossed ? 5 : 1}
+        id={generateMenuIDs.space(space.id, fromSidebar)}
+        onVisibilityChange={onVisibilityChange}
+        key={space.id}
+      >
+        {menuGroups.map((group, index) => (
+          <Fragment key={index}>
+            {index > 0 && <Divider css={{ opacity: 0.5 }} />}
+            {group}
+          </Fragment>
+        ))}
       </ContextMenu>
     );
   }

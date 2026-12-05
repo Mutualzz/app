@@ -2,7 +2,7 @@ import { ContextMenu } from "@components/ContextMenu";
 import { ContextItem } from "@components/ContextItem";
 import { useAppStore } from "@hooks/useStores";
 import { observer } from "mobx-react-lite";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Divider, Stack, Typography } from "@mutualzz/ui-web";
 import styled from "@emotion/styled";
 import { StarIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -40,15 +40,15 @@ export const StickerContextMenu = observer(
         >
           <PreviewImg src={url} alt={name} draggable={false} />
           <Stack direction="column" gap={2}>
-            <Typography level="body-sm" fontWeight="bold">
+            <Typography level="label-sm" weight="bold">
               {name}
             </Typography>
-            <Typography level="body-xs" textColor="muted">
-              {animated ? t("stickers.animated") : t("stickers.sticker")} ·{" "}
-              {id}
+            <Typography level="label-xs" textColor="muted">
+              {animated ? t("stickers.animated") : t("stickers.sticker")} · {id}
             </Typography>
           </Stack>
         </Stack>
+        <Divider css={{ opacity: 0.5 }} />
         <ContextItem
           onClick={() => {
             app.settings?.toggleFavoriteSticker(id);

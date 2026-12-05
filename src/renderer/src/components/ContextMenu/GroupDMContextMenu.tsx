@@ -11,6 +11,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { GroupDMEditModal } from "@components/DMChannel/GroupDMEditModal";
 import { ChannelNotificationSettingsMenu } from "@components/Channel/ChannelNotificationSettingsMenu";
 import { useTranslation } from "react-i18next";
+import { Fragment, type ReactNode } from "react";
 
 interface Props {
   channel: Channel;
@@ -44,47 +45,42 @@ export const GroupDMContextMenu = observer(({ channel }: Props) => {
 
   const isPending = isLeaving || isDeleting;
 
-  return (
-    <ContextMenu
-      elevation={app.settings?.preferEmbossed ? 5 : 1}
-      id={`group-dm-${channel.id}`}
-      key={channel.id}
+  const readGroup = readState && (
+    <>
+      <ContextItem
+        onClick={() => readState.ack()}
+        disabled={!readState.isUnread}
+      >
+        {t("contextMenu.markAsRead")}
+      </ContextItem>
+      <ChannelNotificationSettingsMenu channel={channel} />
+    </>
+  );
+
+  const manageGroup = isOwner && (
+    <ContextItem
+      onClick={() =>
+        openModal(
+          `edit-group-dm-${channel.id}`,
+          <GroupDMEditModal channel={channel} />
+        )
+      }
+      endDecorator={<NotePencilIcon weight="fill" />}
     >
-      {readState && (
-        <>
-          <ContextItem
-            onClick={() => readState.ack()}
-            disabled={!readState.isUnread}
-          >
-            {t("contextMenu.markAsRead")}
-          </ContextItem>
-          <ChannelNotificationSettingsMenu channel={channel} />
-          <Divider css={{ opacity: 0.5 }} />
-        </>
-      )}
+      {t("contextMenu.editGroup")}
+    </ContextItem>
+  );
 
-      {isOwner && (
-        <ContextItem
-          onClick={() =>
-            openModal(
-              `edit-group-dm-${channel.id}`,
-              <GroupDMEditModal channel={channel} />
-            )
-          }
-          endDecorator={<NotePencilIcon weight="fill" />}
-        >
-          {t("contextMenu.editGroup")}
-        </ContextItem>
-      )}
-
+  const dangerGroup = (
+    <>
       <ContextItem
         onClick={() => leaveGroup()}
         disabled={isPending}
+        color="danger"
         endDecorator={<SignOutIcon weight="fill" />}
       >
         {t("contextMenu.leaveGroup")}
       </ContextItem>
-
       {isOwner && (
         <ContextItem
           onClick={() => deleteGroup()}
@@ -95,6 +91,25 @@ export const GroupDMContextMenu = observer(({ channel }: Props) => {
           {t("contextMenu.deleteGroup")}
         </ContextItem>
       )}
+    </>
+  );
+
+  const menuGroups: ReactNode[] = [readGroup, manageGroup, dangerGroup].filter(
+    Boolean
+  );
+
+  return (
+    <ContextMenu
+      elevation={app.settings?.preferEmbossed ? 5 : 1}
+      id={`group-dm-${channel.id}`}
+      key={channel.id}
+    >
+      {menuGroups.map((group, index) => (
+        <Fragment key={index}>
+          {index > 0 && <Divider css={{ opacity: 0.5 }} />}
+          {group}
+        </Fragment>
+      ))}
     </ContextMenu>
   );
 });

@@ -11,7 +11,9 @@ import { ChannelType } from "@mutualzz/types";
 import { generateMenuIDs } from "@contexts/ContextMenu.context";
 import { ChannelActionConfirm } from "@components/Modals/ChannelActionConfirm";
 import { ContextItem } from "@components/ContextItem";
+import { ContextSubmenu } from "@components/ContextSubmenu";
 import {
+  ArrowRightIcon,
   GearIcon,
   LinkIcon,
   PaperPlaneTiltIcon,
@@ -22,6 +24,7 @@ import { buildChannelUrl } from "@utils/appUrl";
 import { ChannelSettingsModal } from "@components/ChannelSettings/ChannelSettingsModal";
 import { ChannelNotificationSettingsMenu } from "@components/Channel/ChannelNotificationSettingsMenu";
 import { useTranslation } from "react-i18next";
+import { Fragment, type ReactNode } from "react";
 
 interface Props {
   space: Space;
@@ -53,29 +56,20 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
     else navigator.clipboard.writeText(url);
   };
 
-  return (
-    <ContextMenu
-      elevation={app.settings?.preferEmbossed ? 5 : 1}
-      id={generateMenuIDs.channel(space.id, channel.id)}
-      key={channel.id}
-    >
-      {readState && (
-        <>
-          <ContextItem
-            onClick={() => readState.ack()}
-            disabled={!readState?.isUnread}
-          >
-            {t("contextMenu.markAsRead")}
-          </ContextItem>
-          <ChannelNotificationSettingsMenu channel={channel} />
-          <Divider
-            css={{
-              opacity: 0.5
-            }}
-          />
-        </>
-      )}
+  const readGroup = readState && (
+    <>
+      <ContextItem
+        onClick={() => readState.ack()}
+        disabled={!readState.isUnread}
+      >
+        {t("contextMenu.markAsRead")}
+      </ContextItem>
+      <ChannelNotificationSettingsMenu channel={channel} />
+    </>
+  );
 
+  const manageGroup = ((!isCategory && canInvite) || canOpenSettings) && (
+    <>
       {!isCategory && canInvite && (
         <ContextItem
           onClick={() =>
@@ -89,16 +83,6 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
           {t("contextMenu.inviteToChannel")}
         </ContextItem>
       )}
-
-      {!isCategory && (
-        <ContextItem
-          onClick={copyLink}
-          endDecorator={<LinkIcon weight="fill" />}
-        >
-          {t("contextMenu.copyLink")}
-        </ContextItem>
-      )}
-
       {canOpenSettings && (
         <ContextItem
           onClick={() =>
@@ -107,36 +91,68 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
               <ChannelSettingsModal space={space} channel={channel} />
             )
           }
-          size="sm"
           endDecorator={<GearIcon weight="fill" />}
         >
-          {channel.type === ChannelType.Category
+          {isCategory
             ? t("contextMenu.editCategory")
             : t("contextMenu.editChannel")}
         </ContextItem>
       )}
-      {canModifyChannel && (
-        <ContextItem
-          onClick={() =>
-            isCategory && channel.hasChildren
-              ? openModal(
-                  `delete-category-${channel.id}`,
-                  <CategoryDeleteModal channel={channel} />
-                )
-              : openModal(
-                  `delete-channel-${channel.id}`,
-                  <ChannelActionConfirm channel={channel} />
-                )
-          }
-          color="danger"
-          size="sm"
-          endDecorator={<TrashIcon weight="fill" />}
-        >
-          {isCategory
-            ? t("contextMenu.deleteCategory")
-            : t("contextMenu.deleteChannel")}
-        </ContextItem>
-      )}
+    </>
+  );
+
+  const copyGroup = !isCategory && (
+    <ContextSubmenu
+      label={t("actions.copy")}
+      arrow={<ArrowRightIcon weight="fill" />}
+    >
+      <ContextItem onClick={copyLink} endDecorator={<LinkIcon weight="fill" />}>
+        {t("contextMenu.copyLink")}
+      </ContextItem>
+    </ContextSubmenu>
+  );
+
+  const dangerGroup = canModifyChannel && (
+    <ContextItem
+      onClick={() =>
+        isCategory && channel.hasChildren
+          ? openModal(
+              `delete-category-${channel.id}`,
+              <CategoryDeleteModal channel={channel} />
+            )
+          : openModal(
+              `delete-channel-${channel.id}`,
+              <ChannelActionConfirm channel={channel} />
+            )
+      }
+      color="danger"
+      endDecorator={<TrashIcon weight="fill" />}
+    >
+      {isCategory
+        ? t("contextMenu.deleteCategory")
+        : t("contextMenu.deleteChannel")}
+    </ContextItem>
+  );
+
+  const menuGroups: ReactNode[] = [
+    readGroup,
+    manageGroup,
+    copyGroup,
+    dangerGroup
+  ].filter(Boolean);
+
+  return (
+    <ContextMenu
+      elevation={app.settings?.preferEmbossed ? 5 : 1}
+      id={generateMenuIDs.channel(space.id, channel.id)}
+      key={channel.id}
+    >
+      {menuGroups.map((group, index) => (
+        <Fragment key={index}>
+          {index > 0 && <Divider css={{ opacity: 0.5 }} />}
+          {group}
+        </Fragment>
+      ))}
     </ContextMenu>
   );
 });

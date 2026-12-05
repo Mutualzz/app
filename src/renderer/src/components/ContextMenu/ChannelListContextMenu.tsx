@@ -2,7 +2,7 @@ import { ContextMenu } from "@components/ContextMenu";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { Box } from "@mutualzz/ui-web";
+import { Divider } from "@mutualzz/ui-web";
 import type { Space } from "@stores/objects/Space";
 import { observer } from "mobx-react-lite";
 import { CategoryCreateModal } from "../Channel/Category/CategoryCreateModal";
@@ -35,7 +35,7 @@ export const ChannelListContextMenu = observer(({ space }: Props) => {
       key={space.id}
     >
       {canManageChannels && (
-        <Box>
+        <>
           <ContextItem
             onClick={() =>
               openModal("create-channel", <ChannelCreateModal space={space} />)
@@ -55,8 +55,9 @@ export const ChannelListContextMenu = observer(({ space }: Props) => {
           >
             {t("contextMenu.createCategory")}
           </ContextItem>
-        </Box>
+        </>
       )}
+      {canManageChannels && canInvite && <Divider css={{ opacity: 0.5 }} />}
       {canInvite && (
         <ContextItem
           onClick={() =>

@@ -13,6 +13,7 @@ import { StickerContextMenu } from "@components/ContextMenu/StickerContextMenu";
 import { GroupDMContextMenu } from "@components/ContextMenu/GroupDMContextMenu";
 import { MessageContextMenu } from "@components/ContextMenu/MessageContextMenu";
 import { CommentContextMenu } from "@components/ContextMenu/CommentContextMenu";
+import { PostContextMenu } from "@components/ContextMenu/PostContextMenu";
 import { EditableContextMenu } from "@components/ContextMenu/EditableContextMenu";
 
 export const ContextMenuRoot = observer(() => {
@@ -83,6 +84,13 @@ export const ContextMenuRoot = observer(() => {
       return (
         <Portal>
           <MessageContextMenu {...menu} />
+        </Portal>
+      );
+
+    case "post":
+      return (
+        <Portal>
+          <PostContextMenu post={menu.post} />
         </Portal>
       );
 

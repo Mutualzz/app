@@ -5,7 +5,7 @@ import type { SkinTone } from "@renderer/utils/emojis/emojiSprite";
 import { getSpriteStyle } from "@renderer/utils/emojis/emojiSprite";
 import type { PickerEmoji } from "@renderer/utils/emojis/emojiPickerData";
 import { observer } from "mobx-react-lite";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Divider, Stack, Typography } from "@mutualzz/ui-web";
 import styled from "@emotion/styled";
 import { StarIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -47,7 +47,10 @@ export const EmojiContextMenu = observer((props: Props) => {
     const isFavorited = app.settings?.favoriteEmojis.includes(favKey) ?? false;
 
     return (
-      <ContextMenu id={`emoji-${emoji.unified}`}>
+      <ContextMenu
+        elevation={app.settings?.preferEmbossed ? 5 : 1}
+        id={`emoji-${emoji.unified}`}
+      >
         <Stack
           direction="row"
           alignItems="center"
@@ -64,6 +67,7 @@ export const EmojiContextMenu = observer((props: Props) => {
             </Typography>
           </Stack>
         </Stack>
+        <Divider css={{ opacity: 0.5 }} />
         <ContextItem
           onClick={() => {
             app.settings?.toggleFavoriteEmoji(emoji.unified, tone);
@@ -99,6 +103,7 @@ export const EmojiContextMenu = observer((props: Props) => {
           </Typography>
         </Stack>
       </Stack>
+      <Divider css={{ opacity: 0.5 }} />
       <ContextItem
         onClick={() => {
           app.settings?.toggleFavoriteEmoji(`custom:${id}`, null);

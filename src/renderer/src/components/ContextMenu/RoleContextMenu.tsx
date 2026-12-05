@@ -44,7 +44,6 @@ export const RoleContextMenu = observer(({ space, role }: Props) => {
         }
         endDecorator={<TrashIcon weight="fill" />}
         color="danger"
-        size="sm"
       >
         {t("contextMenu.deleteRole")}
       </ContextItem>

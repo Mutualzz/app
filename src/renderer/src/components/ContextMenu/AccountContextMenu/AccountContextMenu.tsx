@@ -146,6 +146,10 @@ export const AccountContextMenu = observer(({ account }: Props) => {
     }
   ];
 
+  const currentOption =
+    STATUS_OPTIONS.find((option) => option.status === currentStatus) ??
+    STATUS_OPTIONS[0];
+
   return (
     <ContextMenu
       elevation={elevation}
@@ -156,45 +160,59 @@ export const AccountContextMenu = observer(({ account }: Props) => {
     >
       <AccountContextMenuHeader account={account} />
 
-      {presence &&
-        STATUS_OPTIONS.map((option) => {
-          const active = currentStatus === option.status;
-
-          return (
-            <ContextSubmenu
-              key={option.status}
-              decorator={
-                <StatusBadge
-                  status={option.status}
-                  inPicker
-                  size={28}
-                  elevation={elevation}
-                  showInvisible={option.showInvisible}
-                />
-              }
-              label={
-                <StatusMenuLabel
-                  label={option.label}
-                  description={option.description}
-                  active={active}
-                />
-              }
-              color={active ? "primary" : undefined}
-              css={{
-                alignItems: "center",
-                borderRadius: 8
-              }}
+      {presence && (
+        <ContextSubmenu
+          decorator={
+            <StatusBadge
+              status={currentOption.status}
+              inPicker
+              size={28}
               elevation={elevation}
-              onClick={() => {
-                clearMenu();
-                app.gateway.clearScheduledStatus();
-                app.gateway.setStatus(option.status, { persist: true });
-              }}
-            >
-              <TimeContextMenu app={app} status={option.status} />
-            </ContextSubmenu>
-          );
-        })}
+              showInvisible={currentOption.showInvisible}
+            />
+          }
+          label={<StatusMenuLabel label={currentOption.label} />}
+          css={{ borderRadius: 8 }}
+          style={{ width: "16rem" }}
+          elevation={elevation}
+        >
+          {STATUS_OPTIONS.map((option) => {
+            const active = currentStatus === option.status;
+
+            return (
+              <ContextSubmenu
+                key={option.status}
+                decorator={
+                  <StatusBadge
+                    status={option.status}
+                    inPicker
+                    size={28}
+                    elevation={elevation}
+                    showInvisible={option.showInvisible}
+                  />
+                }
+                label={
+                  <StatusMenuLabel
+                    label={option.label}
+                    description={option.description}
+                    active={active}
+                  />
+                }
+                color={active ? "primary" : undefined}
+                css={{ borderRadius: 8 }}
+                elevation={elevation}
+                onClick={() => {
+                  clearMenu();
+                  app.gateway.clearScheduledStatus();
+                  app.gateway.setStatus(option.status, { persist: true });
+                }}
+              >
+                <TimeContextMenu app={app} status={option.status} />
+              </ContextSubmenu>
+            );
+          })}
+        </ContextSubmenu>
+      )}
 
       <Divider lineColor="muted" css={{ opacity: 0.45, marginBlock: 4 }} />
 

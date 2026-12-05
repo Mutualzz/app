@@ -85,6 +85,11 @@ export type ContextMenuPayload =
       [key: string]: any;
     }
   | {
+      type: "post";
+      post: Post;
+      [key: string]: any;
+    }
+  | {
       type: "comment";
       post: Post;
       comment: PostComment;
@@ -157,6 +162,7 @@ export const generateMenuIDs = {
   account: (userId: string) => `context-account-${userId}`,
   message: (channelId: string, messageId: string) =>
     `context-message-${channelId}-${messageId}`,
+  post: (postId: string) => `context-post-${postId}`,
   comment: (postId: string, commentId: string) =>
     `context-comment-${postId}-${commentId}`,
   emoji: (unified: string) => `emoji-${unified}`,
@@ -187,6 +193,8 @@ function getMenuId(menu: ContextMenuPayload): string {
       return `group-dm-${menu.channel.id}`;
     case "message":
       return generateMenuIDs.message(menu.message.channelId, menu.message.id);
+    case "post":
+      return generateMenuIDs.post(menu.post.id);
     case "comment":
       return generateMenuIDs.comment(menu.post.id, menu.comment.id);
     case "editable":
