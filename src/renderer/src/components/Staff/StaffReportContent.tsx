@@ -1,7 +1,15 @@
+import { LICENSE_LABEL_KEYS } from "@components/Modals/PublishFontModal";
 import { Paper } from "@components/Paper";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
+import { ThemeRow } from "@components/ThemeList/ThemeList";
 import { UserAvatar } from "@components/User/UserAvatar";
-import type { APIReportContent, APIUser } from "@mutualzz/types";
+import { useGoogleFont } from "@hooks/useGoogleFont";
+import type {
+  APIReportContent,
+  APIReportFontContent,
+  APIUser
+} from "@mutualzz/types";
+import { formatCustomFontIdRef } from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
@@ -9,6 +17,26 @@ import { useTranslation } from "react-i18next";
 interface Props {
   content: APIReportContent;
   reportedMessageId?: string;
+}
+
+function ReportedFont({ font, owner }: APIReportFontContent) {
+  const { t } = useTranslation("staff");
+  const { t: tSettings } = useTranslation("settings");
+  const { fontFamily } = useGoogleFont(formatCustomFontIdRef(font.id));
+  const ownerName =
+    owner?.globalName || owner?.username || t("report.content.unknown");
+
+  return (
+    <Stack direction="column" spacing={0.5}>
+      <Typography level="title-md" css={{ fontFamily }}>
+        {font.displayName}
+      </Typography>
+      <Typography level="body-xs" textColor="muted">
+        {t("report.content.byAuthor", { author: ownerName })} ·{" "}
+        {tSettings(LICENSE_LABEL_KEYS[font.licenseKind])}
+      </Typography>
+    </Stack>
+  );
 }
 
 export function StaffReportContent({ content, reportedMessageId }: Props) {
@@ -185,6 +213,37 @@ export function StaffReportContent({ content, reportedMessageId }: Props) {
         )}
       </Stack>
     );
+  }
+
+  if (content.type === "theme") {
+    const reportedTheme = content.data.theme;
+    const authorName =
+      reportedTheme.author?.globalName ||
+      reportedTheme.author?.username ||
+      t("report.content.unknown");
+
+    return (
+      <Stack direction="column" spacing={1}>
+        <ThemeRow
+          name={reportedTheme.name}
+          selected={false}
+          onSelect={() => undefined}
+          theme={reportedTheme}
+        />
+        <Typography level="body-xs" textColor="muted">
+          {t("report.content.byAuthor", { author: authorName })}
+        </Typography>
+        {reportedTheme.description && (
+          <Typography level="body-sm" css={{ whiteSpace: "pre-wrap" }}>
+            {reportedTheme.description}
+          </Typography>
+        )}
+      </Stack>
+    );
+  }
+
+  if (content.type === "font") {
+    return <ReportedFont {...content.data} />;
   }
 
   return null;

@@ -37,7 +37,9 @@ const targetTypeValues = [
   "post",
   "comment",
   "user",
-  "space"
+  "space",
+  "theme",
+  "font"
 ] as const;
 
 function StaffReportsRoute() {
