@@ -1,3 +1,4 @@
+import { CameraMenuButton } from "@components/Call/CameraMenuButton";
 import { IconButton } from "@components/IconButton";
 import { HeadphonesOffIcon } from "@components/icons/HeadphonesOffIcon";
 import { Paper } from "@components/Paper";
@@ -5,7 +6,7 @@ import { Tooltip } from "@components/Tooltip";
 import { useElapsedClock } from "@hooks/useElapsedClock";
 import { useAppStore } from "@hooks/useStores";
 import { useVoiceControls } from "@hooks/useVoiceControls";
-import { Typography } from "@mutualzz/ui-web";
+import { Stack, Typography } from "@mutualzz/ui-web";
 import {
   HeadphonesIcon,
   MicrophoneIcon,
@@ -121,21 +122,24 @@ export const CallControls = observer(() => {
           <HeadphonesIcon weight="fill" />
         )}
       </ControlButton>
-      <ControlButton
-        label={
-          cameraOn
-            ? t("voice.controls.disableCamera")
-            : t("voice.controls.enableCamera")
-        }
-        color={cameraOn ? "success" : undefined}
-        onClick={() => voice.toggleCamera()}
-      >
-        {cameraOn ? (
-          <VideoCameraIcon weight="fill" />
-        ) : (
-          <VideoCameraSlashIcon weight="fill" />
-        )}
-      </ControlButton>
+      <Stack direction="row" alignItems="center">
+        <ControlButton
+          label={
+            cameraOn
+              ? t("voice.controls.disableCamera")
+              : t("voice.controls.enableCamera")
+          }
+          color={cameraOn ? "success" : undefined}
+          onClick={() => voice.toggleCamera()}
+        >
+          {cameraOn ? (
+            <VideoCameraIcon weight="fill" />
+          ) : (
+            <VideoCameraSlashIcon weight="fill" />
+          )}
+        </ControlButton>
+        <CameraMenuButton placement="call" />
+      </Stack>
       <ControlButton
         label={
           sharing

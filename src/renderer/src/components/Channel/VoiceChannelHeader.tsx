@@ -1,15 +1,12 @@
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
-import { useElapsedClock } from "@hooks/useElapsedClock";
 import { useAppStore } from "@hooks/useStores";
 import { ButtonGroup, Divider, IconSlot, Stack, Typography } from "@mutualzz/ui-web";
 import type { Channel } from "@stores/objects/Channel";
-import { getChannelOccupiedAt } from "@mutualzz/client";
 import { observer } from "mobx-react-lite";
 import { useNavigate } from "@tanstack/react-router";
 import { ChatCircleIcon, XIcon } from "@phosphor-icons/react";
-import { useTranslation } from "react-i18next";
 
 interface Props {
   channel: Channel;
@@ -18,9 +15,6 @@ interface Props {
 export const VoiceChannelHeader = observer(({ channel }: Props) => {
   const app = useAppStore();
   const navigate = useNavigate();
-  const { t } = useTranslation("chat");
-  const voiceStates = Array.from(channel.voiceStates.values());
-  const channelElapsed = useElapsedClock(getChannelOccupiedAt(voiceStates));
 
   return (
     <Paper
@@ -60,16 +54,6 @@ export const VoiceChannelHeader = observer(({ channel }: Props) => {
             </>
           )}
         </Stack>
-        {channelElapsed && (
-          <Typography
-            level="label-xs"
-            textColor="muted"
-            css={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}
-            aria-label={t("voice.channelOccupied", { time: channelElapsed })}
-          >
-            {channelElapsed}
-          </Typography>
-        )}
       </Stack>
       <Stack direction="row" alignItems="center" spacing={1}>
         <ButtonGroup variant="plain" spacing={10}>
