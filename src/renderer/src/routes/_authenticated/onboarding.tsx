@@ -4,6 +4,12 @@ import { OnboardingContext } from "@components/Onboarding/Onboarding.context";
 import { OnboardingExit } from "@components/Onboarding/OnboardingExit";
 import { OnboardingFrame } from "@components/Onboarding/OnboardingFrame";
 import { OnboardingProgress } from "@components/Onboarding/OnboardingProgress";
+import {
+  PROFILE_NUDGE_MODAL_ID,
+  ProfileNudge
+} from "@components/Onboarding/ProfileNudge";
+import { setProfileNudgePending } from "@components/Onboarding/profileNudgeState";
+import { useModal } from "@contexts/Modal.context";
 import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { useAppStore } from "@hooks/useStores";
 import { ONBOARDING_STEPS, type OnboardingStep } from "@mutualzz/types";
@@ -59,6 +65,20 @@ function OnboardingPage() {
   );
   const [direction, setDirection] = useState(1);
   const [isMoving, setIsMoving] = useState(false);
+  const { openModal, isModalOpen } = useModal();
+
+  const nudgeProfileSetup = async () => {
+    const userId = app.account?.id;
+    const profile = userId
+      ? await app.profiles.resolve(userId, true).catch(() => undefined)
+      : undefined;
+    if (!profile || profile.configured || isModalOpen(PROFILE_NUDGE_MODAL_ID)) {
+      setProfileNudgePending(false);
+      return;
+    }
+
+    openModal(PROFILE_NUDGE_MODAL_ID, <ProfileNudge />);
+  };
 
   useEffect(() => {
     if (isRerun) app.spaces.unsetActive();
@@ -71,11 +91,14 @@ function OnboardingPage() {
     if (isMoving) return;
 
     if (!isRerun) {
+      const isFinishing = nextStep === null;
+      if (isFinishing) setProfileNudgePending(true);
       setIsMoving(true);
       const saved = await app.gateway.updateOnboarding(nextStep);
       setIsMoving(false);
 
       if (!saved) {
+        if (isFinishing) setProfileNudgePending(false);
         toast.error(t("onboarding.saveFailed"), {
           toastId: "onboarding-save-failed"
         });
@@ -84,6 +107,7 @@ function OnboardingPage() {
     }
     if (!nextStep) {
       setIsRerunDone(isRerun);
+      if (!isRerun) void nudgeProfileSetup();
       return;
     }
 
