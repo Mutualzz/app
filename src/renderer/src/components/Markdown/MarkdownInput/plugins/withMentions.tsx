@@ -1,16 +1,26 @@
 import { isInsideInlineCode } from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
-import { type Editor, Element, Path, Range, Text, type TextUnit } from "slate";
+import {
+  type Editor,
+  Element,
+  Path,
+  Range,
+  Text,
+  type TextUnit,
+  Transforms
+} from "slate";
 import { type MentionType } from "@mutualzz/types";
+import { maskMarkdownEscapes } from "@mutualzz/validators";
 import { appUrlAtEndRegex } from "@utils/appUrl";
 import { parseTextPill, type TextPill } from "@utils/textPill";
 import { isLineInsideCodeBlock } from "../codeBlockDecorations";
+import { slateToMarkdown } from "@utils/slateToMarkdown";
 
 const findTypedPill = (
   textBefore: string,
   typed: string
 ): { start: number; pill: TextPill } | null => {
   if (typed === ">") {
-    const start = textBefore.lastIndexOf("<");
+    const start = maskMarkdownEscapes(textBefore).lastIndexOf("<");
     if (start === -1) return null;
 
     const pill = parseTextPill(`${textBefore.slice(start)}>`);
@@ -18,8 +28,10 @@ const findTypedPill = (
   }
 
   if (typed !== " ") return null;
-  const match = appUrlAtEndRegex.exec(textBefore);
-  const pill = match && parseTextPill(match[0]);
+  const match = appUrlAtEndRegex.exec(maskMarkdownEscapes(textBefore));
+  const pill =
+    match &&
+    parseTextPill(textBefore.slice(match.index, match.index + match[0].length));
   return pill && { start: match.index, pill };
 };
 
@@ -28,6 +40,36 @@ const isMentionPill = (element: Element) =>
   element.type === "channelLink" ||
   element.type === "appLink" ||
   element.type === "timestamp";
+
+const isEscapableInline = (element: Element) =>
+  isMentionPill(element) ||
+  element.type === "emoji" ||
+  element.type === "customEmoji";
+
+const escapeNextInline = (editor: Editor) => {
+  const { selection } = editor;
+  if (!selection || !Range.isCollapsed(selection)) return false;
+
+  const { path, offset } = selection.anchor;
+  const [node] = editor.node(path);
+  if (!Text.isText(node) || offset !== node.text.length) return false;
+  if (isLineInsideCodeBlock(editor.children, path[0])) return false;
+
+  const nextPath = Path.next(path);
+  if (!editor.hasPath(nextPath)) return false;
+
+  const [nextNode] = editor.node(nextPath);
+  if (!Element.isElement(nextNode) || !isEscapableInline(nextNode))
+    return false;
+
+  const raw = slateToMarkdown([nextNode]);
+  editor.withoutNormalizing(() => {
+    Transforms.insertText(editor, `\\${raw}`, { at: selection.anchor });
+    Transforms.removeNodes(editor, { at: nextPath });
+  });
+  editor.select({ path, offset: offset + 1 });
+  return true;
+};
 
 export const withMentions = (editor: Editor) => {
   const { isInline, isVoid, markableVoid, insertText, deleteBackward } = editor;
@@ -44,6 +86,8 @@ export const withMentions = (editor: Editor) => {
   editor.isSelectable = (element: Element) => !isMentionPill(element);
 
   editor.insertText = (text, options) => {
+    if (text === "\\" && escapeNextInline(editor)) return;
+
     const { selection } = editor;
 
     if (selection && Range.isCollapsed(selection)) {

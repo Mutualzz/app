@@ -1,5 +1,6 @@
 import { urlRegex } from "@mutualzz/client";
 import {
+  maskMarkdownEscapes,
   BOLD_PATTERN,
   ITALIC_PATTERN,
   ITALIC_UNDERSCORE_PATTERN,
@@ -82,7 +83,7 @@ export const parseSpanningFormatRanges = (children: Descendant[]): Range[] => {
     const findPiece = (index: number) =>
       pieces.find(({ start, end }) => start <= index && index < end);
 
-    let masked = text
+    let masked = maskMarkdownEscapes(text)
       .replace(INLINE_CODE_PATTERN, maskText)
       .replace(urlRegex, (url) => {
         const content = url.replace(/[*_~|]+$/, "");

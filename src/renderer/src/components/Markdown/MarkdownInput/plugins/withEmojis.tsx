@@ -13,6 +13,7 @@ import { getAppStore } from "@hooks/useStores";
 import { canUseCustomEmoji } from "@utils/index";
 import { ExpressionType } from "@mutualzz/types";
 import { channelLinkRegex, timestampRegex } from "@mutualzz/client";
+import { maskMarkdownEscapes } from "@mutualzz/validators";
 import { isInsideInlineCode } from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
 import { isLineInsideCodeBlock } from "../codeBlockDecorations";
 import { APP_URL_IN_TEXT_SOURCE } from "@utils/appUrl";
@@ -84,7 +85,9 @@ export const withEmojis = (editor: Editor) => {
 
       const textNode = nodeEntry[0];
       const caretOffset = selection.anchor.offset;
-      const combined = textNode.text.slice(0, caretOffset) + text;
+      const combined = maskMarkdownEscapes(
+        textNode.text.slice(0, caretOffset) + text
+      );
 
       const customEmojiRegex = /<a?:[^:]+:\d+>/g;
       const customMatch = customEmojiRegex.exec(combined);
@@ -299,6 +302,7 @@ export const withEmojis = (editor: Editor) => {
 
   editor.insertData = async (data: DataTransfer) => {
     const text = data.getData("text/plain");
+    const maskedText = maskMarkdownEscapes(text);
     const parts: any[] = [];
     let lastIndex = 0;
 
@@ -313,17 +317,17 @@ export const withEmojis = (editor: Editor) => {
     }[] = [];
 
     let match;
-    while ((match = localShortcodeRegex.exec(text)) !== null) {
+    while ((match = localShortcodeRegex.exec(maskedText)) !== null) {
       allMatches.push({
         index: match.index,
-        text: match[0],
+        text: text.slice(match.index, match.index + match[0].length),
         isCustom: false
       });
     }
-    while ((match = customEmojiPattern.exec(text)) !== null) {
+    while ((match = customEmojiPattern.exec(maskedText)) !== null) {
       allMatches.push({
         index: match.index,
-        text: match[0],
+        text: text.slice(match.index, match.index + match[0].length),
         isCustom: true
       });
     }
@@ -340,7 +344,7 @@ export const withEmojis = (editor: Editor) => {
       : "";
 
     if (!isInCodeBlock) {
-      for (const pillMatch of text.matchAll(pastedPillRegex)) {
+      for (const pillMatch of maskedText.matchAll(pastedPillRegex)) {
         const lineBefore =
           (textBeforeCaret + text.slice(0, pillMatch.index))
             .split("\n")
@@ -355,12 +359,16 @@ export const withEmojis = (editor: Editor) => {
           continue;
         }
 
-        const pill = parseTextPill(pillMatch[0]);
+        const pillText = text.slice(
+          pillMatch.index,
+          pillMatch.index + pillMatch[0].length
+        );
+        const pill = parseTextPill(pillText);
         if (!pill) continue;
 
         allMatches.push({
           index: pillMatch.index,
-          text: pillMatch[0],
+          text: pillText,
           isCustom: false,
           pill
         });

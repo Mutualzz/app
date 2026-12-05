@@ -1,3 +1,5 @@
+import { maskMarkdownEscapes } from "@mutualzz/validators";
+
 export const MARKDOWN_TAG_NAMES = ["color", "effect"] as const;
 
 export type MarkdownTagName = (typeof MARKDOWN_TAG_NAMES)[number];
@@ -26,16 +28,26 @@ export const isSameTagQuery = (
 };
 
 const TAG_QUERY_RE = /\[([a-z]*)(?:=([^\]\s]*))?$/i;
+const TAG_REST_RE = /^([^\]\s[]*)\]/;
+
+const isCompletedTag = (textAfter: string, value: string | undefined) => {
+  const rest = TAG_REST_RE.exec(textAfter);
+  if (!rest) return false;
+  return value === undefined || `${value}${rest[1]}`.length > 0;
+};
 
 export const getTagSuggestionQuery = (
   text: string,
   caretOffset: number
 ): TagSuggestionQuery | null => {
-  const match = text.slice(0, caretOffset).match(TAG_QUERY_RE);
+  const match = maskMarkdownEscapes(text)
+    .slice(0, caretOffset)
+    .match(TAG_QUERY_RE);
   if (!match || match.index === undefined) return null;
 
   const name = match[1].toLowerCase();
   const value = match[2];
+  if (isCompletedTag(text.slice(caretOffset), value)) return null;
 
   if (value === undefined) {
     return { stage: "name", start: match.index, query: name };

@@ -1,3 +1,4 @@
+import { findMarkdownEscapes } from "@mutualzz/validators";
 import { resolveResponsiveMerge } from "@mutualzz/ui-core";
 import { Typography, useTheme } from "@mutualzz/ui-web";
 import { markdownToSlate } from "@utils/markdownToSlate";
@@ -46,6 +47,7 @@ import { MarkdownInputContext } from "./MarkdownInput.context";
 import {
   parseHeadingMarkerRanges,
   parseSmallTextRanges,
+  parseEscapeMarkerRanges,
   parseMarkdownToRanges,
   parseColorRanges,
   parseSpoilerRanges,
@@ -252,6 +254,7 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
         if (Text.isText(node)) {
           return [
             ...parseHeadingMarkerRanges(editor.children, node.text, path),
+            ...parseEscapeMarkerRanges(node.text, path),
             ...parseMarkdownToRanges(node.text, path),
             ...parseColorRanges(node.text, path),
             ...parseEffectRanges(node.text, path)
@@ -570,7 +573,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
           const mentionQuery =
             beforeIndex >= 0 &&
             Text.isText(node) &&
-            node.text[beforeIndex] === "@"
+            node.text[beforeIndex] === "@" &&
+            !findMarkdownEscapes(node.text).includes(beforeIndex - 1)
               ? {
                   path: start.path.join(","),
                   start: beforeIndex,

@@ -15,7 +15,9 @@ import {
   type TypographyColor
 } from "@mutualzz/ui-core";
 import {
+  findMarkdownEscapes,
   isWordCharacter,
+  maskMarkdownEscapes,
   resolveMarkdownTextColor
 } from "@mutualzz/validators";
 import { Editor, Element, type Node, type Range, Text } from "slate";
@@ -34,10 +36,21 @@ type TokenType = (typeof tokenDefs)[number]["type"];
 const canUseUnderscore = (text: string, index: number, isClosing: boolean) =>
   !isWordCharacter(isClosing ? text[index + 1] : text[index - 1]);
 
-export const parseMarkdownToRanges = (
+export const parseEscapeMarkerRanges = (
   text: string,
   path: number[]
+): Range[] =>
+  findMarkdownEscapes(text).map((offset) => ({
+    isMarker: true,
+    anchor: { path, offset },
+    focus: { path, offset: offset + 1 }
+  }));
+
+export const parseMarkdownToRanges = (
+  rawText: string,
+  path: number[]
 ): Range[] => {
+  const text = maskMarkdownEscapes(rawText);
   const ranges: Range[] = [];
   const stacks: Record<TokenType, { offset: number; symbol: string }[]> = {
     bold: [],
@@ -159,9 +172,10 @@ const COLOR_RANGE_RE = /\[color=([^\]]+)\]([\s\S]*?)\[\/color\]/gi;
 const COLOR_CLOSE = "[/color]";
 
 export const parseColorRanges = (
-  text: string,
+  rawText: string,
   path: number[]
 ): DecoratedRange[] => {
+  const text = maskMarkdownEscapes(rawText);
   const ranges: DecoratedRange[] = [];
   let match: RegExpExecArray | null;
 
@@ -201,9 +215,10 @@ export const parseColorRanges = (
 };
 
 export const parseEffectRanges = (
-  text: string,
+  rawText: string,
   path: number[]
 ): DecoratedRange[] => {
+  const text = maskMarkdownEscapes(rawText);
   const ranges: DecoratedRange[] = [];
   const effectRegex = new RegExp(EFFECT_RE.source, "gi");
   let match: RegExpExecArray | null;
@@ -266,7 +281,7 @@ export const parseSpoilerRanges = ([node, path]: [
       if (!Text.isText(child)) continue;
 
       const startOffset = childIndex === from.childIndex ? from.offset : 0;
-      const at = child.text.indexOf("||", startOffset);
+      const at = maskMarkdownEscapes(child.text).indexOf("||", startOffset);
       if (at !== -1) return { childIndex: childIndex, offset: at };
     }
 

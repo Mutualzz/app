@@ -5,6 +5,7 @@ import { getAppStore } from "@hooks/useStores";
 import { parseTextPill } from "./textPill";
 import { isInsideInlineCode } from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
 import { APP_URL_IN_TEXT_SOURCE } from "./appUrl";
+import { findMarkdownEscapes } from "@mutualzz/validators";
 
 const REPEATED_SHORTCODE_COLONS = /:{2,}([a-zA-Z0-9_+-]+):{2,}/g;
 
@@ -74,6 +75,7 @@ function parseInlineMarkdown(
   isInCodeBlock: boolean
 ): Descendant[] {
   const parts = input.split(VOID_INLINE_PATTERN);
+  const escapes = new Set(findMarkdownEscapes(input));
   const nodes: Descendant[] = [];
   let textBefore = "";
 
@@ -82,6 +84,11 @@ function parseInlineMarkdown(
 
     const partStart = textBefore;
     textBefore += part;
+
+    if (escapes.has(partStart.length - 1)) {
+      nodes.push({ text: part });
+      continue;
+    }
 
     const pill = parseTextPill(part);
     if (pill) {
@@ -174,7 +181,7 @@ function parseInlineMarkdown(
     nodes.push({ text: part });
   }
 
-  return mergeTextNodes(nodes);
+  return padInlineVoids(mergeTextNodes(nodes));
 }
 
 function mergeTextNodes(nodes: Descendant[]): Descendant[] {
@@ -185,4 +192,20 @@ function mergeTextNodes(nodes: Descendant[]): Descendant[] {
     else merged.push(node);
     return merged;
   }, []);
+}
+
+function padInlineVoids(nodes: Descendant[]): Descendant[] {
+  const padded: Descendant[] = [];
+
+  for (const node of nodes) {
+    const previous = padded.at(-1);
+    if (!("text" in node) && (!previous || !("text" in previous)))
+      padded.push({ text: "" });
+    padded.push(node);
+  }
+
+  const last = padded.at(-1);
+  if (!last || !("text" in last)) padded.push({ text: "" });
+
+  return padded;
 }

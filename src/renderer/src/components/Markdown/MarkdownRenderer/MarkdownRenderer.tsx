@@ -29,6 +29,7 @@ import { brOnEmpty } from "./plugins/brOnEmpty";
 import { linkPlugin } from "./plugins/links";
 import { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
 import { customEmojiPlugin } from "@components/Markdown/MarkdownRenderer/plugins/customEmoji";
+import { escapedTextPlugin } from "@components/Markdown/MarkdownRenderer/plugins/escapedText";
 import { emojiPlugin } from "@components/Markdown/MarkdownRenderer/plugins/emoji";
 import { mentionPlugin } from "@components/Markdown/MarkdownRenderer/plugins/mention";
 import { type DisplayNameEffect, type MentionType } from "@mutualzz/types";
@@ -45,7 +46,9 @@ import { ChannelLink } from "../components/mention/ChannelLink";
 import { AppLink } from "../components/mention/AppLink";
 import { smallTextPlugin } from "./plugins/smallText";
 import { MarkdownSpaceContext } from "./MarkdownSpace.context";
+import { MarkdownColorContext } from "./MarkdownColor.context";
 import { parseAppUrl } from "@utils/appUrl";
+import { ESCAPED_LINK_ATTRIBUTE } from "@mutualzz/client";
 
 const createMarkdown = () => {
   const instance = new MarkdownItAsync("default", {
@@ -63,7 +66,6 @@ const createMarkdown = () => {
   instance.disable("strikethrough");
   instance.disable("table");
   instance.disable("hr");
-  instance.disable("escape");
   instance.disable("image");
 
   instance.renderer.rules.hardbreak = () => "<br>";
@@ -84,6 +86,7 @@ const createMarkdown = () => {
   instance.use(linkPlugin);
   instance.use(emojiPlugin);
   instance.use(customEmojiPlugin);
+  instance.use(escapedTextPlugin);
 
   return instance;
 };
@@ -328,7 +331,9 @@ export const MarkdownRenderer = ({
                 textColor={hex as any}
                 css={{ color: hex }}
               >
-                {children}
+                <MarkdownColorContext value={hex}>
+                  {children}
+                </MarkdownColorContext>
               </Typography>
             );
           }
@@ -402,8 +407,11 @@ export const MarkdownRenderer = ({
             }
           }
           case "a": {
-            const { href } = (domNode as any).attribs ?? {};
-            const appLink = parseAppUrl(href ?? "");
+            const attributes = (domNode as any).attribs ?? {};
+            const href = attributes.href;
+            const appLink = attributes[ESCAPED_LINK_ATTRIBUTE]
+              ? null
+              : parseAppUrl(href ?? "");
             if (appLink && collectNodeText(domNode.children ?? []) === href)
               return <AppLink link={appLink} />;
 
