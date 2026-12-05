@@ -15,8 +15,15 @@ import type { ReactNode } from "react";
 
 const RAINBOW_GRADIENT =
   "linear-gradient(90deg, #ff4d4d, #ffb84d, #fff34d, #4dff88, #4dc3ff, #b84dff, #ff4d4d)";
-const SHINE_GRADIENT =
-  "linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.85) 50%, transparent 60%)";
+const WHITE_SHINE = "rgba(255, 255, 255, 0.85)";
+const GLOW_BLURS = [2, 6];
+
+const shineGradient = (shineColor: string) =>
+  `linear-gradient(110deg, transparent 40%, ${shineColor} 50%, transparent 60%)`;
+
+const isSameColor = (first: string, second: string) =>
+  formatColor(first as ColorLike, { format: "hex" }).toLowerCase() ===
+  formatColor(second as ColorLike, { format: "hex" }).toLowerCase();
 
 const shimmerSweep = keyframes({
   from: { backgroundPosition: "200% 0, 0 0" },
@@ -89,7 +96,9 @@ const getEffectCss = (
     case "glow":
       return {
         ...fill,
-        filter: `drop-shadow(0 0 4px ${withAlpha(effectColor, 80)})`
+        filter: GLOW_BLURS.map(
+          (blur) => `drop-shadow(0 0 ${blur}px ${effectColor})`
+        ).join(" ")
       };
     case "neon":
       return {
@@ -105,14 +114,19 @@ const getEffectCss = (
       };
     case "outline":
       return { ...fill, WebkitTextStroke: `1px ${effectColor}` };
-    case "shimmer":
+    case "shimmer": {
+      const shineColor =
+        isGradient || isSameColor(effectColor, color ?? textColor)
+          ? WHITE_SHINE
+          : effectColor;
       return {
-        ...clipToText(`${SHINE_GRADIENT}, ${baseLayer}`),
+        ...clipToText(`${shineGradient(shineColor)}, ${baseLayer}`),
         backgroundSize: "200% 100%, 100% 100%",
         backgroundRepeat: "no-repeat",
         animation: `${shimmerSweep} 2.8s linear infinite`,
         ...whenReducedMotion({ animation: "none", ...clipToText(baseLayer) })
       };
+    }
     case "rainbow":
       return {
         ...clipToText(RAINBOW_GRADIENT),

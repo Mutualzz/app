@@ -25,6 +25,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { AccountStore } from "@stores/Account.store";
 import { REST } from "@stores/REST.store";
 import { UserPresenceCard } from "@components/Profile/popout/UserPresenceCard";
+import { UserRolesList } from "@components/Profile/popout/UserRolesList";
 import { SmallActivityStatus } from "@components/SmallActivityStatus";
 import { useGoogleFont } from "@hooks/useGoogleFont";
 import { Box, Skeleton, Stack, Typography, useTheme } from "@mutualzz/ui-web";
@@ -381,6 +382,8 @@ export const UserProfilePopout = observer(
                   />
                 )}
               </ProfileScrim>
+
+              {!isPreview && member && <UserRolesList member={member} />}
 
               {!profileRestricted && presence && (
                 <UserPresenceCard presence={presence} />
