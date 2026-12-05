@@ -118,6 +118,13 @@ export const AppMessagesSettings = observer(({ section }: Props) => {
             checked={settings.showTypingIndicators}
             onChange={(checked) => patch({ showTypingIndicators: checked })}
           />
+
+          <SettingsToggleRow
+            title={t("textAndChat.confirmDeletes")}
+            description={t("textAndChat.confirmDeletesDescription")}
+            checked={app.confirmDeletes}
+            onChange={(checked) => app.setConfirmDeletes(checked)}
+          />
         </SettingsSection>
       )}
 

@@ -123,9 +123,11 @@ export class AppStore {
   memberListVisible = true;
   voiceChatVisible = false;
   dontShowLinkWarning = false;
+  confirmDeletes = true;
 
   channelListWidth = 320;
   dmChannelListWidth = 320;
+  feedSidebarWidth = 320;
   voiceChatWidth = 500;
   dmCallViewHeight = 260;
   dmCallVideoHeight = 480;
@@ -181,8 +183,10 @@ export class AppStore {
       properties: [
         "memberListVisible",
         "dontShowLinkWarning",
+        "confirmDeletes",
         "channelListWidth",
         "dmChannelListWidth",
+        "feedSidebarWidth",
         "badgeColor",
         "voiceChatWidth",
         "dmCallViewHeight",
@@ -410,6 +414,10 @@ export class AppStore {
     this.dmChannelListWidth = Math.min(480, Math.max(320, value));
   }
 
+  setFeedSidebarWidth(value: number) {
+    this.feedSidebarWidth = Math.min(480, Math.max(320, value));
+  }
+
   setVoiceChatVisible(visible: boolean) {
     this.voiceChatVisible = visible;
   }
@@ -432,6 +440,10 @@ export class AppStore {
 
   setChannelListWidth(width: number) {
     this.channelListWidth = Math.min(480, Math.max(320, width));
+  }
+
+  setConfirmDeletes(value: boolean) {
+    this.confirmDeletes = value;
   }
 
   setDontShowLinkWarning(val: boolean) {
@@ -461,6 +473,10 @@ export class AppStore {
 
   resetDmChannelListWidth() {
     this.dmChannelListWidth = 320;
+  }
+
+  resetFeedSidebarWidth() {
+    this.feedSidebarWidth = 320;
   }
 
   resetCollapsedCategories() {

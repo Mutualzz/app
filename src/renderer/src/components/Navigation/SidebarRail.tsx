@@ -1,25 +1,14 @@
 import { AnimatedLogo } from "@components/Animated/AnimatedLogo";
-import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
 import { type PillType, SidebarPill } from "@components/SidebarPill";
 import { Tooltip } from "@components/Tooltip";
 import { useAppStore } from "@hooks/useStores";
-import { formatColor } from "@mutualzz/ui-core";
-import { Divider, Stack, useTheme } from "@mutualzz/ui-web";
+import { Divider, Stack } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
-import {
-  cloneElement,
-  type ComponentProps,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-  useState
-} from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 export const SIDEBAR_RAIL_WIDTH = "5rem";
 export const SIDEBAR_RAIL_ITEM_SIZE = 40;
-export const SIDEBAR_RAIL_ICON_SIZE = 20;
-export const SIDEBAR_RAIL_USERBAR_WIDTH = "17.5rem";
 
 export const SidebarRailPaper = observer(
   ({ children, ...props }: Omit<ComponentProps<typeof Paper>, "width">) => {
@@ -145,66 +134,6 @@ export const SidebarRailLogo = observer(
             onClick={onClick}
           />
           {badge}
-        </SidebarRailSlot>
-      </Tooltip>
-    );
-  }
-);
-
-export const SidebarRailIconItem = observer(
-  ({
-    label,
-    active = false,
-    unread = false,
-    onClick,
-    children
-  }: {
-    label: string;
-    active?: boolean;
-    unread?: boolean;
-    onClick: () => void;
-    children: ReactElement<{ size?: number; color?: string }>;
-  }) => {
-    const { theme } = useTheme();
-    const [isHovered, setIsHovered] = useState(false);
-    const iconColor = formatColor(theme.typography.colors.primary);
-    const icon = isValidElement(children)
-      ? cloneElement(children, {
-          size: SIDEBAR_RAIL_ICON_SIZE,
-          color: iconColor
-        })
-      : children;
-
-    return (
-      <Tooltip content={label} placement="right">
-        <SidebarRailSlot
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          pill={
-            <SidebarPill type={resolvePillType(active, isHovered, unread)} />
-          }
-        >
-          <IconButton
-            variant={active ? "soft" : "plain"}
-            color={active ? "primary" : undefined}
-            onClick={onClick}
-            aria-label={label}
-            aria-current={active ? "page" : undefined}
-            css={{
-              width: SIDEBAR_RAIL_ITEM_SIZE,
-              height: SIDEBAR_RAIL_ITEM_SIZE,
-              minWidth: SIDEBAR_RAIL_ITEM_SIZE,
-              minHeight: SIDEBAR_RAIL_ITEM_SIZE,
-              borderRadius: 15,
-              color: iconColor,
-              cursor: "pointer",
-              "& svg": {
-                color: iconColor
-              }
-            }}
-          >
-            {icon}
-          </IconButton>
         </SidebarRailSlot>
       </Tooltip>
     );

@@ -25,3 +25,17 @@ export const useBridgeServerLabel = (bridgeId: string) => {
       }
     );
 };
+
+export const useBridgeModerationServers = (bridgeId: string) => {
+  const app = useAppStore();
+  const { data } = useQuery({
+    queryKey: ["me", "bridges", bridgeId],
+    queryFn: () =>
+      app.rest.get<{ moderationServers?: string[] }>(
+        `/@me/bridges/${bridgeId}`
+      ),
+    staleTime: 0
+  });
+
+  return data?.moderationServers;
+};

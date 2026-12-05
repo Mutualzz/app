@@ -72,6 +72,13 @@ export const AppLayoutSettings = observer(() => {
         />
 
         <SettingsActionRow
+          title={t("layout.resetFeedSidebarWidth")}
+          description={t("layout.resetFeedSidebarWidthDescription")}
+          actionLabel={t("layout.resetFeedSidebarWidthAction")}
+          onClick={() => app.resetFeedSidebarWidth()}
+        />
+
+        <SettingsActionRow
           title={t("layout.resetCollapsedCategories")}
           description={t("layout.resetCollapsedCategoriesDescription")}
           actionLabel={t("layout.resetCollapsedCategoriesAction")}

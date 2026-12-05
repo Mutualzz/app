@@ -1,3 +1,4 @@
+import { CameraMenuButton } from "@components/Call/CameraMenuButton";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { UserSettingsModal } from "@components/UserSettings/UserSettingsModal";
@@ -290,6 +291,7 @@ export const UserBar = observer(() => {
                 )}
               </IconButton>
             </Tooltip>
+            <CameraMenuButton placement="userBar" variant="soft" />
 
             <Tooltip
               placement="top"

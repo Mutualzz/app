@@ -1,7 +1,10 @@
 import { InputWithLabel } from "@components/InputWithLabel";
 import { Paper } from "@components/Paper";
 import { useModal } from "@contexts/Modal.context";
-import { useBridgeServerLabel } from "@hooks/useBridgeServerLabel";
+import {
+  useBridgeModerationServers,
+  useBridgeServerLabel
+} from "@hooks/useBridgeServerLabel";
 import { useAppStore } from "@hooks/useStores";
 import { Button, Stack, Typography } from "@mutualzz/ui-web";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -48,6 +51,11 @@ const ModerationResultList = ({
           </Typography>
         ))
       )}
+      {isBan && !results.some((result) => result.ok) && (
+        <Typography level="body-sm" textColor="muted">
+          {t("minecraftBridge.banInGameLater")}
+        </Typography>
+      )}
     </Stack>
   );
 };
@@ -67,6 +75,7 @@ export const PlayerModerationModal = observer(
     const { closeModal } = useModal();
     const queryClient = useQueryClient();
     const labelFor = useBridgeServerLabel(bridgeId);
+    const moderationServers = useBridgeModerationServers(bridgeId);
     const [reason, setReason] = useState("");
     const [results, setResults] = useState<ModerationResult[] | null>(null);
     const isBan = action === "ban";
@@ -114,6 +123,11 @@ export const PlayerModerationModal = observer(
                 : "minecraftBridge.kickDescription"
             )}
           </Typography>
+          {isBan && !results && moderationServers?.length === 0 && (
+            <Typography level="body-sm" textColor="muted">
+              {t("minecraftBridge.banInGameLater")}
+            </Typography>
+          )}
         </Stack>
 
         {results ? (

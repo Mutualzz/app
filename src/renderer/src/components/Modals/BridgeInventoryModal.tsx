@@ -115,6 +115,7 @@ export const PlayerInventoryModal = observer(
         labelFor={labelFor}
         editingFor={editingFor}
         actions={
+          !live &&
           inventories.length > 0 && (
             <Button
               size="sm"

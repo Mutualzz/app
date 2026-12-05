@@ -31,6 +31,7 @@ const STORE_FIELDS: Record<string, Record<string, FieldKind>> = {
     voiceInputSensitivity: "number",
     voiceInputSensitivityAuto: "boolean",
     noiseSuppression: "boolean",
+    noiseSuppressionQuality: "string",
     microphoneVolume: "number",
     speakerVolume: "number",
     pushToTalkKey: "string",
