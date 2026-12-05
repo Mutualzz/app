@@ -34,6 +34,7 @@ import {
   GatewayCloseCodes,
   GatewayDispatchEvents,
   GatewayOpcodes,
+  type APITheme,
   type GatewayReadyPayload,
   type PresenceActivity,
   type CustomStatusSchedule,
@@ -63,11 +64,14 @@ import {
   type Compressor,
   createCompressor
 } from "@mutualzz/client";
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, when } from "mobx";
 import type { AppStore } from "./App.store";
 import type { BridgeAdvancementDetails } from "./BridgeChat.store";
 import type { BridgeServerSettings } from "@components/SpaceSettings/pages/general/minecraftBridge/types";
-import { spaceNotificationText } from "@components/NotificationCenter/spaceNotificationText";
+import {
+  spaceNotificationText,
+  themeFontRemovedText
+} from "@components/NotificationCenter/spaceNotificationText";
 import type { StaffQueueCounts } from "@components/Staff/staffQueues";
 import {
   buildDesktopPresenceFromProcesses,
@@ -259,6 +263,7 @@ function stableStringify(value: unknown) {
 
 export class GatewayStore {
   public readyState: GatewayStatus = GatewayStatus.CLOSED;
+  public isSessionReady = false;
   public events: { t: string; d: any; s: number }[] = [];
   private socket: WebSocket | null = null;
   private readonly logger = new Logger({ tag: "GatewayStore" });
@@ -1159,11 +1164,19 @@ export class GatewayStore {
   }
 
   async updateOnboarding(step: OnboardingStep | null) {
+    await when(
+      () => this.isSessionReady && this.readyState === GatewayStatus.OPEN,
+      { timeout: 8_000 }
+    ).catch(() => undefined);
+
     const ack = await this.request<{ step: OnboardingStep | null }>(
       GatewayOpcodes.OnboardingUpdate,
       { step }
     );
-    if (!ack.ok) return false;
+    if (!ack.ok) {
+      this.logger.warn(`[Onboarding] Save failed: ${ack.message ?? "unknown"}`);
+      return false;
+    }
 
     this.app.settings?.setOnboardingStep(ack.step);
     return true;
@@ -1574,6 +1587,10 @@ export class GatewayStore {
     this.dispatchHandlers.set(
       GatewayDispatchEvents.UserSettingsUpdate,
       this.onUserSettingsUpdate
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.ThemeUpdate,
+      this.onThemeUpdate
     );
     this.dispatchHandlers.set(
       GatewayDispatchEvents.UserProfileUpdate,
@@ -2012,6 +2029,7 @@ export class GatewayStore {
       `[Connected] ${this.url} (took ${Date.now() - this.connectionStartTime!}ms)`
     );
     this.readyState = GatewayStatus.OPEN;
+    this.isSessionReady = false;
     this.reconnectTimeout = 0;
     this.clearReconnect();
     void this.app.checkClientVersion();
@@ -2155,6 +2173,7 @@ export class GatewayStore {
 
   private onClose = (event: CloseEvent) => {
     this.readyState = GatewayStatus.CLOSED;
+    this.isSessionReady = false;
     this.stopPresenceLoop();
     this.handleClose(event.code);
   };
@@ -2393,11 +2412,16 @@ export class GatewayStore {
     this.resubscribeInventories();
     this.resubscribeMemberLists();
     this.app.setGatewayReady(true);
+    this.isSessionReady = true;
     this.startPresenceLoop();
     this.app.voice.onGatewayReconnected();
   };
 
   // NOTE: Dispatcher Handlers start here
+  private onThemeUpdate = (theme: APITheme) => {
+    this.app.themes.applyRemoteUpdate(theme);
+  };
+
   private onReady = async (payload: GatewayReadyPayload) => {
     this.logger.info(
       `[Ready] took ${Date.now() - (this.identifyStartTime ?? 0)}ms`
@@ -2407,6 +2431,7 @@ export class GatewayStore {
       sessionId,
       user,
       themes,
+      savedThemes,
       spaces,
       channels,
       relationships,
@@ -2435,6 +2460,7 @@ export class GatewayStore {
     this.app.users.add(user);
     if (users?.length) this.app.users.addAll(users);
     this.app.themes.addAll(themes);
+    this.app.themes.setSaved(savedThemes ?? []);
     this.app.spaces.addAll(spaces);
     this.app.channels.addAll(channels);
     this.app.channels.all.forEach((channel) => channel.messages.clear());
@@ -2482,6 +2508,7 @@ export class GatewayStore {
     for (const space of this.app.spaces.all) space.clearMemberListWindow();
     this.resubscribeMemberLists();
     this.app.setGatewayReady(true);
+    this.isSessionReady = true;
     this.app.startBadgeWatch();
     this.app.startMemberSweep();
 
@@ -3393,11 +3420,18 @@ export class GatewayStore {
   };
 
   private onRelationshipCreate = (payload: APIRelationship) => {
-    this.app.relationships.add(payload);
+    const relationship = this.app.relationships.add(payload);
+    this.resolveRelationshipUser(relationship.otherUserIdForMe);
   };
 
   private onRelationshipUpdate = (payload: APIRelationship) => {
-    this.app.relationships.update(payload);
+    const relationship = this.app.relationships.update(payload);
+    this.resolveRelationshipUser(relationship.otherUserIdForMe);
+  };
+
+  private resolveRelationshipUser = (userId: Snowflake | null) => {
+    if (!userId || this.app.users.has(userId)) return;
+    void this.app.users.resolve(userId).catch(() => undefined);
   };
 
   private onRelationshipDelete = (
@@ -3865,6 +3899,8 @@ export class GatewayStore {
   private onNotificationCreate = (payload: APINotification) => {
     this.app.notifications.handleCreate(payload);
     this.showInboxDesktopNotification(payload);
+    if (payload.type === "theme_font_removed")
+      toast.info(themeFontRemovedText(payload, i18n.t));
   };
 
   private showMessageDesktopNotification(
@@ -3937,6 +3973,11 @@ export class GatewayStore {
           return {
             title: i18n.t("common:notifications.forYou"),
             body: spaceNotificationText(notification, i18n.t)
+          };
+        case "theme_font_removed":
+          return {
+            title: i18n.t("common:notifications.forYou"),
+            body: themeFontRemovedText(notification, i18n.t)
           };
         case "scheduled_sent":
           return null;

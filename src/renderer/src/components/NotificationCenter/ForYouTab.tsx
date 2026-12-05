@@ -12,6 +12,7 @@ import {
   BellIcon,
   PaperPlaneTiltIcon,
   PlanetIcon,
+  TextAaIcon,
   WarningCircleIcon,
   XIcon
 } from "@phosphor-icons/react";
@@ -28,7 +29,10 @@ import {
   type InboxTab,
   useJumpToMessage
 } from "./InboxParts";
-import { spaceNotificationText } from "./spaceNotificationText";
+import {
+  spaceNotificationText,
+  themeFontRemovedText
+} from "./spaceNotificationText";
 
 const EntryRow = styled("div")(({ theme }) => ({
   display: "flex",
@@ -178,6 +182,15 @@ const NotificationEntry = observer(
                 : undefined
           };
         }
+        case "theme_font_removed":
+          return {
+            leading: (
+              <IconBubble>
+                <TextAaIcon weight="bold" />
+              </IconBubble>
+            ),
+            text: themeFontRemovedText(notification, i18n.t)
+          };
       }
     })();
 

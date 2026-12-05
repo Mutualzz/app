@@ -19,6 +19,7 @@ import { navigateToResumeRoute } from "@utils/index";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { ThemeCreatorLibraryActions } from "./ThemeCreatorLibraryActions";
 import { ThemeCreatorRail } from "./ThemeCreatorRail";
 import { ThemeCreatorSidePanel } from "./ThemeCreatorSidePanel";
 import { useThemeCreatorActions } from "./useThemeCreatorActions";
@@ -53,6 +54,7 @@ export const ThemeCreatorPage = observer(() => {
     redo
   } = creator;
   const accountId = app.account?.id;
+  const viewingLibraryTheme = creator.loadedType === "library";
   const { ownedByUser, draftExists, isSaving, saveDraft, publish, update } =
     useThemeCreatorActions();
 
@@ -73,8 +75,8 @@ export const ThemeCreatorPage = observer(() => {
   };
 
   useEffect(() => {
-    closePanel();
-  }, [closePanel]);
+    creator.openStartPage();
+  }, [creator]);
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -145,7 +147,8 @@ export const ThemeCreatorPage = observer(() => {
       >
         {t("themeCreator.actions.reset")}
       </Button>
-      {!ownedByUser && (
+      <ThemeCreatorLibraryActions ownedByUser={ownedByUser} />
+      {!ownedByUser && !viewingLibraryTheme && (
         <Button
           size="sm"
           color="warning"
@@ -157,17 +160,19 @@ export const ThemeCreatorPage = observer(() => {
             : t("themeCreator.actions.saveDraft")}
         </Button>
       )}
-      <Button
-        size="sm"
-        color="primary"
-        loading={isSaving}
-        disabled={nameEmpty || (ownedByUser && !isDirty)}
-        onClick={ownedByUser ? update : publish}
-      >
-        {ownedByUser
-          ? t("themeCreator.actions.update")
-          : t("themeCreator.actions.publish")}
-      </Button>
+      {!viewingLibraryTheme && (
+        <Button
+          size="sm"
+          color="primary"
+          loading={isSaving}
+          disabled={nameEmpty || (ownedByUser && !isDirty)}
+          onClick={ownedByUser ? update : publish}
+        >
+          {ownedByUser
+            ? t("themeCreator.actions.update")
+            : t("themeCreator.actions.publish")}
+        </Button>
+      )}
     </Stack>
   );
 

@@ -1,5 +1,12 @@
-import { parseCustomFontRef, parseFontFamily } from "@mutualzz/ui-core";
-import { ensureCustomFont } from "@utils/fonts/customFontLoader";
+import {
+  parseCustomFontId,
+  parseCustomFontRef,
+  parseFontFamily,
+} from "@mutualzz/ui-core";
+import {
+  ensureCustomFont,
+  ensureCustomFontById,
+} from "@utils/fonts/customFontLoader";
 import { ensureGoogleFont } from "@utils/fonts/googleFontLoader";
 
 export async function ensureAppFont(
@@ -7,6 +14,12 @@ export async function ensureAppFont(
   ownerUserId?: string | null,
 ) {
   if (!family) return;
+
+  const customFontId = parseCustomFontId(family);
+  if (customFontId) {
+    await ensureCustomFontById(customFontId);
+    return;
+  }
 
   const customFont = parseCustomFontRef(family);
   if (customFont) {

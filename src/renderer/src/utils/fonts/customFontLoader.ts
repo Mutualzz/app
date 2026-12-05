@@ -1,4 +1,8 @@
-import { getCustomFontCssFamily, type CustomFontExt } from "@mutualzz/ui-core";
+import {
+  getCustomFontCssFamily,
+  getCustomFontIdCssFamily,
+  type CustomFontExt,
+} from "@mutualzz/ui-core";
 import { CDNRoutes } from "@mutualzz/types";
 import { REST } from "@stores/REST.store";
 
@@ -16,33 +20,30 @@ function styleId(userId: string, hash: string) {
   return `custom-font-${userId}-${hash.slice(0, 16)}`;
 }
 
-export async function ensureCustomFont(
-  userId: string,
-  hash: string,
-  ext: CustomFontExt = "woff2",
+function loadFontFace(
+  key: string,
+  elementId: string,
+  cssFamily: string,
+  source: string,
 ) {
-  const key = `${userId}:${hash}`;
-  if (loaded.has(key)) return;
+  if (loaded.has(key)) return Promise.resolve();
 
   const inflight = pending.get(key);
   if (inflight) return inflight;
 
   const request = new Promise<void>((resolve, reject) => {
-    const id = styleId(userId, hash);
-    if (document.getElementById(id)) {
+    if (document.getElementById(elementId)) {
       loaded.add(key);
       resolve();
       return;
     }
 
-    const cssFamily = getCustomFontCssFamily(hash);
-    const url = REST.makeCDNUrl(CDNRoutes.profileFont(userId, hash, ext));
     const style = document.createElement("style");
-    style.id = id;
+    style.id = elementId;
     style.textContent = `
 @font-face {
   font-family: '${cssFamily}';
-  src: url('${url}') format('${FONT_FORMATS[ext]}');
+  src: ${source};
   font-display: swap;
 }
 `;
@@ -51,7 +52,7 @@ export async function ensureCustomFont(
       loaded.add(key);
       resolve();
     };
-    style.onerror = () => reject(new Error(`Failed to load custom font: ${hash}`));
+    style.onerror = () => reject(new Error(`Failed to load custom font: ${key}`));
 
     document.head.appendChild(style);
 
@@ -67,4 +68,28 @@ export async function ensureCustomFont(
 
   pending.set(key, request);
   return request;
+}
+
+export async function ensureCustomFont(
+  userId: string,
+  hash: string,
+  ext: CustomFontExt = "woff2",
+) {
+  const url = REST.makeCDNUrl(CDNRoutes.profileFont(userId, hash, ext));
+  return loadFontFace(
+    `${userId}:${hash}`,
+    styleId(userId, hash),
+    getCustomFontCssFamily(hash),
+    `url('${url}') format('${FONT_FORMATS[ext]}')`,
+  );
+}
+
+export async function ensureCustomFontById(fontId: string) {
+  const url = REST.makeCDNUrl(CDNRoutes.font(fontId));
+  return loadFontFace(
+    `id:${fontId}`,
+    `custom-font-id-${fontId}`,
+    getCustomFontIdCssFamily(fontId),
+    `url('${url}')`,
+  );
 }

@@ -7,7 +7,7 @@ import { usePrefersDark } from "@hooks/usePrefersDark";
 import { useAppStore } from "@hooks/useStores";
 import { baseDarkTheme, baseLightTheme } from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import { PaletteIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PaletteIcon } from "@phosphor-icons/react";
 import { Theme } from "@stores/objects/Theme";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -70,6 +70,20 @@ export const AppAppearanceSettings = observer(() => {
             size="sm"
           >
             <PaletteIcon weight="fill" />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content={t("appearance.browseThemes")} placement="top">
+          <IconButton
+            variant="soft"
+            onClick={() => {
+              app.themeCreator.setSpaceId(null);
+              app.themeCreator.setStartPage("library");
+              closeAllModals();
+              navigate({ to: "/theme-creator" });
+            }}
+            size="sm"
+          >
+            <MagnifyingGlassIcon weight="bold" />
           </IconButton>
         </Tooltip>
       </Stack>

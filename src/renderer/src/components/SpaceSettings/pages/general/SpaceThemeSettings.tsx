@@ -6,7 +6,7 @@ import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import type { APISpace, APITheme } from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { PaletteIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PaletteIcon } from "@phosphor-icons/react";
 import type { Space } from "@stores/objects/Space";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -82,6 +82,24 @@ export const SpaceThemeSettings = observer(
               }}
             >
               <PaletteIcon weight="fill" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip
+            content={tSettings("appearance.browseThemes")}
+            placement="top"
+          >
+            <IconButton
+              variant="soft"
+              size="sm"
+              onClick={() => {
+                app.themeCreator.setSpaceId(space.id);
+                app.themeCreator.resetToBaseTheme();
+                app.themeCreator.setStartPage("library");
+                closeAllModals();
+                navigate({ to: "/theme-creator" });
+              }}
+            >
+              <MagnifyingGlassIcon weight="bold" />
             </IconButton>
           </Tooltip>
         </Stack>

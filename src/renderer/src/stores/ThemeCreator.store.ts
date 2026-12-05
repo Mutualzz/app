@@ -31,7 +31,11 @@ export type ThemeCreatorPage =
   | "wallpaper"
   | "adaptive";
 
-export type ThemeCreatorLoadedType = "default" | "draft" | "custom";
+export type ThemeCreatorLoadedType =
+  | "default"
+  | "draft"
+  | "custom"
+  | "library";
 
 type ThemeColorKey = Exclude<keyof APITheme["colors"], "common">;
 type ThemeCommonColorKey = keyof APITheme["colors"]["common"];
@@ -40,6 +44,7 @@ type ThemeTextColorKey = keyof APITheme["typography"]["colors"];
 export class ThemeCreatorStore {
   currentPage: ThemeCreatorPage = "details";
   panelOpen = false;
+  startPage: ThemeCreatorPage | null = null;
   baseline = "";
   values: APITheme;
   loadedType: ThemeCreatorLoadedType = "default";
@@ -203,6 +208,20 @@ export class ThemeCreatorStore {
 
   closePanel() {
     this.panelOpen = false;
+  }
+
+  setStartPage(page: ThemeCreatorPage | null) {
+    this.startPage = page;
+  }
+
+  openStartPage() {
+    if (!this.startPage) {
+      this.panelOpen = false;
+      return;
+    }
+    this.currentPage = this.startPage;
+    this.panelOpen = true;
+    this.startPage = null;
   }
 
   setColor(key: ThemeColorKey, color: ColorLike) {

@@ -1,12 +1,13 @@
 import { Button } from "@components/Button";
 import { GoogleFontPicker } from "@components/FontPicker/GoogleFontPicker";
+import { useCustomFontName } from "@components/FontPicker/useFonts";
 import { ProfileInspectorField } from "@components/Profile/editor/ProfileInspectorField";
-import { Popover, Stack, Typography } from "@mutualzz/ui-web";
+import { Box, Popover, Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-const POPOVER_WIDTH = 320;
+const POPOVER_WIDTH = 360;
 
 interface Props {
   label: string;
@@ -21,11 +22,12 @@ export const CompactFontPicker = observer(
   ({ label, description, fontOwnerId, value, allowClear, onChange }: Props) => {
     const { t } = useTranslation("settings");
     const [open, setOpen] = useState(false);
+    const customFontName = useCustomFontName(value);
 
     const currentName = !value
       ? t("profile.inspector.fontDefault")
       : value.startsWith("font:")
-        ? t("fonts.uploaded")
+        ? (customFontName ?? t("fonts.uploaded"))
         : value;
 
     return (
@@ -55,25 +57,34 @@ export const CompactFontPicker = observer(
             closeOnClickOutside
             surfaceRole="popout"
             elevation={8}
-            p={1.5}
+            p={2}
             width={POPOVER_WIDTH}
-            css={{ width: POPOVER_WIDTH, maxHeight: 480, overflowY: "auto" }}
             trigger={
               <Button size="sm" color="neutral">
                 {t("profile.inspector.change")}
               </Button>
             }
           >
-            <GoogleFontPicker
-              label={label}
-              fontOwnerId={fontOwnerId ?? undefined}
-              value={value ?? null}
-              allowClear={allowClear}
-              onChange={(font) => {
-                onChange(font ?? null);
-                setOpen(false);
+            <Box
+              css={{
+                flex: 1,
+                minWidth: 0,
+                maxHeight: "min(560px, calc(100vh - 48px))",
+                overflowY: "auto",
+                overflowX: "hidden"
               }}
-            />
+            >
+              <GoogleFontPicker
+                label={label}
+                fontOwnerId={fontOwnerId ?? undefined}
+                value={value ?? null}
+                allowClear={allowClear}
+                onChange={(font) => {
+                  onChange(font ?? null);
+                  setOpen(false);
+                }}
+              />
+            </Box>
           </Popover>
         </Stack>
       </ProfileInspectorField>

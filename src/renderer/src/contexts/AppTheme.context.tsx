@@ -74,6 +74,7 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
 
   useEffect(() => {
     let themeRequest = 0;
+    let appliedRevision = app.themes.revision;
 
     const dispose = reaction(
       () => ({
@@ -81,9 +82,10 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
         userIcon: app.settings?.currentIcon,
         spaceThemeId: app.needsOnboarding
           ? undefined
-          : app.spaces.active?.themeId
+          : app.spaces.active?.themeId,
+        revision: app.themes.revision
       }),
-      ({ userTheme, userIcon, spaceThemeId }) => {
+      ({ userTheme, userIcon, spaceThemeId, revision }) => {
         const request = ++themeRequest;
         const themes = app.themes.all;
 
@@ -92,7 +94,7 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
 
         const pick = (id?: string | null) => {
           const pickedTheme = themes.find((t) => t.id === id);
-          if (!pickedTheme) return undefined;
+          if (!pickedTheme || pickedTheme.isRemoved) return undefined;
           return {
             theme: Theme.toEmotion(pickedTheme),
             authorId: pickedTheme.authorId
@@ -110,7 +112,14 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
           return;
         }
 
-        if (selected.theme.id === themeProviderRef.current?.theme.id) return;
+        const revisionChanged = revision !== appliedRevision;
+        appliedRevision = revision;
+
+        if (
+          !revisionChanged &&
+          selected.theme.id === themeProviderRef.current?.theme.id
+        )
+          return;
 
         const primaryFont = extractPrimaryFontFamily(
           selected.theme.typography.fontFamily

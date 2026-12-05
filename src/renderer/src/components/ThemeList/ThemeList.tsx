@@ -26,16 +26,21 @@ const solidColor = (color: ColorLike) => extractColors(color)?.[0] ?? color;
 
 interface ThemeRowProps {
   name: string;
+  detail?: string;
   description?: string | null;
   selected: boolean;
   onSelect: () => void;
-  theme?: Pick<Theme, "colors" | "typography">;
+  theme?: {
+    colors: Pick<Theme["colors"], "background" | "primary">;
+    typography: { colors: Pick<Theme["typography"]["colors"], "primary"> };
+  };
   onDelete?: () => void;
   deleteLabel?: string;
 }
 
 export const ThemeRow = ({
   name,
+  detail,
   description,
   selected,
   onSelect,
@@ -103,6 +108,23 @@ export const ThemeRow = ({
       >
         {name}
       </span>
+      {detail && (
+        <span
+          css={{
+            flexShrink: 1,
+            minWidth: 0,
+            maxWidth: "50%",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            fontSize: 12,
+            fontWeight: 400,
+            opacity: 0.7
+          }}
+        >
+          {detail}
+        </span>
+      )}
       {selected && (
         <CheckIcon size={14} weight="bold" css={{ flexShrink: 0 }} />
       )}
@@ -185,8 +207,17 @@ export const ThemeList = observer(
           (!query || theme.name.toLowerCase().includes(query))
       )
     );
+    const listedThemes = themes.filter((theme) => !theme.isRemoved);
     const customThemes = themes.filter((theme) =>
-      spaceId ? theme.spaceId === spaceId : theme.authorId && !theme.spaceId
+      spaceId
+        ? theme.spaceId === spaceId
+        : theme.authorId === app.account?.id && !theme.spaceId
+    );
+    const savedThemes = listedThemes.filter(
+      (theme) =>
+        (app.themes.isSaved(theme.id) ||
+          (theme.id === selectedId && !!theme.authorId)) &&
+        !customThemes.some((custom) => custom.id === theme.id)
     );
     const showEmptyCustom =
       customThemes.length === 0 && !query && !!customEmptyLabel;
@@ -218,10 +249,15 @@ export const ThemeList = observer(
           <ThemeRow
             key={theme.id}
             name={theme.name}
+            detail={
+              theme.isRemoved ? t("themeCreator.library.removed") : undefined
+            }
             description={theme.description}
             theme={theme}
             selected={theme.id === selectedId}
-            onSelect={() => onSelect(theme)}
+            onSelect={() => {
+              if (!theme.isRemoved) onSelect(theme);
+            }}
             onDelete={own && onDelete ? () => onDelete(theme.id) : undefined}
             deleteLabel={t("themeCreator.actions.deleteTheme")}
           />
@@ -293,6 +329,14 @@ export const ThemeList = observer(
               )}
             </Stack>
           )}
+          {savedThemes.length > 0 && (
+            <Stack direction="column" spacing={2}>
+              <Typography level="label-xs">
+                {t("appearance.savedThemes")}
+              </Typography>
+              {renderRows(savedThemes, false)}
+            </Stack>
+          )}
           {groups.map((group) => (
             <Stack key={group.collection} direction="column" spacing={2}>
               <Typography level="label-xs">
@@ -301,11 +345,13 @@ export const ThemeList = observer(
               {renderRows(group.themes, false)}
             </Stack>
           ))}
-          {groups.length === 0 && customThemes.length === 0 && (
-            <Typography level="body-sm" textColor="muted">
-              {t("profile.inspector.appearance.noThemesFound")}
-            </Typography>
-          )}
+          {groups.length === 0 &&
+            customThemes.length === 0 &&
+            savedThemes.length === 0 && (
+              <Typography level="body-sm" textColor="muted">
+                {t("profile.inspector.appearance.noThemesFound")}
+              </Typography>
+            )}
         </Stack>
       </Stack>
     );

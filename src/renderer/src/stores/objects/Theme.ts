@@ -2,8 +2,10 @@ import type { Theme as MzTheme } from "@emotion/react";
 import type {
   APITheme,
   Snowflake,
+  ThemeStatus,
   ThemeStyle,
   ThemeType,
+  ThemeVisibility,
   ThemeWallpaper
 } from "@mutualzz/types";
 import { CDNRoutes, ImageFormat } from "@mutualzz/types";
@@ -66,6 +68,11 @@ export class Theme implements Partial<MzTheme> {
   authorId?: Snowflake | null;
   spaceId?: Snowflake | null;
 
+  visibility: ThemeVisibility = "private";
+  status: ThemeStatus = "active";
+  useCount = 0;
+  remixedFromId: Snowflake | null = null;
+
   constructor(
     private readonly app: AppStore,
     theme: APITheme | MzTheme,
@@ -97,6 +104,7 @@ export class Theme implements Partial<MzTheme> {
 
     this.authorId = "authorId" in theme ? theme.authorId : undefined;
     this.spaceId = "spaceId" in theme ? (theme.spaceId ?? null) : null;
+    if ("visibility" in theme) this.applyLibraryFields(theme);
     if ("author" in theme && theme.author) this._author = this.app.users.add(theme.author);
 
     makeAutoObservable(this, {}, { autoBind: true });
@@ -253,7 +261,23 @@ export class Theme implements Partial<MzTheme> {
     this.wallpaper = theme.wallpaper ?? null;
 
     if (theme.author) this._author = this.app.users.add(theme.author);
+    this.applyLibraryFields(theme);
 
     this.raw = theme;
+  }
+
+  get isRemoved() {
+    return this.status === "removed";
+  }
+
+  get isPublic() {
+    return this.visibility === "public";
+  }
+
+  private applyLibraryFields(theme: APITheme) {
+    this.visibility = theme.visibility ?? "private";
+    this.status = theme.status ?? "active";
+    this.useCount = theme.useCount ?? 0;
+    this.remixedFromId = theme.remixedFromId ?? null;
   }
 }
