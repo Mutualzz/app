@@ -30,7 +30,9 @@ import {
   isEditableTarget,
   sensitivityToThreshold,
   clampUserVolume,
+  DEFAULT_SCREEN_SHARE_QUALITY,
   voiceVolumeToGain,
+  type NoiseSuppressionQuality,
   type ScreenShareCaptureConfig,
   type ScreenShareQuality,
   type VoiceInputMode
@@ -288,6 +290,8 @@ class MediasoupSession {
       orientation: 0 | 90 | 180 | 270
     ) => void,
     private readonly getNoiseSuppression: () => boolean,
+    private readonly getHighQualityNoiseSuppression: () => boolean,
+    private readonly onDeepFilterFallback: (reason: string) => void,
     private readonly getMicrophoneVolume: () => number,
     private readonly getSpeakerVolume: () => number,
     getSpeakingThreshold: () => number,
@@ -684,6 +688,7 @@ class MediasoupSession {
           { once: true }
         );
 
+        if (config.quality !== "720p15") videoTrack.contentHint = "motion";
         this.screenTrack = videoTrack;
         const codecOptions = getScreenShareCodecOptions(config.quality);
         this.screenProducer = await this.withProduceLock(() =>
@@ -920,6 +925,52 @@ class MediasoupSession {
     await this.stopCamera();
     if (!this.sendTransport || signal.aborted) return;
     await this.startCamera(signal);
+  }
+
+  async switchCamera(signal: AbortSignal) {
+    const producer = this.cameraProducer;
+    if (!producer || producer.closed || !this.sendTransport) {
+      await this.restartCamera(signal);
+      return;
+    }
+
+    const media = await this.getUserMedia(
+      {
+        video: {
+          ...CAMERA_CAPTURE,
+          ...(this.currentCameraDeviceId && {
+            deviceId: { exact: this.currentCameraDeviceId }
+          })
+        },
+        audio: false
+      },
+      signal
+    );
+    const [videoTrack] = media.getVideoTracks();
+    if (signal.aborted || !videoTrack || this.cameraProducer !== producer) {
+      media.getTracks().forEach((track) => track.stop());
+      if (!videoTrack && !signal.aborted) throw new Error("NO_VIDEO_TRACK");
+      return;
+    }
+
+    try {
+      await producer.replaceTrack({ track: videoTrack });
+    } catch (error) {
+      this.logger.warn("replaceTrack failed, restarting camera", error);
+      videoTrack.stop();
+      await this.restartCamera(signal);
+      return;
+    }
+
+    const previousTrack = this.cameraTrack;
+    runInAction(() => {
+      this.cameraTrack = videoTrack;
+    });
+    try {
+      previousTrack?.stop();
+    } catch {
+      // ignore
+    }
   }
 
   private disposeMicPipeline() {
@@ -1272,6 +1323,7 @@ class MediasoupSession {
     if (!this.sendTransport) return;
 
     const wantRnnoise = this.getNoiseSuppression();
+    const wantDeepFilter = wantRnnoise && this.getHighQualityNoiseSuppression();
     const media = await this.acquireMicMedia(signal, wantRnnoise);
     if (!media) {
       this.logger.warn("Mic capture failed after exhausting device fallbacks");
@@ -1295,11 +1347,21 @@ class MediasoupSession {
     this.rawMicTrack = audioTrack;
     const audioContext = this.ensureMicProcessContext();
 
+    const handleDeepFilterFallback = (reason: string) => {
+      if (signal.aborted || this.rawMicTrack !== audioTrack) return;
+      this.onDeepFilterFallback(reason);
+      void this.restartMic(signal).catch((err) => {
+        this.logger.warn("restartMic after DeepFilterNet fallback failed", err);
+      });
+    };
+
     let processHandle: Awaited<ReturnType<typeof createMicProcessedTrack>>;
     try {
       processHandle = await createMicProcessedTrack(audioContext, audioTrack, {
         useRnnoise: wantRnnoise,
-        gain: voiceVolumeToGain(this.getMicrophoneVolume())
+        highQuality: wantDeepFilter,
+        gain: voiceVolumeToGain(this.getMicrophoneVolume()),
+        onDeepFilterFallback: handleDeepFilterFallback
       });
     } catch (err) {
       this.logger.warn("Mic processing graph failed", err);
@@ -1315,6 +1377,10 @@ class MediasoupSession {
       media.getTracks().forEach((t) => t.stop());
       this.rawMicTrack = null;
       return;
+    }
+
+    if (wantDeepFilter && !processHandle.usedDeepFilter) {
+      this.onDeepFilterFallback("failed to start");
     }
 
     if (wantRnnoise && !processHandle.usedRnnoise) {
@@ -2121,7 +2187,7 @@ export class VoiceStore {
   screenSharePickerSources: ScreenCaptureSource[] = [];
   screenSharePickerSelectedId: string | null = null;
   screenSharePickerIncludeAudio = false;
-  screenSharePickerQuality: ScreenShareQuality = "1080p30";
+  screenSharePickerQuality: ScreenShareQuality = DEFAULT_SCREEN_SHARE_QUALITY;
   screenShareAudioEnabled = false;
   screenShareSupportsAudio = false;
 
@@ -2135,6 +2201,7 @@ export class VoiceStore {
   disconnectBanner: string | null = null;
   audioPlaybackBlocked = false;
   noiseSuppressionPending = false;
+  deepFilterFallbackReason: string | null = null;
   private micTestIsolation: { mute: boolean; deaf: boolean } | null = null;
   currentSessionId: string | null = null;
   private cameraProducerByUser = new Map<string, string>();
@@ -2379,6 +2446,8 @@ export class VoiceStore {
         });
       },
       () => this.app.settings?.noiseSuppression !== false,
+      () => this.wantsHighQualityNoiseSuppression,
+      (reason) => this.handleDeepFilterFallback(reason),
       () => this.app.settings?.microphoneVolume ?? 100,
       () => this.app.settings?.speakerVolume ?? 100,
       () => this.getSpeakingThreshold(),
@@ -2601,11 +2670,41 @@ export class VoiceStore {
     void this.sendVoiceStateUpdate();
   }
 
+  get wantsHighQualityNoiseSuppression() {
+    return (
+      this.app.settings?.noiseSuppressionQuality === "high" &&
+      this.deepFilterFallbackReason === null
+    );
+  }
+
+  handleDeepFilterFallback(reason: string) {
+    if (this.deepFilterFallbackReason !== null) return;
+    this.logger.warn(`High quality noise suppression turned off: ${reason}`);
+    runInAction(() => {
+      this.deepFilterFallbackReason = reason;
+    });
+  }
+
+  async setNoiseSuppressionQuality(quality: NoiseSuppressionQuality) {
+    const settings = this.app.settings;
+    if (settings && settings.noiseSuppressionQuality !== quality) {
+      settings.noiseSuppressionQuality = quality;
+    }
+    runInAction(() => {
+      this.deepFilterFallbackReason = null;
+    });
+    await this.reapplyNoiseSuppression();
+  }
+
   async setNoiseSuppression(enabled: boolean) {
     const settings = this.app.settings;
     if (settings && settings.noiseSuppression !== enabled) {
       settings.noiseSuppression = enabled;
     }
+    await this.reapplyNoiseSuppression();
+  }
+
+  private async reapplyNoiseSuppression() {
     if (
       this.connectionStatus !== "connected" ||
       !this.abortController ||
@@ -3515,7 +3614,8 @@ export class VoiceStore {
 
     const settings = this.app.settings;
     const includeAudio = settings?.screenShareIncludeAudio ?? false;
-    const quality = settings?.screenShareQuality ?? "1080p30";
+    const quality =
+      settings?.screenShareQuality ?? DEFAULT_SCREEN_SHARE_QUALITY;
 
     let sources: ScreenCaptureSource[] = [];
     if (usesDesktopCapturePicker()) {
@@ -3705,7 +3805,8 @@ export class VoiceStore {
   }
 
   setCameraDeviceId(deviceId: string) {
-    const changed = this.currentCameraDeviceId !== deviceId;
+    const previousDeviceId = this.currentCameraDeviceId;
+    const changed = previousDeviceId !== deviceId;
     runInAction(() => {
       this.currentCameraDeviceId = deviceId;
     });
@@ -3717,9 +3818,16 @@ export class VoiceStore {
       this.abortController
     ) {
       const { signal } = this.abortController;
-      void this.session.restartCamera(signal).catch((err) => {
-        this.logger.warn("restartCamera failed", err);
+      void this.session.switchCamera(signal).catch((err) => {
+        this.logger.warn("switchCamera failed", err);
         showCameraError(err, signal);
+        if (this.session.isCameraLive) {
+          runInAction(() => {
+            this.currentCameraDeviceId = previousDeviceId;
+          });
+          this.session.setCameraDeviceId(previousDeviceId);
+          return;
+        }
         runInAction(() => {
           this.cameraEnabled = false;
         });

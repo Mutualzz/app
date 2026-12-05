@@ -9,7 +9,8 @@ export default [
       "**/dist/**",
       "**/out/**",
       "afterPack.js",
-      "afterSign.js"
+      "afterSign.js",
+      "src/renderer/src/assets/deepfilter/**"
     ]
   },
   ...tanstack,

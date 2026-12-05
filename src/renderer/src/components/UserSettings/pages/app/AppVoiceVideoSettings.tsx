@@ -19,7 +19,7 @@ import { useAppStore } from "@hooks/useStores";
 import { Paper } from "@components/Paper";
 import { Button } from "@components/Button";
 import { useEffect, useRef, useState } from "react";
-import { XIcon } from "@phosphor-icons/react";
+import { WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { formatKeyCode } from "@utils/voiceSettings.utils";
 import { useTranslation } from "react-i18next";
 import { VoiceMicTest } from "./VoiceMicTest";
@@ -199,6 +199,49 @@ export const AppVoiceVideoSettings = observer(({ section }: Props) => {
               </Typography>
             )}
           </Stack>
+
+          {settings.noiseSuppression && (
+            <Stack direction="column" spacing={1}>
+              <SettingsSelectField
+                title={t("voice.noiseSuppressionQuality")}
+                description={t("voice.noiseSuppressionQualityDescription")}
+                value={settings.noiseSuppressionQuality}
+                onChange={(value) =>
+                  settings.setNoiseSuppressionQuality(
+                    value === "high" ? "high" : "standard"
+                  )
+                }
+                options={[
+                  {
+                    value: "standard",
+                    label: t("voice.noiseSuppressionQualityStandard")
+                  },
+                  {
+                    value: "high",
+                    label: t("voice.noiseSuppressionQualityHigh")
+                  }
+                ]}
+              />
+              {settings.noiseSuppressionQuality === "high" &&
+                voice.deepFilterFallbackReason !== null && (
+                  <Paper
+                    variant="soft"
+                    color="warning"
+                    borderRadius={10}
+                    px={2.5}
+                    py={2}
+                    direction="row"
+                    spacing={1.5}
+                    alignItems="center"
+                  >
+                    <WarningCircleIcon size={20} weight="fill" />
+                    <Typography level="body-sm">
+                      {t("voice.noiseSuppressionQualityFallback")}
+                    </Typography>
+                  </Paper>
+                )}
+            </Stack>
+          )}
 
           <VoiceMicTest />
 

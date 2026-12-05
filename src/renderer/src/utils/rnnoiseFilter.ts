@@ -1,10 +1,9 @@
 import { RNNoiseNode, rnnoise_loadAssets } from "simple-rnnoise-wasm";
 import workletUrl from "simple-rnnoise-wasm/rnnoise.worklet.js?url";
 import wasmUrl from "simple-rnnoise-wasm/rnnoise.wasm?url";
+import { createDeepFilterNode, type DeepFilterHandle } from "./deepFilter";
 
 const RNNOISE_SAMPLE_RATE = 48000;
-const RNNOISE_WET = 0.82;
-const RNNOISE_DRY = 0.18;
 
 export interface MicProcessHandle {
   processedTrack: MediaStreamTrack;
@@ -12,6 +11,14 @@ export interface MicProcessHandle {
   audioContext: AudioContext;
   dispose: () => void;
   usedRnnoise: boolean;
+  usedDeepFilter: boolean;
+}
+
+export interface MicProcessOptions {
+  useRnnoise: boolean;
+  highQuality?: boolean;
+  gain: number;
+  onDeepFilterFallback?: (reason: string) => void;
 }
 
 let assetsPromise: Promise<ReturnType<typeof rnnoise_loadAssets>> | null =
@@ -61,7 +68,7 @@ export function createMicAudioContext(): AudioContext {
 export async function createMicProcessedTrack(
   audioContext: AudioContext,
   rawTrack: MediaStreamTrack,
-  options: { useRnnoise: boolean; gain: number }
+  options: MicProcessOptions
 ): Promise<MicProcessHandle> {
   if (audioContext.state === "suspended") {
     await audioContext.resume();
@@ -75,23 +82,29 @@ export async function createMicProcessedTrack(
   const destination = audioContext.createMediaStreamDestination();
 
   let rnnoise: RNNoiseNode | null = null;
-  let wetGain: GainNode | null = null;
-  let dryGain: GainNode | null = null;
+  let deepFilter: DeepFilterHandle | null = null;
   let usedRnnoise = false;
 
-  if (options.useRnnoise) {
+  if (options.useRnnoise && options.highQuality) {
+    try {
+      deepFilter = await createDeepFilterNode(audioContext, {
+        onFallback: options.onDeepFilterFallback
+      });
+      source.connect(deepFilter.node);
+      deepFilter.node.connect(micGain);
+      usedRnnoise = true;
+    } catch (error) {
+      console.warn("[deepfilter] failed to initialize; using RNNoise", error);
+      deepFilter = null;
+    }
+  }
+
+  if (options.useRnnoise && !deepFilter) {
     try {
       await ensureRnnoiseRegistered(audioContext);
       rnnoise = new RNNoiseNode(audioContext);
-      wetGain = audioContext.createGain();
-      dryGain = audioContext.createGain();
-      wetGain.gain.value = RNNOISE_WET;
-      dryGain.gain.value = RNNOISE_DRY;
       source.connect(rnnoise);
-      rnnoise.connect(wetGain);
-      wetGain.connect(micGain);
-      source.connect(dryGain);
-      dryGain.connect(micGain);
+      rnnoise.connect(micGain);
       usedRnnoise = true;
     } catch (err) {
       if (!loggedRegisterFailure) {
@@ -99,12 +112,10 @@ export async function createMicProcessedTrack(
         console.warn("[rnnoise] failed to initialize; using browser NS", err);
       }
       rnnoise = null;
-      wetGain = null;
-      dryGain = null;
       usedRnnoise = false;
       source.connect(micGain);
     }
-  } else {
+  } else if (!deepFilter) {
     source.connect(micGain);
   }
 
@@ -122,16 +133,7 @@ export async function createMicProcessedTrack(
     } catch {
     // ignore
 }
-    try {
-      wetGain?.disconnect();
-    } catch {
-    // ignore
-}
-    try {
-      dryGain?.disconnect();
-    } catch {
-    // ignore
-}
+    deepFilter?.dispose();
     try {
       micGain.disconnect();
     } catch {
@@ -145,6 +147,7 @@ export async function createMicProcessedTrack(
     micGainNode: micGain,
     audioContext,
     usedRnnoise,
+    usedDeepFilter: deepFilter !== null,
     dispose: () => {
       try {
         source.disconnect();
@@ -156,16 +159,7 @@ export async function createMicProcessedTrack(
       } catch {
     // ignore
 }
-      try {
-        wetGain?.disconnect();
-      } catch {
-    // ignore
-}
-      try {
-        dryGain?.disconnect();
-      } catch {
-    // ignore
-}
+      deepFilter?.dispose();
       try {
         micGain.disconnect();
       } catch {

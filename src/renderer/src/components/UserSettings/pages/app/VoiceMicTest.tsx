@@ -9,6 +9,46 @@ import { useTranslation } from "react-i18next";
 
 const LEVEL_DECAY = 0.9;
 
+type SinkAudioContext = AudioContext & {
+  setSinkId: (deviceId: string) => Promise<void>;
+};
+
+async function openMicrophone(
+  baseConstraints: MediaTrackConstraints,
+  deviceId: string | null
+): Promise<MediaStream> {
+  const attempts: MediaTrackConstraints[] = deviceId
+    ? [
+        { ...baseConstraints, deviceId: { exact: deviceId } },
+        { ...baseConstraints, deviceId: { ideal: deviceId } },
+        baseConstraints
+      ]
+    : [baseConstraints];
+
+  let lastError: unknown = null;
+  for (const audio of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio,
+        video: false
+      });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function applyOutputDevice(
+  audioContext: AudioContext,
+  deviceId: string | null
+) {
+  if (!deviceId || !("setSinkId" in audioContext)) return;
+  await (audioContext as SinkAudioContext)
+    .setSinkId(deviceId)
+    .catch(() => undefined);
+}
+
 export const VoiceMicTest = observer(() => {
   const { t } = useTranslation("settings");
   const { theme } = useTheme();
@@ -20,10 +60,13 @@ export const VoiceMicTest = observer(() => {
   const cleanupRef = useRef<(() => void) | null>(null);
   const rafRef = useRef<number | null>(null);
   const testingRef = useRef(false);
+  const runIdRef = useRef(0);
   const monitorGainRef = useRef<GainNode | null>(null);
+  const monitorAudioContextRef = useRef<AudioContext | null>(null);
   const smoothedLevelRef = useRef(0);
 
   const stop = () => {
+    runIdRef.current++;
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -31,6 +74,7 @@ export const VoiceMicTest = observer(() => {
     cleanupRef.current?.();
     cleanupRef.current = null;
     monitorGainRef.current = null;
+    monitorAudioContextRef.current = null;
     testingRef.current = false;
     smoothedLevelRef.current = 0;
     setLevel(0);
@@ -42,8 +86,18 @@ export const VoiceMicTest = observer(() => {
 
   useEffect(() => {
     if (!testingRef.current) return;
-    stop();
-  }, [voice.currentInputDeviceId, settings?.noiseSuppression]);
+    void start();
+  }, [
+    voice.currentInputDeviceId,
+    settings?.noiseSuppression,
+    settings?.noiseSuppressionQuality
+  ]);
+
+  useEffect(() => {
+    const audioContext = monitorAudioContextRef.current;
+    if (!audioContext) return;
+    void applyOutputDevice(audioContext, voice.currentOutputDeviceId);
+  }, [voice.currentOutputDeviceId]);
 
   useEffect(() => {
     if (!monitorGainRef.current || !settings) return;
@@ -55,24 +109,28 @@ export const VoiceMicTest = observer(() => {
   const start = async () => {
     if (!settings) return;
     stop();
+    const runId = runIdRef.current;
+    const isStale = () => runIdRef.current !== runId;
     testingRef.current = true;
     setTesting(true);
     voice.beginMicTestIsolation();
     try {
       const wantNs = settings.noiseSuppression;
+      const wantDeepFilter = wantNs && voice.wantsHighQualityNoiseSuppression;
       const constraints: MediaTrackConstraints = {
         echoCancellation: true,
         noiseSuppression: !wantNs,
         autoGainControl: true,
         channelCount: 1
       };
-      if (voice.currentInputDeviceId) {
-        constraints.deviceId = { ideal: voice.currentInputDeviceId };
+      const stream = await openMicrophone(
+        constraints,
+        voice.currentInputDeviceId
+      );
+      if (isStale()) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: constraints,
-        video: false
-      });
       const [rawTrack] = stream.getAudioTracks();
       if (!rawTrack) {
         stream.getTracks().forEach((track) => track.stop());
@@ -85,16 +143,22 @@ export const VoiceMicTest = observer(() => {
       const audioContext = new AudioContext({ sampleRate: 48000 });
       const handle = await createMicProcessedTrack(audioContext, rawTrack, {
         useRnnoise: wantNs,
-        gain: voiceVolumeToGain(settings.microphoneVolume)
+        highQuality: wantDeepFilter,
+        gain: voiceVolumeToGain(settings.microphoneVolume),
+        onDeepFilterFallback: (reason) => voice.handleDeepFilterFallback(reason)
       });
 
-      if (!testingRef.current) {
+      if (isStale()) {
         handle.dispose();
         stream.getTracks().forEach((track) => track.stop());
         void audioContext.close().catch(() => {
           return;
         });
         return;
+      }
+
+      if (wantDeepFilter && !handle.usedDeepFilter) {
+        voice.handleDeepFilterFallback("failed to start");
       }
 
       if (wantNs && !handle.usedRnnoise) {
@@ -117,16 +181,22 @@ export const VoiceMicTest = observer(() => {
       source.connect(audioContext.destination);
       const data = new Uint8Array(analyser.fftSize);
 
-      if (voice.currentOutputDeviceId && "setSinkId" in audioContext) {
-        try {
-          await (
-            audioContext as AudioContext & {
-              setSinkId: (id: string) => Promise<void>;
-            }
-          ).setSinkId(voice.currentOutputDeviceId);
-        } catch {
-          // ignore
-        }
+      const appliedOutputDeviceId = voice.currentOutputDeviceId;
+      await applyOutputDevice(audioContext, appliedOutputDeviceId);
+
+      if (isStale()) {
+        source.disconnect();
+        handle.dispose();
+        stream.getTracks().forEach((track) => track.stop());
+        void audioContext.close().catch(() => {
+          return;
+        });
+        return;
+      }
+
+      monitorAudioContextRef.current = audioContext;
+      if (voice.currentOutputDeviceId !== appliedOutputDeviceId) {
+        void applyOutputDevice(audioContext, voice.currentOutputDeviceId);
       }
 
       const tick = () => {
@@ -161,6 +231,7 @@ export const VoiceMicTest = observer(() => {
         });
       };
     } catch {
+      if (isStale()) return;
       testingRef.current = false;
       setTesting(false);
       voice.endMicTestIsolation();

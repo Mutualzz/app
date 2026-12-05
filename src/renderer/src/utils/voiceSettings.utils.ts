@@ -1,5 +1,7 @@
 export type VoiceInputMode = "voice_activity" | "push_to_talk";
 
+export type NoiseSuppressionQuality = "standard" | "high";
+
 export type ScreenShareQuality =
   | "720p15"
   | "720p30"
@@ -13,7 +15,7 @@ export interface ScreenShareCaptureConfig {
   quality: ScreenShareQuality;
 }
 
-export const DEFAULT_SCREEN_SHARE_QUALITY: ScreenShareQuality = "1080p30";
+export const DEFAULT_SCREEN_SHARE_QUALITY: ScreenShareQuality = "720p30";
 
 export const SCREEN_SHARE_QUALITY_OPTIONS: {
   value: ScreenShareQuality;
