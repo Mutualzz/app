@@ -9,7 +9,12 @@ import {
   type PostComposerHandle
 } from "@components/Post/PostComposer";
 import { useAppStore } from "@hooks/useStores";
-import { useTheme } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import {
+  BookmarkSimpleIcon,
+  ScribbleIcon,
+  UsersIcon
+} from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useCallback, useRef } from "react";
@@ -24,27 +29,31 @@ interface Props {
 const LIMIT = 25;
 
 interface PostListContext {
-  composer: ReactNode;
   isLoading: boolean;
   isFetchingMore: boolean;
   loadingLabel: string;
+  emptyIcon: ReactNode;
+  emptyLabel: string;
 }
 
-const PostListHeader = ({ context }: { context: PostListContext }) => {
-  const { theme } = useTheme();
-  if (!context.composer) return null;
+const PostListEmpty = ({ context }: { context: PostListContext }) => {
+  if (context.isLoading) return null;
 
   return (
-    <div
-      css={{
-        width: "100%",
-        maxWidth: FEED_COLUMN_MAX_WIDTH,
-        margin: "0 auto",
-        paddingBottom: theme.spacing(2.5)
-      }}
+    <Stack
+      direction="column"
+      spacing={0.5}
+      alignItems="center"
+      justifyContent="center"
+      textAlign="center"
+      py={4}
+      width="100%"
     >
-      {context.composer}
-    </div>
+      {context.emptyIcon}
+      <Typography level="body-sm" textColor="secondary">
+        {context.emptyLabel}
+      </Typography>
+    </Stack>
   );
 };
 
@@ -71,6 +80,7 @@ const PostListFooter = ({ context }: { context: PostListContext }) => {
 
 export const PostList = observer(({ variant, showComposer }: Props) => {
   const app = useAppStore();
+  const { theme } = useTheme();
   const { t } = useTranslation("chat");
   const composerRef = useRef<PostComposerHandle>(null);
 
@@ -135,6 +145,16 @@ export const PostList = observer(({ variant, showComposer }: Props) => {
     void refetch();
   }, [refetch]);
 
+  const emptyIconProps = { size: 28, color: theme.typography.colors.muted };
+  const emptyIcon =
+    variant === "saved" ? (
+      <BookmarkSimpleIcon {...emptyIconProps} />
+    ) : variant === "friends" ? (
+      <UsersIcon {...emptyIconProps} />
+    ) : (
+      <ScribbleIcon {...emptyIconProps} />
+    );
+
   const listBody = (
     <Virtuoso
       id="post-list-scroll"
@@ -144,14 +164,14 @@ export const PostList = observer(({ variant, showComposer }: Props) => {
       endReached={handleEndReached}
       increaseViewportBy={{ top: 600, bottom: 1200 }}
       context={{
-        composer: showComposer ? (
-          <PostComposer ref={composerRef} onPosted={handlePosted} />
-        ) : null,
         isLoading,
         isFetchingMore: isFetchingNextPage,
-        loadingLabel: t("loading")
+        loadingLabel: t("loading"),
+        emptyIcon,
+        emptyLabel:
+          variant === "saved" ? t("feed.empty.saved") : t("feed.empty.posts")
       }}
-      components={{ Header: PostListHeader, Footer: PostListFooter }}
+      components={{ Footer: PostListFooter, EmptyPlaceholder: PostListEmpty }}
       itemContent={(_, post) => (
         <div
           css={{
@@ -181,6 +201,17 @@ export const PostList = observer(({ variant, showComposer }: Props) => {
           height="100%"
           css={{ minHeight: 0, display: "flex", flexDirection: "column" }}
         >
+          <div
+            css={{
+              width: "100%",
+              maxWidth: FEED_COLUMN_MAX_WIDTH,
+              margin: "0 auto",
+              flexShrink: 0,
+              paddingBottom: theme.spacing(2.5)
+            }}
+          >
+            <PostComposer ref={composerRef} onPosted={handlePosted} />
+          </div>
           {listBody}
         </FileDropZone>
       </FeedCommentsLayout>

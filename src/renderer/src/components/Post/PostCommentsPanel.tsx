@@ -1,11 +1,13 @@
 import { IconButton } from "@components/IconButton";
+import { Paper } from "@components/Paper";
+import { SearchResultsHeaderBar } from "@components/Channel/MessageSearchResultRow";
 import { PostComments } from "@components/Post/PostComments";
 import { FEED_COMMENTS_WIDTH } from "@components/Post/feedLayout";
-import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Stack, Typography } from "@mutualzz/ui-web";
+import { ChatCircleIcon, XIcon } from "@phosphor-icons/react";
 import type { Post } from "@stores/objects/Post";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
-import { XIcon } from "@phosphor-icons/react";
 
 interface Props {
   post: Post;
@@ -13,37 +15,33 @@ interface Props {
 }
 
 export const PostCommentsPanel = observer(({ post, onClose }: Props) => {
-  const { theme } = useTheme();
   const { t } = useTranslation("chat");
 
   return (
-    <Stack
+    <Paper
+      surfaceRole="chrome"
+      elevation={0}
       direction="column"
-      width={FEED_COMMENTS_WIDTH}
-      minWidth={FEED_COMMENTS_WIDTH}
-      height="100%"
-      flexShrink={0}
-      css={{
-        backgroundColor: theme.colors.surface,
-        borderLeft: `1px solid ${theme.typography.colors.muted}33`
-      }}
+      flex={`0 0 ${FEED_COMMENTS_WIDTH}px`}
+      overflow="hidden"
+      minHeight={0}
+      borderTop="0 !important"
+      borderRight="0 !important"
+      borderBottom="0 !important"
     >
-      <Stack
+      <SearchResultsHeaderBar
         direction="row"
-        width="100%"
-        px={2.5}
-        py={2}
         alignItems="center"
         justifyContent="space-between"
-        flexShrink={0}
-        css={{
-          borderBottom: `1px solid ${theme.typography.colors.muted}33`
-        }}
+        spacing={1}
       >
-        <Typography level="h6">
-          {t("feed.comments.title")}
-          {post.commentCount > 0 ? ` · ${post.commentCount}` : ""}
-        </Typography>
+        <Stack direction="row" alignItems="center" spacing={0.75} minWidth={0}>
+          <ChatCircleIcon weight="bold" size={16} css={{ opacity: 0.45 }} />
+          <Typography level="label-sm" weight="bold">
+            {t("feed.comments.title")}
+            {post.commentCount > 0 ? ` · ${post.commentCount}` : ""}
+          </Typography>
+        </Stack>
         <IconButton
           variant="plain"
           size="sm"
@@ -52,17 +50,15 @@ export const PostCommentsPanel = observer(({ post, onClose }: Props) => {
         >
           <XIcon />
         </IconButton>
-      </Stack>
+      </SearchResultsHeaderBar>
 
       <Stack
         flex={1}
-        px={2.5}
-        pb={2.5}
-        pt={2.5}
+        p={2.5}
         css={{ minHeight: 0, minWidth: 0, overflow: "hidden" }}
       >
         <PostComments post={post} variant="panel" autoFocus />
       </Stack>
-    </Stack>
+    </Paper>
   );
 });

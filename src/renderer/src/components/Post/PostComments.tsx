@@ -17,6 +17,7 @@ import { useMenu } from "@contexts/ContextMenu.context";
 import { Button, Divider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ExpressionType } from "@mutualzz/types";
 import { useAppStore } from "@hooks/useStores";
+import { useConfirmDelete } from "@hooks/useConfirmDelete";
 import type { Post } from "@stores/objects/Post";
 import type { PostComment } from "@stores/objects/PostComment";
 import type { Expression } from "@stores/objects/Expression";
@@ -144,7 +145,7 @@ const CommentToolbar = ({
   canReport: boolean;
   onReply: (comment: PostComment) => void;
   onCopy: () => void;
-  onDelete: () => void;
+  onDelete: (event: { shiftKey: boolean }) => void;
   onReport: () => void;
 }) => {
   const app = useAppStore();
@@ -195,7 +196,7 @@ const CommentToolbar = ({
             variant="plain"
             size="sm"
             color="danger"
-            onClick={onDelete}
+            onClick={(event) => onDelete(event)}
           >
             <TrashIcon size={14} />
           </IconButton>
@@ -239,6 +240,7 @@ const CommentRow = ({
   const { openModal } = useModal();
   const { theme } = useTheme();
   const { t } = useTranslation("chat");
+  const confirmDelete = useConfirmDelete();
 
   const copyText = () => {
     const plainText = getCommentPlainText(comment);
@@ -338,11 +340,15 @@ const CommentRow = ({
             canReport={canReport}
             onReply={onReply}
             onCopy={copyText}
-            onDelete={() => {
-              comment.delete().catch(() => {
-                return;
-              });
-            }}
+            onDelete={(event) =>
+              confirmDelete({
+                event,
+                modalId: `delete-comment-${comment.id}`,
+                title: t("feed.actions.deleteComment"),
+                description: t("feed.deleteCommentConfirm"),
+                onConfirm: () => comment.delete()
+              })
+            }
             onReport={reportComment}
           />
         </Stack>

@@ -2,6 +2,7 @@ import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
+import { formatColor } from "@mutualzz/ui-core";
 import { Button, Input, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   MarkdownInput,
@@ -174,11 +175,12 @@ export const PostComposer = observer(
     return (
       <Paper
         direction="column"
-        p={2.5}
-        spacing={2}
+        p={3}
+        spacing={2.5}
         width="100%"
         elevation={app.settings?.preferEmbossed ? 5 : 1}
-        borderRadius={8}
+        surfaceRole="card"
+        borderRadius={12}
       >
         {stickers.length > 0 && (
           <Stack
@@ -200,34 +202,40 @@ export const PostComposer = observer(
                   alt={sticker.name}
                   style={{ width: 80, height: 80, objectFit: "contain" }}
                 />
-                <IconButton
-                  variant="plain"
-                  size="sm"
-                  onClick={() => handleRemoveSticker(sticker.id)}
-                  style={{ position: "absolute", top: -4, right: -4 }}
-                  title={t("composer.removeSticker")}
-                >
-                  <XIcon size={14} />
-                </IconButton>
+                <Tooltip content={t("composer.removeSticker")}>
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    onClick={() => handleRemoveSticker(sticker.id)}
+                    style={{ position: "absolute", top: -4, right: -4 }}
+                    aria-label={t("composer.removeSticker")}
+                  >
+                    <XIcon size={14} />
+                  </IconButton>
+                </Tooltip>
               </Stack>
             ))}
           </Stack>
         )}
 
-        <MarkdownInput
-          ref={inputRef}
-          variant="plain"
-          value={content}
-          onChange={setContent}
-          placeholder={t("feed.composer.placeholder")}
-          mentions={false}
-          gifPicker
-          stickerPicker
-          onSendMessage={handleGifUrl}
-          onSelectSticker={handleSelectSticker}
-          onPasteFiles={addFiles}
-          startContent={<UserAvatar user={app.account} />}
-        />
+        <Stack direction="row" spacing={2} alignItems="flex-start">
+          <UserAvatar user={app.account} />
+          <Stack flex={1} minWidth={0}>
+            <MarkdownInput
+              ref={inputRef}
+              variant="plain"
+              value={content}
+              onChange={setContent}
+              placeholder={t("feed.composer.placeholder")}
+              mentions={false}
+              gifPicker
+              stickerPicker
+              onSendMessage={handleGifUrl}
+              onSelectSticker={handleSelectSticker}
+              onPasteFiles={addFiles}
+            />
+          </Stack>
+        </Stack>
 
         {files.length > 0 && (
           <Stack
@@ -302,24 +310,26 @@ export const PostComposer = observer(
                       </Stack>
                     </Paper>
                   )}
-                  <IconButton
-                    variant="solid"
-                    size="sm"
-                    color="danger"
-                    onClick={() => removeFile(index)}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      right: -2,
-                      zIndex: 1,
-                      minWidth: 16,
-                      width: 16,
-                      height: 16
-                    }}
-                    title={t("composer.removeAttachment")}
-                  >
-                    <XIcon size={8} />
-                  </IconButton>
+                  <Tooltip content={t("composer.removeAttachment")}>
+                    <IconButton
+                      variant="solid"
+                      size="sm"
+                      color="danger"
+                      onClick={() => removeFile(index)}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        right: -2,
+                        zIndex: 1,
+                        minWidth: 16,
+                        width: 16,
+                        height: 16
+                      }}
+                      aria-label={t("composer.removeAttachment")}
+                    >
+                      <XIcon size={8} />
+                    </IconButton>
+                  </Tooltip>
                 </div>
               );
             })}
@@ -337,22 +347,31 @@ export const PostComposer = observer(
               onChange={setScheduledFor}
             />
             {scheduledFor && (
-              <IconButton
-                size="sm"
-                onClick={() => setScheduledFor("")}
-                title={t("feed.composer.clearScheduledTime")}
-              >
-                <XIcon size={12} />
-              </IconButton>
+              <Tooltip content={t("feed.composer.clearScheduledTime")}>
+                <IconButton
+                  size="sm"
+                  onClick={() => setScheduledFor("")}
+                  aria-label={t("feed.composer.clearScheduledTime")}
+                >
+                  <XIcon size={12} />
+                </IconButton>
+              </Tooltip>
             )}
           </Stack>
         )}
 
         <Stack
           direction="row"
-          justifyContent="flex-end"
+          justifyContent="space-between"
           spacing={2.5}
           alignItems="center"
+          pt={2}
+          css={{
+            borderTop: `1px solid ${formatColor(theme.colors.neutral, {
+              alpha: 16,
+              format: "hexa"
+            })}`
+          }}
         >
           <Stack direction="row" spacing={1} alignItems="center">
             <input
@@ -381,7 +400,7 @@ export const PostComposer = observer(
             >
               <IconButton
                 onClick={() => setShowScheduler((prev) => !prev)}
-                title={t("feed.composer.schedulePost")}
+                aria-label={t("feed.composer.schedulePost")}
               >
                 <CalendarPlusIcon weight={showScheduler ? "fill" : "regular"} />
               </IconButton>

@@ -17,7 +17,9 @@ interface FeedCommentsContextValue {
   openComments: (postId: string, ref: HTMLElement | null) => void;
 }
 
-const FeedCommentsContext = createContext<FeedCommentsContextValue | null>(null);
+const FeedCommentsContext = createContext<FeedCommentsContextValue | null>(
+  null
+);
 
 export function useFeedComments() {
   const ctx = useContext(FeedCommentsContext);
@@ -78,8 +80,13 @@ export const FeedCommentsLayout = observer(
           openComments
         }}
       >
-        <Stack direction="row" width="100%" height="100%" css={{ minHeight: 0 }}>
-          <Stack flex={1} css={{ minWidth: 0, minHeight: 0 }}>
+        <Stack
+          direction="row"
+          width="100%"
+          height="100%"
+          css={{ minHeight: 0 }}
+        >
+          <Stack flex={1} p={2.5} css={{ minWidth: 0, minHeight: 0 }}>
             {children}
           </Stack>
           {commentsPost && (

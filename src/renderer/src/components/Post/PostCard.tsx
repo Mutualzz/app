@@ -6,11 +6,14 @@ import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/Markdown
 import { useFeedComments } from "@components/Post/FeedCommentsLayout";
 import { PostFeedActions } from "@components/Post/PostFeedActions";
 import { PostFeedHeader } from "@components/Post/PostFeedHeader";
+import { PostHashtags } from "@components/Post/PostHashtags";
 import { useAppStore } from "@hooks/useStores";
 import { ExpressionType } from "@mutualzz/types";
-import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Stack } from "@mutualzz/ui-web";
 import type { Post } from "@stores/objects/Post";
 import { observer } from "mobx-react-lite";
+import { useMenu } from "@contexts/ContextMenu.context";
+import { postToolbarHoverCss } from "@components/Post/PostToolbar";
 import { useRef } from "react";
 
 const GIF_URL_PATTERN =
@@ -21,16 +24,16 @@ interface Props {
 }
 
 export const PostCard = observer(({ post }: Props) => {
-  const { theme } = useTheme();
   const app = useAppStore();
   const { commentsPostId, openComments } = useFeedComments();
   const containerRef = useRef<HTMLDivElement>(null);
+  const { openContextMenu } = useMenu();
 
   const stickerExpressions = post.expressions.filter(
-    (e) => e.type === ExpressionType.Sticker
+    (expression) => expression.type === ExpressionType.Sticker
   );
 
-  const hasGifEmbed = post.embeds.some((e) => e.type === "gifv");
+  const hasGifEmbed = post.embeds.some((embed) => embed.type === "gifv");
   const isOnlyGifUrl =
     hasGifEmbed &&
     !!post.content &&
@@ -41,13 +44,23 @@ export const PostCard = observer(({ post }: Props) => {
     <Paper
       ref={containerRef}
       direction="column"
-      elevation={app.settings?.preferEmbossed ? 4 : 0}
+      elevation={app.settings?.preferEmbossed ? 5 : 1}
+      surfaceRole="card"
       width="100%"
       overflow="hidden"
       borderRadius={12}
+      css={postToolbarHoverCss}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openContextMenu(event, { type: "post", post });
+      }}
     >
       <Stack direction="column" spacing={2.5} p={3} width="100%">
         <PostFeedHeader post={post} />
+
+        {post.content && !isOnlyGifUrl && (
+          <MarkdownRenderer value={post.content} />
+        )}
 
         {stickerExpressions.length > 0 && (
           <Stack direction="row" spacing={1} flexWrap="wrap">
@@ -55,10 +68,6 @@ export const PostCard = observer(({ post }: Props) => {
               <MessageSticker key={sticker.id} sticker={sticker} size={64} />
             ))}
           </Stack>
-        )}
-
-        {post.content && !isOnlyGifUrl && (
-          <MarkdownRenderer value={post.content} />
         )}
 
         {post.embeds.length > 0 && (
@@ -77,26 +86,12 @@ export const PostCard = observer(({ post }: Props) => {
           </Stack>
         )}
 
-        {post.hashtags.length > 0 && (
-          <Stack direction="row" spacing={1.5} flexWrap="wrap">
-            {post.hashtags.map((hashtag) => (
-              <Typography
-                key={hashtag.id}
-                level="body-sm"
-                textColor={theme.colors.info}
-              >
-                #{hashtag.tag}
-              </Typography>
-            ))}
-          </Stack>
-        )}
+        <PostHashtags post={post} />
 
         <PostFeedActions
           post={post}
           commentsActive={commentsPostId === post.id}
-          onOpenComments={() =>
-            openComments(post.id, containerRef.current)
-          }
+          onOpenComments={() => openComments(post.id, containerRef.current)}
         />
       </Stack>
     </Paper>

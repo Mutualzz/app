@@ -1,77 +1,71 @@
-import {
-  SidebarRailDivider,
-  SidebarRailIconItem,
-  SidebarRailLogo,
-  SidebarRailPaper,
-  SidebarRailScroll
-} from "@components/Navigation/SidebarRail";
-import { useAppStore } from "@hooks/useStores";
+import { Button } from "@components/Button";
+import { QuickSwitcherButton } from "@components/QuickSwitcher/QuickSwitcherButton";
+import { Stack } from "@mutualzz/ui-web";
 import {
   BookmarkSimpleIcon,
   ScribbleIcon,
   UsersIcon
 } from "@phosphor-icons/react";
-import { navigateToMode } from "@utils/index";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { modeKeyFromPath } from "@mutualzz/types";
 import { observer } from "mobx-react-lite";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+
+type FeedPath = "/feed" | "/feed/friends" | "/feed/saved";
+
+interface FeedNavItem {
+  path: FeedPath;
+  label: string;
+  icon: ReactNode;
+  isActive: (pathname: string) => boolean;
+}
 
 export const FeedSidebar = observer(() => {
   const { t } = useTranslation("chat");
-  const { t: tSpace } = useTranslation("space");
-  const app = useAppStore();
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname
   });
 
-  const onFeedHome = pathname === "/feed" || pathname === "/feed/";
-  const onFeedFriends = pathname.startsWith("/feed/friends");
-  const onFeedSaved = pathname.startsWith("/feed/saved");
-
-  const lastMode = modeKeyFromPath(app.navigation.lastRoute ?? "");
-  const chatMode = lastMode === "spaces" ? "spaces" : "@me";
-
-  const chatLabel =
-    chatMode === "@me"
-      ? tSpace("sidebar.directMessages")
-      : tSpace("sidebar.spaces");
+  const items: FeedNavItem[] = [
+    {
+      path: "/feed",
+      label: t("feed.sidebar.explore"),
+      icon: <ScribbleIcon weight="fill" />,
+      isActive: (currentPath) =>
+        currentPath === "/feed" || currentPath === "/feed/"
+    },
+    {
+      path: "/feed/friends",
+      label: t("feed.sidebar.friends"),
+      icon: <UsersIcon weight="fill" />,
+      isActive: (currentPath) => currentPath.startsWith("/feed/friends")
+    },
+    {
+      path: "/feed/saved",
+      label: t("feed.sidebar.saves"),
+      icon: <BookmarkSimpleIcon weight="fill" />,
+      isActive: (currentPath) => currentPath.startsWith("/feed/saved")
+    }
+  ];
 
   return (
-    <SidebarRailPaper>
-      <SidebarRailLogo
-        tooltip={chatLabel}
-        onClick={() => navigateToMode(app, navigate, chatMode)}
-      />
-
-      <SidebarRailDivider />
-
-      <SidebarRailScroll>
-        <SidebarRailIconItem
-          label={t("feed.sidebar.explore")}
-          active={onFeedHome}
-          onClick={() => navigate({ to: "/feed", replace: true })}
-        >
-          <ScribbleIcon weight="fill" />
-        </SidebarRailIconItem>
-
-        <SidebarRailIconItem
-          label={t("feed.sidebar.friends")}
-          active={onFeedFriends}
-          onClick={() => navigate({ to: "/feed/friends", replace: true })}
-        >
-          <UsersIcon weight="fill" />
-        </SidebarRailIconItem>
-
-        <SidebarRailIconItem
-          label={t("feed.sidebar.saves")}
-          active={onFeedSaved}
-          onClick={() => navigate({ to: "/feed/saved", replace: true })}
-        >
-          <BookmarkSimpleIcon weight="fill" />
-        </SidebarRailIconItem>
-      </SidebarRailScroll>
-    </SidebarRailPaper>
+    <Stack width="100%" height="100%" minHeight={0} direction="column">
+      <Stack direction="column" p={1.75} spacing={1.25}>
+        <QuickSwitcherButton />
+        {items.map((item) => (
+          <Button
+            key={item.path}
+            fullWidth
+            startDecorator={item.icon}
+            horizontalAlign="left"
+            variant={item.isActive(pathname) ? "soft" : "plain"}
+            onClick={() => navigate({ to: item.path })}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </Stack>
+    </Stack>
   );
 });

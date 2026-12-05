@@ -1,4 +1,5 @@
 import { IconButton } from "@components/IconButton";
+import { Tooltip } from "@components/Tooltip";
 import { Paper } from "@components/Paper";
 import { MessageSticker } from "@components/Message/MessageSticker";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
@@ -6,17 +7,14 @@ import { useFeedComments } from "@components/Post/FeedCommentsLayout";
 import { FEED_MEDIA_ASPECT_RATIO } from "@components/Post/feedLayout";
 import { PostFeedActions } from "@components/Post/PostFeedActions";
 import { PostFeedHeader } from "@components/Post/PostFeedHeader";
+import { PostHashtags } from "@components/Post/PostHashtags";
 import { useAppStore } from "@hooks/useStores";
-import {
-  Popover,
-  Slider,
-  Stack,
-  Typography,
-  useTheme
-} from "@mutualzz/ui-web";
+import { Popover, Slider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { type APIAttachment, ExpressionType } from "@mutualzz/types";
 import type { Post } from "@stores/objects/Post";
 import { observer } from "mobx-react-lite";
+import { useMenu } from "@contexts/ContextMenu.context";
+import { postToolbarHoverCss } from "@components/Post/PostToolbar";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -72,7 +70,9 @@ const MediaSlide = ({
 
     const video = videoRef.current;
     if (isVisible && !userPaused) {
-      video.play().catch(() => { return; });
+      video.play().catch(() => {
+        return;
+      });
     } else {
       video.pause();
     }
@@ -148,6 +148,7 @@ export const MediaPostCard = observer(({ post }: Props) => {
   const { t } = useTranslation("chat");
   const { commentsPostId, openComments } = useFeedComments();
   const containerRef = useRef<HTMLDivElement>(null);
+  const { openContextMenu } = useMenu();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
@@ -155,19 +156,22 @@ export const MediaPostCard = observer(({ post }: Props) => {
   const media = post.attachments;
   const hasVideo = media.some((a) => a.contentType.startsWith("video/"));
   const stickerExpressions = post.expressions.filter(
-    (e) => e.type === ExpressionType.Sticker
+    (expression) => expression.type === ExpressionType.Sticker
   );
 
   const onScroll = () => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    setActiveIndex(Math.round(el.scrollLeft / el.clientWidth));
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    setActiveIndex(Math.round(scroller.scrollLeft / scroller.clientWidth));
   };
 
   const scrollToIndex = (index: number) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollTo({
+      left: index * scroller.clientWidth,
+      behavior: "smooth"
+    });
   };
 
   return (
@@ -177,12 +181,18 @@ export const MediaPostCard = observer(({ post }: Props) => {
       width="100%"
       overflow="hidden"
       borderRadius={12}
-      elevation={app.settings?.preferEmbossed ? 4 : 0}
+      surfaceRole="card"
+      elevation={app.settings?.preferEmbossed ? 5 : 1}
+      css={postToolbarHoverCss}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openContextMenu(event, { type: "post", post });
+      }}
     >
       <Stack direction="column" spacing={2.5} p={3} width="100%">
         <PostFeedHeader post={post} />
 
-        {post.content && <MarkdownRenderer value={post.content} level="body-sm" />}
+        {post.content && <MarkdownRenderer value={post.content} />}
 
         {stickerExpressions.length > 0 && (
           <Stack direction="row" spacing={1} flexWrap="wrap">
@@ -278,13 +288,15 @@ export const MediaPostCard = observer(({ post }: Props) => {
                 zIndex: 2
               }}
               trigger={
-                <IconButton
-                  size="sm"
-                  variant="soft"
-                  title={t("feed.media.volume")}
-                >
-                  {volume === 0 ? <SpeakerSlashIcon /> : <SpeakerHighIcon />}
-                </IconButton>
+                <Tooltip content={t("feed.media.volume")}>
+                  <IconButton
+                    size="sm"
+                    variant="soft"
+                    aria-label={t("feed.media.volume")}
+                  >
+                    {volume === 0 ? <SpeakerSlashIcon /> : <SpeakerHighIcon />}
+                  </IconButton>
+                </Tooltip>
               }
             >
               <Stack direction="column" alignItems="center" spacing={0.5} p={1}>
@@ -295,7 +307,7 @@ export const MediaPostCard = observer(({ post }: Props) => {
                     max={1}
                     step={0.01}
                     value={volume}
-                    onChange={(_, val) => setVolume(val as number)}
+                    onChange={(_, value) => setVolume(value as number)}
                     size="sm"
                   />
                 </div>
@@ -307,19 +319,7 @@ export const MediaPostCard = observer(({ post }: Props) => {
           )}
         </Stack>
 
-        {post.hashtags.length > 0 && (
-          <Stack direction="row" spacing={1.5} flexWrap="wrap">
-            {post.hashtags.map((hashtag) => (
-              <Typography
-                key={hashtag.id}
-                level="body-sm"
-                textColor={theme.colors.info}
-              >
-                #{hashtag.tag}
-              </Typography>
-            ))}
-          </Stack>
-        )}
+        <PostHashtags post={post} />
 
         <PostFeedActions
           post={post}

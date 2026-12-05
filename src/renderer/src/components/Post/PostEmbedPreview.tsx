@@ -26,6 +26,57 @@ interface Props {
 
 const THUMB_SIZE = 64;
 const MAX_VISIBLE_ATTACHMENTS = 4;
+const SINGLE_MEDIA_MAX_HEIGHT = 200;
+const SINGLE_MEDIA_DEFAULT_ASPECT_RATIO = 16 / 9;
+
+const isMediaAttachment = (attachment: APIAttachment) =>
+  attachment.contentType.startsWith("image/") ||
+  attachment.contentType.startsWith("video/");
+
+const SingleMediaPreview = ({ attachment }: { attachment: APIAttachment }) => {
+  const isVideo = attachment.contentType.startsWith("video/");
+  const aspectRatio =
+    attachment.width && attachment.height
+      ? attachment.width / attachment.height
+      : SINGLE_MEDIA_DEFAULT_ASPECT_RATIO;
+  const mediaCss = {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover" as const,
+    display: "block"
+  };
+
+  return (
+    <Box
+      position="relative"
+      width="100%"
+      maxHeight={SINGLE_MEDIA_MAX_HEIGHT}
+      borderRadius={8}
+      overflow="hidden"
+      css={{ aspectRatio, background: "rgba(255, 255, 255, 0.06)" }}
+    >
+      {isVideo ? (
+        <>
+          <video src={attachment.url} muted preload="metadata" css={mediaCss} />
+          <Stack
+            position="absolute"
+            top={0}
+            left={0}
+            right={0}
+            bottom={0}
+            alignItems="center"
+            justifyContent="center"
+            css={{ background: "rgba(0, 0, 0, 0.25)" }}
+          >
+            <PlayIcon weight="fill" color="#fff" size={32} />
+          </Stack>
+        </>
+      ) : (
+        <img src={attachment.url} alt={attachment.filename} css={mediaCss} />
+      )}
+    </Box>
+  );
+};
 
 const AttachmentThumb = ({
   attachment,
@@ -232,6 +283,9 @@ export const PostEmbedPreview = observer(
               overflow: "hidden"
             }}
           />
+        ) : post.attachments.length === 1 &&
+          isMediaAttachment(post.attachments[0]) ? (
+          <SingleMediaPreview attachment={post.attachments[0]} />
         ) : (
           post.attachments.length > 0 && (
             <Stack direction="row" spacing={1}>
