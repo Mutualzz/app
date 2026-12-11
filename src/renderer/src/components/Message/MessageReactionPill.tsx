@@ -11,12 +11,12 @@ import { useTranslation } from "react-i18next";
 
 const REACTION_TOOLTIP_USER_LIMIT = 3;
 
-const TooltipBody = styled("span")({
+const TooltipBody = styled("span")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  gap: 12,
+  gap: theme.spacing(3),
   maxWidth: 260
-});
+}));
 
 const TooltipText = styled("span")({
   minWidth: 0,
@@ -32,9 +32,9 @@ const ReactionPill = styled("button")<{ active?: boolean }>(
   ({ theme, active }) => ({
     display: "inline-flex",
     alignItems: "center",
-    gap: 6,
+    gap: theme.spacing(1.5),
     height: 28,
-    padding: "0 8px",
+    padding: `0 ${theme.spacing(2)}`,
     borderRadius: 8,
     border: `1px solid ${
       active

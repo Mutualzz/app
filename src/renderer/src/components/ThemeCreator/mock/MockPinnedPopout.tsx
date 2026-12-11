@@ -48,7 +48,7 @@ export const MockPinnedPopout = observer(({ person }: Props) => {
       position="absolute"
       top="100%"
       left="50%"
-      mt="10px"
+      mt={2.5}
       p={0}
       width={PINNED_PANEL_WIDTH_PX}
       maxWidth={PINNED_PANEL_WIDTH_PX}
@@ -86,7 +86,10 @@ export const MockPinnedPopout = observer(({ person }: Props) => {
           position="relative"
           minWidth={0}
           overflow="hidden"
-          css={{ padding: "12px 16px", gap: 8 }}
+          css={{
+            padding: `${theme.spacing(3)} ${theme.spacing(4)}`,
+            gap: theme.spacing(2)
+          }}
         >
           <Stack
             direction="row"

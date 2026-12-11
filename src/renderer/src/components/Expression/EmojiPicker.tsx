@@ -110,7 +110,7 @@ const TopTabBar = styled(Stack)(({ theme }) => ({
 const TopTabButton = styled("button")<{ active?: boolean }>(
   ({ theme, active }) => ({
     flex: 1,
-    padding: "10px 0",
+    padding: `${theme.spacing(2.5)} 0`,
     background: "none",
     border: "none",
     borderBottom: `2px solid ${active ? theme.colors.primary : "transparent"}`,
@@ -135,8 +135,8 @@ const SearchInput = styled("input")(({ theme }) => ({
 
 const SearchWrapper = styled(Stack)(({ theme }) => ({
   borderRadius: 8,
-  padding: "6px 10px",
-  gap: 6,
+  padding: `${theme.spacing(1.5)} ${theme.spacing(2.5)}`,
+  gap: theme.spacing(1.5),
   alignItems: "center",
   background: theme.colors.surface,
   flex: 1
@@ -154,8 +154,8 @@ const Sidebar = styled(Stack)(({ theme }) => ({
   overflowY: "auto",
   overflowX: "hidden",
   borderRight: `1px solid ${theme.colors.surface}`,
-  padding: "4px 0",
-  gap: 2,
+  padding: `${theme.spacing(1)} 0`,
+  gap: theme.spacing(0.5),
   scrollbarWidth: "none",
   "&::-webkit-scrollbar": { display: "none" },
   alignItems: "center"
@@ -183,20 +183,20 @@ const SidebarBtn = styled("button")<{ active?: boolean }>(
   })
 );
 
-const ScrollArea = styled("div")({
+const ScrollArea = styled("div")(({ theme }) => ({
   flex: 1,
   overflowY: "auto",
   overflowX: "hidden",
-  padding: "0 8px 8px",
+  padding: `0 ${theme.spacing(2)} ${theme.spacing(2)}`,
   scrollbarWidth: "thin",
   "&::-webkit-scrollbar": { width: 4 }
-});
+}));
 
-const EmojiGrid = styled("div")({
+const EmojiGrid = styled("div")(({ theme }) => ({
   display: "flex",
   flexWrap: "wrap",
-  gap: 2
-});
+  gap: theme.spacing(0.5)
+}));
 
 const EmojiBtn = styled("button")(({ theme }) => ({
   display: "inline-flex",
@@ -214,14 +214,14 @@ const EmojiBtn = styled("button")(({ theme }) => ({
   "&:hover": { background: theme.colors.surface }
 }));
 
-const SectionLabel = styled(Typography)({
+const SectionLabel = styled(Typography)(({ theme }) => ({
   display: "block",
-  padding: "10px 2px 4px",
+  padding: `${theme.spacing(2.5)} ${theme.spacing(0.5)} ${theme.spacing(1)}`,
   fontSize: 11,
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.05em"
-});
+}));
 
 const CustomEmojiImg = styled("img")({
   width: EMOJI_SIZE,
@@ -237,10 +237,10 @@ const SkinTonePopover = styled(Stack)(({ theme }) => ({
   transform: "translateY(-50%)",
   background: theme.colors.background,
   borderRadius: 20,
-  padding: "4px 8px",
+  padding: `${theme.spacing(1)} ${theme.spacing(2)}`,
   boxShadow: "0 2px 12px rgba(0,0,0,0.25)",
   zIndex: 10,
-  gap: 4,
+  gap: theme.spacing(1),
   alignItems: "center",
   border: `1px solid ${theme.colors.surface}`
 }));
@@ -655,7 +655,9 @@ export const EmojiPicker = observer(
                 direction="row"
                 alignItems="center"
                 gap={2}
-                padding="8px 8px 6px"
+                pt={2}
+                px={2}
+                pb={1.5}
                 flexShrink={0}
               >
                 <SearchWrapper direction="row">
@@ -744,9 +746,9 @@ export const EmojiPicker = observer(
                           key={`divider-${i}`}
                           lineColor="neutral"
                           css={{
-                            margin: "4px 6px",
+                            margin: `${theme.spacing(1)} ${theme.spacing(1.5)}`,
                             opacity: 0.3,
-                            width: "calc(100% - 12px)"
+                            width: `calc(100% - ${theme.spacing(3)})`
                           }}
                         />
                       ) : (
@@ -971,8 +973,10 @@ export const EmojiPicker = observer(
                           <Stack
                             direction="row"
                             alignItems="center"
-                            gap={6}
-                            padding="10px 2px 4px"
+                            gap={1.5}
+                            pt={2.5}
+                            px={0.5}
+                            pb={1}
                           >
                             <SectionLabel
                               textColor="muted"
@@ -1003,7 +1007,10 @@ export const EmojiPicker = observer(
                       {hasCustom && (
                         <Divider
                           lineColor="neutral"
-                          css={{ margin: "8px 0", opacity: 0.3 }}
+                          css={{
+                            margin: `${theme.spacing(2)} 0`,
+                            opacity: 0.3
+                          }}
                         />
                       )}
 

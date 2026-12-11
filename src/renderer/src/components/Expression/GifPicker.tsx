@@ -49,11 +49,11 @@ export interface GifPickerProps {
   onSelectGif?: (gif: GifResult) => void;
 }
 
-const GifGrid = styled("div")({
+const GifGrid = styled("div")(({ theme }) => ({
   display: "grid",
   gridTemplateColumns: "1fr 1fr",
-  gap: 4
-});
+  gap: theme.spacing(1)
+}));
 
 const GifButton = styled("button")(({ theme }) => ({
   display: "block",
@@ -92,8 +92,8 @@ const GifItemWrapper = styled("div")({
 const FavoriteBtn = styled("button")<{ favorited?: boolean }>(
   ({ theme, favorited }) => ({
     position: "absolute",
-    top: 4,
-    right: 4,
+    top: theme.spacing(1),
+    right: theme.spacing(1),
     width: 22,
     height: 22,
     display: "flex",
@@ -113,12 +113,12 @@ const FavoriteBtn = styled("button")<{ favorited?: boolean }>(
   })
 );
 
-const TagGrid = styled("div")({
+const TagGrid = styled("div")(({ theme }) => ({
   display: "grid",
   gridTemplateColumns: "1fr 1fr",
-  gap: 4,
-  padding: "4px 0 8px"
-});
+  gap: theme.spacing(1),
+  padding: `${theme.spacing(1)} 0 ${theme.spacing(2)}`
+}));
 
 const TagButton = styled("button")(({ theme }) => ({
   position: "relative",
@@ -156,14 +156,14 @@ const TagLabel = styled("span")(({ theme }) => ({
   zIndex: 1
 }));
 
-const ScrollArea = styled("div")({
+const ScrollArea = styled("div")(({ theme }) => ({
   flex: 1,
   overflowY: "auto",
   overflowX: "hidden",
-  padding: "0 8px 8px",
+  padding: `0 ${theme.spacing(2)} ${theme.spacing(2)}`,
   scrollbarWidth: "thin",
   "&::-webkit-scrollbar": { width: 4 }
-});
+}));
 
 const SearchInput = styled("input")(({ theme }) => ({
   width: "100%",
@@ -177,27 +177,27 @@ const SearchInput = styled("input")(({ theme }) => ({
 
 const SearchWrapper = styled(Stack)(({ theme }) => ({
   borderRadius: 8,
-  padding: "6px 10px",
-  gap: 6,
+  padding: `${theme.spacing(1.5)} ${theme.spacing(2.5)}`,
+  gap: theme.spacing(1.5),
   alignItems: "center",
   background: theme.colors.surface,
   flex: 1
 }));
 
-const SectionLabel = styled(Typography)({
+const SectionLabel = styled(Typography)(({ theme }) => ({
   display: "block",
-  padding: "10px 2px 4px",
+  padding: `${theme.spacing(2.5)} ${theme.spacing(0.5)} ${theme.spacing(1)}`,
   fontSize: 11,
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.05em"
-});
+}));
 
 const GifResultsFooter = ({ context }: { context: GifResultsContext }) => {
   if (!context.isFetchingNextPage) return null;
 
   return (
-    <Stack alignItems="center" justifyContent="center" padding="16px 0">
+    <Stack alignItems="center" justifyContent="center" py={4}>
       <Typography level="body-sm" textColor="muted">
         {context.loadingLabel}
       </Typography>
@@ -404,8 +404,10 @@ export const GifPicker = observer(({ onSelectGif }: GifPickerProps) => {
                 <Stack
                   direction="row"
                   alignItems="center"
-                  gap={6}
-                  padding="6px 2px 8px"
+                  gap={1.5}
+                  pt={1.5}
+                  px={0.5}
+                  pb={2}
                   flexShrink={0}
                 >
                   <SectionLabel textColor="muted" css={{ padding: "0" }}>
@@ -471,11 +473,7 @@ export const GifPicker = observer(({ onSelectGif }: GifPickerProps) => {
               : !isLoading &&
                 debouncedSearch &&
                 !viewingFavorites && (
-                  <Stack
-                    alignItems="center"
-                    justifyContent="center"
-                    padding="40px 0"
-                  >
+                  <Stack alignItems="center" justifyContent="center" py={10}>
                     <Typography level="body-sm" textColor="muted">
                       {t("picker.noGifsFor", { query: debouncedSearch })}
                     </Typography>

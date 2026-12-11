@@ -50,11 +50,9 @@ function SupportTicketsLayout() {
               direction="row"
               alignItems="center"
               flexShrink={0}
-              css={{
-                minHeight: 64,
-                padding: "10px 14px",
-                borderBottom: ticketDividerLine
-              }}
+              py={2.5}
+              px={3.5}
+              css={{ minHeight: 64, borderBottom: ticketDividerLine }}
             >
               <Button
                 fullWidth

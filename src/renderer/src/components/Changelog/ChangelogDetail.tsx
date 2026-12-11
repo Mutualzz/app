@@ -46,9 +46,9 @@ export const ChangelogDetail = ({
             px={1.1}
             py={0.4}
             borderRadius={999}
+            border={`1px solid ${mixTransparent(themeColorVar("primary"), 26)}`}
             css={{
               backgroundColor: primarySoft,
-              border: `1px solid ${mixTransparent(themeColorVar("primary"), 26)}`,
               color: themeColorVar("primary"),
               backdropFilter: hasImage ? "blur(8px)" : undefined
             }}
@@ -92,7 +92,7 @@ export const ChangelogDetail = ({
           width="100%"
           position="relative"
           overflow="hidden"
-          css={{ flexShrink: 0 }}
+          flexShrink={0}
         >
           <img
             src={changelog.imageUrl!}
@@ -129,8 +129,8 @@ export const ChangelogDetail = ({
           px={3.25}
           pt={3.25}
           pb={1}
+          flexShrink={0}
           css={{
-            flexShrink: 0,
             background: `radial-gradient(90% 120% at 12% -10%, ${primarySoft} 0%, transparent 58%), radial-gradient(70% 90% at 100% 0%, ${mixTransparent(themeColorVar("primary"), 8)} 0%, transparent 55%)`
           }}
         >
@@ -151,17 +151,17 @@ export const ChangelogDetail = ({
           direction="column"
           p={1.75}
           borderRadius={14}
+          width="100%"
+          border={`1px solid ${dividerColor}`}
           css={{
-            width: "100%",
-            backgroundColor: mixTransparent(themeColorVar("neutral"), 6),
-            border: `1px solid ${dividerColor}`
+            backgroundColor: mixTransparent(themeColorVar("neutral"), 6)
           }}
         >
           <MarkdownRenderer value={changelog.body} />
         </Stack>
 
         {footer ? (
-          <Stack pt={0.25} css={{ borderTop: `1px solid ${dividerColor}` }}>
+          <Stack pt={0.25} borderTop={`1px solid ${dividerColor}`}>
             {footer}
           </Stack>
         ) : null}

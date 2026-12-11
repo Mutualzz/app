@@ -15,20 +15,20 @@ import { useTranslation } from "react-i18next";
 
 const STICKER_SIZE = 72;
 
-const ScrollArea = styled("div")({
+const ScrollArea = styled("div")(({ theme }) => ({
   flex: 1,
   overflowY: "auto",
   overflowX: "hidden",
-  padding: "0 8px 8px",
+  padding: `0 ${theme.spacing(2)} ${theme.spacing(2)}`,
   scrollbarWidth: "thin",
   "&::-webkit-scrollbar": { width: 4 }
-});
+}));
 
-const StickerGrid = styled("div")({
+const StickerGrid = styled("div")(({ theme }) => ({
   display: "flex",
   flexWrap: "wrap",
-  gap: 6
-});
+  gap: theme.spacing(1.5)
+}));
 
 const StickerBtn = styled("button")(({ theme }) => ({
   display: "inline-flex",
@@ -65,21 +65,21 @@ const SearchInput = styled("input")(({ theme }) => ({
 
 const SearchWrapper = styled(Stack)(({ theme }) => ({
   borderRadius: 8,
-  padding: "6px 10px",
-  gap: 6,
+  padding: `${theme.spacing(1.5)} ${theme.spacing(2.5)}`,
+  gap: theme.spacing(1.5),
   alignItems: "center",
   background: theme.colors.surface,
   flex: 1
 }));
 
-const SectionLabel = styled(Typography)({
+const SectionLabel = styled(Typography)(({ theme }) => ({
   display: "block",
-  padding: "10px 2px 4px",
+  padding: `${theme.spacing(2.5)} ${theme.spacing(0.5)} ${theme.spacing(1)}`,
   fontSize: 11,
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.05em"
-});
+}));
 
 const EmptyPane = styled(Stack)(({ theme }) => ({
   flex: 1,
@@ -87,7 +87,7 @@ const EmptyPane = styled(Stack)(({ theme }) => ({
   justifyContent: "center",
   color: theme.typography.colors.muted,
   fontSize: 13,
-  padding: 24
+  padding: theme.spacing(6)
 }));
 
 export interface StickerPickerProps {
@@ -113,7 +113,7 @@ export const StickerPicker = observer(
     const myStickers = app.expressions.stickers
       .filter((s) => !s.spaceId && s.authorId === meId)
       .filter((s) =>
-        profileMode ? true : canUseSticker(meId, s, me, channel),
+        profileMode ? true : canUseSticker(meId, s, me, channel)
       );
 
     const spaceStickerGroups = app.spaces.all
@@ -122,8 +122,8 @@ export const StickerPicker = observer(
         stickers: Array.from(space.expressions.values()).filter(
           (e) =>
             e.type === ExpressionType.Sticker &&
-            (profileMode || canUseSticker(meId, e, me, channel)),
-        ),
+            (profileMode || canUseSticker(meId, e, me, channel))
+        )
       }))
       .filter((g) => g.stickers.length > 0);
 
@@ -174,7 +174,9 @@ export const StickerPicker = observer(
         <Stack
           direction="row"
           alignItems="center"
-          padding="8px 8px 6px"
+          pt={2}
+          px={2}
+          pb={1.5}
           flexShrink={0}
         >
           <SearchWrapper direction="row">

@@ -30,7 +30,9 @@ export const TicketReplyBox = ({
       direction="row"
       alignItems="flex-end"
       flexShrink={0}
-      css={{ gap: 10, padding: 14, borderTop: ticketDividerLine }}
+      gap={2.5}
+      p={3.5}
+      css={{ borderTop: ticketDividerLine }}
     >
       <Textarea
         value={value}

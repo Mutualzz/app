@@ -49,14 +49,12 @@ function SupportPage() {
         flex={1}
         minHeight={0}
         overflow="auto"
-        css={{ gap: 32, padding: "36px 28px 24px" }}
+        gap={8}
+        pt={9}
+        px={7}
+        pb={6}
       >
-        <Stack
-          direction="column"
-          alignItems="center"
-          flexShrink={0}
-          css={{ gap: 12 }}
-        >
+        <Stack direction="column" alignItems="center" flexShrink={0} gap={3}>
           <Typography level="h3" textAlign="center">
             {t("support.pageTitle")}
           </Typography>
@@ -72,7 +70,8 @@ function SupportPage() {
             direction="row"
             justifyContent="center"
             flexWrap="wrap"
-            css={{ gap: 10, marginTop: 8 }}
+            gap={2.5}
+            mt={2}
           >
             {isLoggedIn ? (
               <>
@@ -136,7 +135,8 @@ function SupportPage() {
           direction="column"
           alignItems="center"
           flexShrink={0}
-          css={{ gap: 6, marginTop: "auto" }}
+          gap={1.5}
+          css={{ marginTop: "auto" }}
         >
           <Typography level="body-sm" textColor="muted" textAlign="center">
             {isLoggedIn
@@ -169,7 +169,7 @@ function SupportPage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Stack direction="column" flexShrink={0} css={{ gap: 12 }}>
+    <Stack direction="column" flexShrink={0} gap={3}>
       <Typography level="title-md" fontWeight={700}>
         {title}
       </Typography>

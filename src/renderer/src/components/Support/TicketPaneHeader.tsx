@@ -27,12 +27,10 @@ export const TicketPaneHeader = ({
       direction="row"
       alignItems="center"
       flexShrink={0}
-      css={{
-        gap: 12,
-        minHeight: 64,
-        padding: "10px 20px",
-        borderBottom: ticketDividerLine
-      }}
+      gap={3}
+      py={2.5}
+      px={5}
+      css={{ minHeight: 64, borderBottom: ticketDividerLine }}
     >
       {narrow && (
         <Tooltip content={t("back")}>
@@ -41,7 +39,7 @@ export const TicketPaneHeader = ({
           </IconButton>
         </Tooltip>
       )}
-      <Stack direction="column" flex={1} minWidth={0} css={{ gap: 2 }}>
+      <Stack direction="column" flex={1} minWidth={0} gap={0.5}>
         <Typography
           level="title-md"
           fontWeight={700}

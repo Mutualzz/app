@@ -24,7 +24,9 @@ export const SupportHeader = observer(({ title, onBack }: Props) => {
       alignItems="center"
       flexShrink={0}
       width="100%"
-      css={{ gap: 12, padding: "14px 4px" }}
+      gap={3}
+      py={3.5}
+      px={1}
     >
       {onBack ? (
         <Tooltip content={t("back")}>

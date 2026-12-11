@@ -1,4 +1,4 @@
-import { Divider } from "@mutualzz/ui-web";
+import { Divider, useTheme } from "@mutualzz/ui-web";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 
@@ -8,6 +8,7 @@ interface Props {
 
 export const MessageDateSeparator = ({ date }: Props) => {
   const { t } = useTranslation("chat");
+  const { theme } = useTheme();
 
   const label = (() => {
     const d = dayjs(date);
@@ -25,8 +26,8 @@ export const MessageDateSeparator = ({ date }: Props) => {
       textColor="accent"
       aria-label={label}
       css={{
-        margin: "8px 0",
-        padding: "0 16px",
+        margin: `${theme.spacing(2)} 0`,
+        padding: `0 ${theme.spacing(4)}`,
         opacity: 0.75,
         flex: "0 0 auto",
         flexShrink: 0,

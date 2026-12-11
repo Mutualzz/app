@@ -13,7 +13,7 @@ export const SupportFaq = () => {
   const { t } = useTranslation("common");
 
   return (
-    <Stack direction="column" css={{ gap: 8 }}>
+    <Stack direction="column" gap={2}>
       {faqKeys.map((key) => (
         <details
           key={key}
@@ -24,11 +24,11 @@ export const SupportFaq = () => {
           }}
         >
           <summary
-            css={{
+            css={(theme) => ({
               display: "flex",
               alignItems: "center",
-              gap: 12,
-              padding: "13px 16px",
+              gap: theme.spacing(3),
+              padding: `${theme.spacing(3.25)} ${theme.spacing(4)}`,
               borderRadius: 12,
               cursor: "pointer",
               listStyle: "none",
@@ -43,7 +43,7 @@ export const SupportFaq = () => {
                 outline: `2px solid ${themeColorVar("primary")}`,
                 outlineOffset: -2
               }
-            }}
+            })}
           >
             <Typography level="body-md" fontWeight={600} css={{ flex: 1 }}>
               {t(`support.faqItems.${key}.q`)}
@@ -59,7 +59,11 @@ export const SupportFaq = () => {
               <CaretDownIcon weight="bold" aria-hidden />
             </span>
           </summary>
-          <div css={{ padding: "0 16px 14px" }}>
+          <div
+            css={(theme) => ({
+              padding: `0 ${theme.spacing(4)} ${theme.spacing(3.5)}`
+            })}
+          >
             <Typography level="body-sm" textColor="secondary">
               {t(`support.faqItems.${key}.a`)}
             </Typography>

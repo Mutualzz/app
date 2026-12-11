@@ -4,6 +4,7 @@ import {
   themeColorVar,
   typographyColorVar
 } from "@mutualzz/ui-core";
+import { useTheme } from "@mutualzz/ui-web";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { SettingsPage } from "./Settings.types";
@@ -53,6 +54,7 @@ export const SettingsNavItem = ({
   onNavigate
 }: Props) => {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const subcategoriesId = useId();
   const unfolds = page.subcategories.length > 1;
 
@@ -66,8 +68,8 @@ export const SettingsNavItem = ({
         onClick={() => onNavigate(page.id)}
         css={{
           ...navButtonStyles,
-          gap: 10,
-          padding: 5,
+          gap: theme.spacing(2.5),
+          padding: theme.spacing(1.25),
           borderRadius: 10,
           fontSize: 14,
           fontWeight: active ? 700 : 500,
@@ -112,7 +114,7 @@ export const SettingsNavItem = ({
               css={{
                 display: "flex",
                 flexDirection: "column",
-                margin: "4px 0 4px 19px",
+                margin: `${theme.spacing(1)} 0 ${theme.spacing(1)} calc(${theme.spacing(1.25)} + 14px)`,
                 borderLeft: `1px solid ${mixTransparent(typographyColorVar("primary"), 18)}`
               }}
             >
@@ -129,7 +131,7 @@ export const SettingsNavItem = ({
                     css={{
                       ...navButtonStyles,
                       position: "relative",
-                      padding: "6px 8px 6px 18px",
+                      padding: `${theme.spacing(1.5)} ${theme.spacing(2)} ${theme.spacing(1.5)} ${theme.spacing(4.5)}`,
                       borderRadius: "0 8px 8px 0",
                       fontSize: 13,
                       fontWeight: selected ? 600 : 500,

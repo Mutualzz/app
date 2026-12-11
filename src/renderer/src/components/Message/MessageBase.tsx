@@ -42,12 +42,12 @@ export const MessageRow = styled("div")<{ header?: boolean }>(({ header }) => ({
   }),
 }));
 
-export const ReplySection = styled("div")({
+export const ReplySection = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "row",
   alignItems: "center",
-  marginBottom: 2
-});
+  marginBottom: theme.spacing(0.5)
+}));
 
 export const ReplyConnectorArea = styled("div")({
   width: 62,
@@ -68,16 +68,16 @@ export const ReplyConnectorLine = styled("div")(({ theme }) => ({
   opacity: 0.35
 }));
 
-export const ReplyContent = styled("div")({
+export const ReplyContent = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "row",
   alignItems: "center",
-  gap: 6,
+  gap: theme.spacing(1.5),
   flex: 1,
   minWidth: 0,
   overflow: "hidden",
   cursor: "pointer"
-});
+}));
 
 export const ReplyContentText = styled("div")({
   flex: 1,
@@ -87,11 +87,12 @@ export const ReplyContentText = styled("div")({
   whiteSpace: "nowrap"
 });
 
-export const ReplyAuthorName = styled("div")({
+export const ReplyAuthorName = styled("div")(({ theme }) => ({
   flexShrink: 0,
   display: "flex",
-  alignItems: "center"
-});
+  alignItems: "center",
+  gap: theme.spacing(0.5)
+}));
 
 export const MessageInfo = styled("div")<{ $showTime?: boolean }>(
   ({ theme, $showTime }) => ({
@@ -110,16 +111,16 @@ export const MessageInfo = styled("div")<{ $showTime?: boolean }>(
   }),
 );
 
-export const MessageContent = styled("div")({
+export const MessageContent = styled("div")(({ theme }) => ({
   position: "relative",
   minWidth: 0,
   display: "flex",
   flexDirection: "column",
   justifyContent: "center",
-  paddingRight: 48,
+  paddingRight: theme.spacing(12),
   wordWrap: "break-word",
   flex: 1,
-});
+}));
 
 export const MessageContentText = styled("div")<{
   sending?: boolean;

@@ -38,7 +38,8 @@ export const TicketList = ({
     flex={1}
     minHeight={0}
     overflow="auto"
-    css={{ padding: 10, gap: 2 }}
+    p={2.5}
+    gap={0.5}
   >
     {loading && (
       <ListSkeleton label={loadingLabel} count={5} leading="icon" lines={2} />
@@ -49,7 +50,8 @@ export const TicketList = ({
         level="body-sm"
         textColor="muted"
         textAlign="center"
-        css={{ padding: "24px 12px" }}
+        py={6}
+        px={3}
       >
         {emptyLabel}
       </Typography>
@@ -73,7 +75,11 @@ export const TicketList = ({
         color="neutral"
         disabled={loadingMore}
         onClick={onLoadMore}
-        css={{ alignSelf: "center", marginTop: 8, flexShrink: 0 }}
+        css={(theme) => ({
+          alignSelf: "center",
+          marginTop: theme.spacing(2),
+          flexShrink: 0
+        })}
       >
         {loadingMore ? loadingLabel : loadMoreLabel}
       </Button>

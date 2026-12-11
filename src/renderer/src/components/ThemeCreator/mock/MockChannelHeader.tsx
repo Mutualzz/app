@@ -8,7 +8,8 @@ import {
   Paper,
   Stack,
   Typography,
-  useTheme
+  useTheme,
+  Box
 } from "@mutualzz/ui-web";
 import {
   HashIcon,
@@ -81,8 +82,18 @@ export const MockChannelHeader = ({
           </Typography>
         </Stack>
         <Stack flex="1 1 auto" direction="row" alignItems="center" minWidth={0}>
-          <Divider style={{ margin: "0 8px" }} orientation="vertical" />
-          <MarkdownRenderer value={topic} />
+          <Divider
+            style={{ margin: `0 ${theme.spacing(2)}` }}
+            orientation="vertical"
+          />
+          <Box
+            minWidth={0}
+            overflow="hidden"
+            whiteSpace="nowrap"
+            textOverflow="ellipsis"
+          >
+            <MarkdownRenderer role="channel" value={topic} />
+          </Box>
         </Stack>
       </Stack>
 

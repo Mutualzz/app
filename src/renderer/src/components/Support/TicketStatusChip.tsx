@@ -13,15 +13,15 @@ export const TicketStatusChip = ({ status, label }: Props) => {
 
   return (
     <span
-      css={{
+      css={(theme) => ({
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
+        gap: theme.spacing(1.5),
         flexShrink: 0,
-        padding: "2px 9px 2px 7px",
+        padding: `${theme.spacing(0.5)} ${theme.spacing(2.25)} ${theme.spacing(0.5)} ${theme.spacing(1.75)}`,
         borderRadius: 999,
         backgroundColor: mixTransparent(color, 16)
-      }}
+      })}
     >
       <span
         aria-hidden

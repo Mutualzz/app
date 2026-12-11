@@ -405,7 +405,7 @@ const VideoPlayer = ({ attachment }: { attachment: APIAttachment }) => {
         spacing={1.75}
         css={{
           background: "rgba(0,0,0,0.75)",
-          padding: "4px 8px 6px",
+          padding: `${theme.spacing(1)} ${theme.spacing(2)} ${theme.spacing(1.5)}`,
           lineHeight: "normal"
         }}
       >

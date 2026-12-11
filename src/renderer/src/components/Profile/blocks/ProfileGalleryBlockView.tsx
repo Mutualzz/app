@@ -8,7 +8,7 @@ import {
   resolveProfileBlockCornerRadius,
   resolveProfileImageBlockUrl
 } from "@mutualzz/ui-core";
-import { Typography } from "@mutualzz/ui-web";
+import { Typography, useTheme } from "@mutualzz/ui-web";
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -70,6 +70,7 @@ export const ProfileGalleryBlockView = observer(
     block: ProfileGalleryBlock;
     profile: UserProfile;
   }) => {
+    const { theme } = useTheme();
     const { t } = useTranslation("settings");
     const app = useAppStore();
     const prefersReducedMotion = useReducedMotion();
@@ -129,7 +130,7 @@ export const ProfileGalleryBlockView = observer(
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: 6
+            gap: theme.spacing(1.5)
           }}
         >
           <ImagesIcon size={28} css={{ opacity: 0.5 }} />
@@ -148,12 +149,12 @@ export const ProfileGalleryBlockView = observer(
       <div
         css={{
           position: "absolute",
-          bottom: 8,
+          bottom: theme.spacing(2),
           left: 0,
           right: 0,
           display: "flex",
           justifyContent: "center",
-          gap: 6,
+          gap: theme.spacing(1.5),
           zIndex: 1
         }}
       >
@@ -188,7 +189,7 @@ export const ProfileGalleryBlockView = observer(
           onClick={() => goTo(safeIndex - 1)}
           css={{
             position: "absolute",
-            left: 8,
+            left: theme.spacing(2),
             top: "50%",
             transform: "translateY(-50%)",
             zIndex: 1
@@ -203,7 +204,7 @@ export const ProfileGalleryBlockView = observer(
           onClick={() => goTo(safeIndex + 1)}
           css={{
             position: "absolute",
-            right: 8,
+            right: theme.spacing(2),
             top: "50%",
             transform: "translateY(-50%)",
             zIndex: 1
@@ -255,7 +256,7 @@ export const ProfileGalleryBlockView = observer(
 
     if (layout === "featured") {
       return (
-        <div css={{ ...containerCss, display: "flex", gap: 4 }}>
+        <div css={{ ...containerCss, display: "flex", gap: theme.spacing(1) }}>
           <div css={{ flex: 3, minWidth: 0, height: "100%" }}>
             <GalleryMedia url={imageUrls[safeIndex]} style={fillStyle} />
           </div>
@@ -266,7 +267,7 @@ export const ProfileGalleryBlockView = observer(
                 minWidth: 0,
                 display: "flex",
                 flexDirection: "column",
-                gap: 4,
+                gap: theme.spacing(1),
                 overflowY: "auto"
               }}
             >
@@ -305,7 +306,7 @@ export const ProfileGalleryBlockView = observer(
             ...containerCss,
             overflowY: "auto",
             columnCount: imageCount <= 2 ? imageCount : 3,
-            columnGap: 4
+            columnGap: theme.spacing(1)
           }}
         >
           {imageUrls.map((imageUrl, index) => (
@@ -315,7 +316,7 @@ export const ProfileGalleryBlockView = observer(
               style={{
                 width: "100%",
                 height: "auto",
-                marginBottom: 4,
+                marginBottom: theme.spacing(1),
                 breakInside: "avoid"
               }}
             />
@@ -330,7 +331,7 @@ export const ProfileGalleryBlockView = observer(
           css={{
             ...containerCss,
             display: "flex",
-            gap: 4,
+            gap: theme.spacing(1),
             overflowX: "auto",
             scrollSnapType: "x mandatory"
           }}
@@ -360,7 +361,7 @@ export const ProfileGalleryBlockView = observer(
           display: "grid",
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
           gridAutoRows: "1fr",
-          gap: 4
+          gap: theme.spacing(1)
         }}
       >
         {imageUrls.map((imageUrl, index) => (

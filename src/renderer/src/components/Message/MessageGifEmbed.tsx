@@ -42,8 +42,8 @@ const GifFrame = styled("div")({
 const EmbedFavoriteBtn = styled("button")<{ favorited?: boolean }>(
   ({ theme, favorited }) => ({
     position: "absolute",
-    top: 6,
-    right: 6,
+    top: theme.spacing(1.5),
+    right: theme.spacing(1.5),
     width: 28,
     height: 28,
     display: "flex",

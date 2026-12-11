@@ -4,6 +4,7 @@ import {
   StatusBadge
 } from "@components/StatusBadge";
 import { CDNRoutes, type PresenceStatus } from "@mutualzz/types";
+import type { AvatarCosmeticOverrides } from "@components/Cosmetics/CosmeticDecoration";
 import { themeColorVar } from "@mutualzz/ui-core";
 import { Avatar, Paper, Stack, useTheme } from "@mutualzz/ui-web";
 import { REST } from "@stores/REST.store";
@@ -64,13 +65,15 @@ interface PreviewAvatarProps {
   size: number;
   badge?: boolean;
   speaking?: boolean;
+  cosmeticOverrides?: AvatarCosmeticOverrides;
 }
 
 export const PreviewAvatar = ({
   person,
   size,
   badge,
-  speaking
+  speaking,
+  cosmeticOverrides
 }: PreviewAvatarProps) =>
   person.user ? (
     <UserAvatar
@@ -79,6 +82,7 @@ export const PreviewAvatar = ({
       size={size}
       badge={badge}
       speaking={speaking}
+      cosmeticOverrides={cosmeticOverrides}
       disableContextMenu
     />
   ) : (

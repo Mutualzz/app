@@ -14,6 +14,8 @@ import type { MessageRow } from "@stores/Message.store";
 import { Message as MessageObject } from "@stores/objects/Message";
 import { shouldShowMessageAvatar } from "@utils/messageLayout";
 import { observer } from "mobx-react-lite";
+import { useLayoutEffect, useRef } from "react";
+import { playSendFlight } from "@utils/sendFlight";
 import { Message } from "./Message";
 
 interface Props extends Omit<MessageRow, "key"> {
@@ -35,9 +37,15 @@ export const MessageListRow = observer(
     const messageDisplay = app.settings?.messageDisplay ?? "default";
     const isReply = message.type === MessageType.Reply;
     const isUserMessage = isReply || message.type === MessageType.Default;
+    const rowRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+      if (rowRef.current) playSendFlight(rowRef.current, rowKey);
+    }, [rowKey]);
 
     return (
       <div
+        ref={rowRef}
         data-row-key={rowKey}
         style={{
           display: "flow-root",

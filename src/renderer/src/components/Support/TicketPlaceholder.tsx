@@ -14,7 +14,8 @@ export const TicketPlaceholder = ({ label, children }: Props) => (
     flex={1}
     alignItems="center"
     justifyContent="center"
-    css={{ gap: 14, padding: 24 }}
+    gap={3.5}
+    p={6}
   >
     <LifebuoyIcon
       size={44}

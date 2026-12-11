@@ -15,6 +15,7 @@ import {
 } from "@components/Message/MessageBase";
 import { useAppStore } from "@hooks/useStores";
 import { getMessageAuthorColor } from "@mutualzz/client";
+import type { AvatarCosmeticOverrides } from "@components/Cosmetics/CosmeticDecoration";
 import type { ColorLike } from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
@@ -37,6 +38,7 @@ interface Props {
   grouped?: boolean;
   failed?: boolean;
   showToolbar?: boolean;
+  cosmeticOverrides?: AvatarCosmeticOverrides;
   children?: ReactNode;
 }
 
@@ -50,6 +52,7 @@ export const MockMessage = observer(
     grouped,
     failed,
     showToolbar,
+    cosmeticOverrides,
     children
   }: Props) => {
     const app = useAppStore();
@@ -88,6 +91,7 @@ export const MockMessage = observer(
                 </ReplyAuthorName>
                 <ReplyContentText>
                   <MarkdownRenderer
+                    role="preview"
                     textColor="muted"
                     level="body-xs"
                     value={reply.content}
@@ -99,7 +103,13 @@ export const MockMessage = observer(
 
           <MessageRow header={!grouped}>
             <MessageInfo>
-              {!grouped && <PreviewAvatar person={person} size={48} />}
+              {!grouped && (
+                <PreviewAvatar
+                  person={person}
+                  size={48}
+                  cosmeticOverrides={cosmeticOverrides}
+                />
+              )}
             </MessageInfo>
             <MessageContent>
               {!grouped && (

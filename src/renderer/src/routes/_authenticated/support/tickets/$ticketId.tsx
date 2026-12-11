@@ -49,7 +49,7 @@ function SupportTicket({ ticketId }: { ticketId: string }) {
         {isError ? (
           <TicketPlaceholder label={t("support.ticketLoadFailed")} />
         ) : (
-          <div css={{ padding: 20 }}>
+          <div css={(theme) => ({ padding: theme.spacing(5) })}>
             <ListSkeleton
               label={t("support.loading")}
               count={3}
@@ -107,7 +107,9 @@ function SupportTicket({ ticketId }: { ticketId: string }) {
           justifyContent="space-between"
           flexWrap="wrap"
           flexShrink={0}
-          css={{ gap: 12, padding: 14, borderTop: ticketDividerLine }}
+          gap={3}
+          p={3.5}
+          css={{ borderTop: ticketDividerLine }}
         >
           <Typography level="body-sm" textColor="muted">
             {t("support.ticketClosedHint")}

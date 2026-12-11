@@ -4,7 +4,7 @@ import {
   SteamLogoIcon,
   TwitchLogoIcon
 } from "@phosphor-icons/react";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProfileScrimCss } from "./ProfileScrim";
@@ -33,12 +33,13 @@ interface Props {
 
 export const ProfileConnectionsChips = ({ connections }: Props) => {
   const { t } = useTranslation("settings");
+  const { theme } = useTheme();
   const scrimCss = useProfileScrimCss();
   const items = connections.filter((c) => c.externalUrl);
   if (items.length === 0) return null;
 
   return (
-    <Stack direction="row" spacing={0.75} flexWrap="wrap" css={{ gap: 6 }}>
+    <Stack direction="row" spacing={1.5} flexWrap="wrap">
       {items.map((connection) => {
         const nameKey =
           CONNECTION_NAME_KEYS[
@@ -59,8 +60,8 @@ export const ProfileConnectionsChips = ({ connections }: Props) => {
                 ...scrimCss,
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 6,
-                padding: "4px 10px",
+                gap: theme.spacing(1.5),
+                padding: `${theme.spacing(1)} ${theme.spacing(2.5)}`,
                 borderRadius: 999,
                 color: "inherit",
                 textDecoration: "none",

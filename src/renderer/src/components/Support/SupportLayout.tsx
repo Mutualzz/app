@@ -23,7 +23,9 @@ export const SupportLayout = observer(
         width="100%"
         height="100%"
         minHeight={0}
-        css={{ padding: "4px 16px 16px" }}
+        pt={1}
+        px={4}
+        pb={4}
       >
         <Stack
           direction="column"

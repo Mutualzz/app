@@ -259,7 +259,7 @@ export const MessageEmbed = observer(
                   maxHeight: 300,
                   objectFit: "cover",
                   borderRadius: 4,
-                  marginTop: 4
+                  marginTop: theme.spacing(1)
                 }}
               />
             </Link>

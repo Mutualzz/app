@@ -30,9 +30,9 @@ const ReactionPill = styled("button")<{ active?: boolean }>(
   ({ theme, active }) => ({
     display: "inline-flex",
     alignItems: "center",
-    gap: 6,
+    gap: theme.spacing(1.5),
     height: 28,
-    padding: "0 8px",
+    padding: `0 ${theme.spacing(2)}`,
     borderRadius: 8,
     border: `1px solid ${
       active
@@ -116,7 +116,11 @@ export const MockChat = ({ embossed, people, channelName }: Props) => {
       borderRadius={0}
       css={
         hasWallpaper
-          ? { paddingLeft: 12, paddingRight: 14, paddingBottom: 14 }
+          ? {
+              paddingLeft: theme.spacing(3),
+              paddingRight: theme.spacing(3.5),
+              paddingBottom: theme.spacing(3.5)
+            }
           : undefined
       }
     >

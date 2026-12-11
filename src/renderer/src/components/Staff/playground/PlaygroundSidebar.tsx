@@ -12,15 +12,15 @@ const SidebarNav = styled("nav")(({ theme }) => ({
   width: 232,
   flexShrink: 0,
   overflowY: "auto",
-  padding: "28px 12px",
+  padding: `${theme.spacing(7)} ${theme.spacing(3)}`,
   display: "flex",
   flexDirection: "column",
-  gap: 22,
+  gap: theme.spacing(5.5),
   borderRight: `1px solid ${subtleTextColor(theme, 0.08)}`
 }));
 
 const GroupLabel = styled("div")(({ theme }) => ({
-  padding: "0 12px 6px",
+  padding: `0 ${theme.spacing(3)} ${theme.spacing(1.5)}`,
   fontSize: 11,
   fontWeight: 700,
   letterSpacing: "0.08em",
@@ -33,7 +33,7 @@ const NavItem = styled("button")<{ active: boolean }>(({ theme, active }) => ({
   border: "none",
   width: "100%",
   height: 32,
-  padding: "0 12px",
+  padding: `0 ${theme.spacing(3)}`,
   borderRadius: 8,
   display: "flex",
   alignItems: "center",

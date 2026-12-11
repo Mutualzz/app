@@ -32,7 +32,7 @@ export const TicketRow = ({
       type="button"
       aria-current={active ? "true" : undefined}
       onClick={onClick}
-      css={{
+      css={(theme) => ({
         appearance: "none",
         border: "none",
         width: "100%",
@@ -40,8 +40,8 @@ export const TicketRow = ({
         flexShrink: 0,
         display: "flex",
         alignItems: "flex-start",
-        gap: 12,
-        padding: 10,
+        gap: theme.spacing(3),
+        padding: theme.spacing(2.5),
         borderRadius: 12,
         textAlign: "left",
         fontFamily: "inherit",
@@ -58,7 +58,7 @@ export const TicketRow = ({
           outline: `2px solid ${themeColorVar("primary")}`,
           outlineOffset: -2
         }
-      }}
+      })}
     >
       <span
         aria-hidden
@@ -81,14 +81,14 @@ export const TicketRow = ({
         <CategoryIcon weight={active ? "fill" : "regular"} />
       </span>
       <span
-        css={{
+        css={(theme) => ({
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
           flex: 1,
           minWidth: 0,
-          gap: 5
-        }}
+          gap: theme.spacing(1.25)
+        })}
       >
         <Typography
           level="body-sm"

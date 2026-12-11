@@ -47,12 +47,12 @@ const CategoryTile = ({
 
   return (
     <label
-      css={{
+      css={(theme) => ({
         position: "relative",
         display: "flex",
         alignItems: "center",
-        gap: 10,
-        padding: 12,
+        gap: theme.spacing(2.5),
+        padding: theme.spacing(3),
         borderRadius: 12,
         cursor: "pointer",
         backgroundColor: background,
@@ -67,7 +67,7 @@ const CategoryTile = ({
           outline: `2px solid ${themeColorVar("primary")}`,
           outlineOffset: 2
         }
-      }}
+      })}
     >
       <input
         type="radio"
@@ -130,28 +130,28 @@ export const NewTicketForm = ({ onCreated }: Props) => {
   return (
     <form
       onSubmit={handleSubmit}
-      css={{
+      css={(theme) => ({
         flex: 1,
         minHeight: 0,
         overflowY: "auto",
         display: "flex",
         flexDirection: "column",
-        gap: 20,
-        padding: 20
-      }}
+        gap: theme.spacing(5),
+        padding: theme.spacing(5)
+      })}
     >
-      <Stack direction="column" flexShrink={0} css={{ gap: 8 }}>
+      <Stack direction="column" flexShrink={0} gap={2}>
         <Typography id={categoryLabelId} level="body-sm" fontWeight={600}>
           {t("support.category")}
         </Typography>
         <div
           role="radiogroup"
           aria-labelledby={categoryLabelId}
-          css={{
+          css={(theme) => ({
             display: "grid",
             gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))",
-            gap: 8
-          }}
+            gap: theme.spacing(2)
+          })}
         >
           {ticketCategories.map((value) => (
             <CategoryTile
@@ -165,7 +165,7 @@ export const NewTicketForm = ({ onCreated }: Props) => {
         </div>
       </Stack>
 
-      <Stack direction="column" flexShrink={0} css={{ gap: 8 }}>
+      <Stack direction="column" flexShrink={0} gap={2}>
         <label htmlFor={subjectId}>
           <Typography level="body-sm" fontWeight={600}>
             {t("support.subjectPlaceholder")}
@@ -180,7 +180,7 @@ export const NewTicketForm = ({ onCreated }: Props) => {
         />
       </Stack>
 
-      <Stack direction="column" flexShrink={0} css={{ gap: 8 }}>
+      <Stack direction="column" flexShrink={0} gap={2}>
         <label htmlFor={messageId}>
           <Typography level="body-sm" fontWeight={600}>
             {t("support.describeIssue")}

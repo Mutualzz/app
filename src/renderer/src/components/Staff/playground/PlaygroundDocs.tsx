@@ -81,10 +81,10 @@ const DemoPreview = styled("div")<{
   flex: "1 1 360px",
   minWidth: 0,
   minHeight: 160,
-  padding: "40px 32px",
+  padding: `${theme.spacing(10)} ${theme.spacing(8)}`,
   display: "flex",
   flexWrap: "wrap",
-  gap: 16,
+  gap: theme.spacing(4),
   alignItems: "center",
   alignContent: "center",
   justifyContent: centered ? "center" : "flex-start",
@@ -141,6 +141,7 @@ export const ReducedMotionNotice = observer(function ReducedMotionNotice({
   effect: keyof typeof reducedMotionEffects;
 }) {
   const app = useAppStore();
+  const { theme } = useTheme();
   const osReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
@@ -157,7 +158,10 @@ export const ReducedMotionNotice = observer(function ReducedMotionNotice({
       level="body-sm"
       variant="soft"
       color="warning"
-      css={{ padding: "12px 16px", borderRadius: 10 }}
+      css={{
+        padding: `${theme.spacing(3)} ${theme.spacing(4)}`,
+        borderRadius: 10
+      }}
     >
       Reduced motion is active because {source}. {reducedMotionEffects[effect]}
     </Typography>
@@ -167,10 +171,10 @@ export const ReducedMotionNotice = observer(function ReducedMotionNotice({
 const KnobsPanel = styled("div")(({ theme }) => ({
   flex: "0 1 240px",
   minWidth: 200,
-  padding: 20,
+  padding: theme.spacing(5),
   display: "flex",
   flexDirection: "column",
-  gap: 14,
+  gap: theme.spacing(3.5),
   marginLeft: -1,
   marginTop: -1,
   borderLeft: `1px solid ${subtleTextColor(theme, 0.1)}`,

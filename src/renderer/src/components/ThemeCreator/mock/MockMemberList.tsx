@@ -49,14 +49,14 @@ export const MockMemberList = ({ embossed, people }: Props) => {
     >
       {memberGroups.map((group) => (
         <Box key={group.key}>
-          <Box p="24px 8px 0 8px">
+          <Box pt={6} px={2}>
             <ListSectionHeader
               name={`${tChat(group.key)} - ${group.members.length}`}
               open
               onToggle={() => undefined}
             />
           </Box>
-          <Stack direction="column" spacing={1.25} p="0 8px">
+          <Stack direction="column" spacing={1.25} px={2}>
             {group.members.map((person) => {
               const nameColor = (person.roleColor ??
                 MOCK_MEMBER_NAME_COLOR) as ColorLike;

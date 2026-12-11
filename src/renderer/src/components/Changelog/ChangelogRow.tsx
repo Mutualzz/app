@@ -4,7 +4,7 @@ import {
   typographyColorVar
 } from "@mutualzz/ui-core";
 import type { APIChangelog, ChangelogPlatform } from "@mutualzz/types";
-import { Typography } from "@mutualzz/ui-web";
+import { Typography, useTheme } from "@mutualzz/ui-web";
 import { SparkleIcon } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import { ChangelogVersionPills } from "./ChangelogVersionPills";
@@ -24,6 +24,7 @@ export const ChangelogRow = ({
   platforms,
   onClick
 }: ChangelogRowProps) => {
+  const { theme } = useTheme();
   const tint = mixTransparent(themeColorVar("primary"), 16);
 
   return (
@@ -39,8 +40,8 @@ export const ChangelogRow = ({
         flexShrink: 0,
         display: "flex",
         alignItems: "center",
-        gap: 12,
-        padding: 10,
+        gap: theme.spacing(3),
+        padding: theme.spacing(2.5),
         borderRadius: 12,
         textAlign: "left",
         fontFamily: "inherit",
@@ -100,14 +101,14 @@ export const ChangelogRow = ({
           alignItems: "flex-start",
           flex: 1,
           minWidth: 0,
-          gap: 5
+          gap: theme.spacing(1.25)
         }}
       >
         <span
           css={{
             display: "flex",
             alignItems: "center",
-            gap: 6,
+            gap: theme.spacing(1.5),
             maxWidth: "100%"
           }}
         >
@@ -124,7 +125,7 @@ export const ChangelogRow = ({
             <span
               css={{
                 flexShrink: 0,
-                padding: "1px 7px",
+                padding: `1px ${theme.spacing(1.75)}`,
                 borderRadius: 999,
                 color: themeColorVar("primary"),
                 backgroundColor: mixTransparent(themeColorVar("primary"), 16)
@@ -146,7 +147,7 @@ export const ChangelogRow = ({
             display: "flex",
             alignItems: "center",
             flexWrap: "wrap",
-            gap: 6
+            gap: theme.spacing(1.5)
           }}
         >
           <Typography level="body-xs" textColor="muted" whiteSpace="nowrap">

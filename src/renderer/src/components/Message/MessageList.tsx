@@ -1,3 +1,5 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
+import { ChannelNameInText } from "@components/Channel/ChannelNameInText";
 import { Paper } from "@components/Paper";
 import { MessageListSkeleton } from "@components/Skeletons";
 import { Logger } from "@mutualzz/logger";
@@ -28,6 +30,7 @@ import { Tooltip } from "@components/Tooltip";
 import { useMenu } from "@renderer/contexts/ContextMenu.context";
 import { toast } from "react-toastify";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
+import { isGlidingToBottom } from "@utils/sendFlight";
 
 interface Props {
   channel?: Channel | null;
@@ -71,7 +74,7 @@ const SpaceEndMessage = ({
   const { t } = useTranslation("chat");
 
   return (
-    <Stack direction="column" spacing={1} margin="16px 16px 0 16px">
+    <Stack direction="column" spacing={1} mt={4} mx={4}>
       <Paper
         width={64}
         height={64}
@@ -86,13 +89,21 @@ const SpaceEndMessage = ({
         <HashIcon size={48} />
       </Paper>
 
-      <Typography level="h1" fontWeight={700} margin="8px 0">
-        {t("empty.channel.welcome", { channel: channel?.name })}
+      <Typography level="h1" fontWeight={700} my={2}>
+        <ChannelNameInText
+          name={channel?.name}
+          spaceId={channel?.spaceId}
+          format={(name) => t("empty.channel.welcome", { channel: name })}
+        />
       </Typography>
 
       {canReadHistory ? (
         <Typography textColor="secondary">
-          {t("empty.channel.start", { channel: channel?.name })}
+          <ChannelNameInText
+            name={channel?.name}
+            spaceId={channel?.spaceId}
+            format={(name) => t("empty.channel.start", { channel: name })}
+          />
         </Typography>
       ) : (
         <Typography textColor="secondary">
@@ -116,7 +127,7 @@ const DMEndMessage = ({
     channel?.dmRecipients?.map((r) => r.displayName).join(", ");
 
   return (
-    <Stack direction="column" spacing={1} margin="16px 16px 0 16px">
+    <Stack direction="column" spacing={1} mt={4} mx={4}>
       {isGroupDM ? (
         channel.iconUrl ? (
           <Avatar
@@ -131,7 +142,7 @@ const DMEndMessage = ({
         <UserAvatar user={channel?.dmRecipient} size={64} />
       )}
 
-      <Typography level="h1" fontWeight={700} margin="8px 0">
+      <Typography level="h1" fontWeight={700} my={2}>
         {isGroupDM
           ? conversation
           : t("empty.dm.firstMessage", {
@@ -282,6 +293,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   const keepPinnedToBottom = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller || !isLiveRef.current || !stickToBottomRef.current) return;
+    if (isGlidingToBottom()) return;
     scroller.scrollTop = scroller.scrollHeight;
   }, []);
 
@@ -697,7 +709,11 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
         onKeyDown={handleListKeyDown}
         tabIndex={0}
         role="region"
-        aria-label={t("messageList.label", { name: channel?.name ?? "" })}
+        aria-label={t("messageList.label", {
+          name: channel?.space
+            ? markdownToPlainText(channel.name)
+            : (channel?.name ?? "")
+        })}
         css={{
           position: "relative",
           minHeight: 0,
@@ -762,7 +778,12 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
               variant="soft"
               aria-label={t("message.scrollToLatestA11y")}
               onClick={() => messages?.jumpToPresent()}
-              css={{ position: "absolute", right: 24, bottom: 16, zIndex: 1 }}
+              css={{
+                position: "absolute",
+                right: theme.spacing(6),
+                bottom: theme.spacing(4),
+                zIndex: 1
+              }}
             >
               <ArrowDownIcon weight="bold" />
             </IconButton>

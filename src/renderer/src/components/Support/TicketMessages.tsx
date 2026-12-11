@@ -75,7 +75,8 @@ export const TicketMessages = ({ messages, viewer, getAuthorName }: Props) => {
       flex={1}
       minHeight={0}
       overflow="auto"
-      css={{ padding: "18px 20px" }}
+      py={4.5}
+      px={5}
     >
       {messages.map((message, index) => {
         const grouped = isSameGroup(message, messages[index - 1]);
@@ -85,14 +86,19 @@ export const TicketMessages = ({ messages, viewer, getAuthorName }: Props) => {
         return (
           <div
             key={message.id}
-            css={{
+            css={(theme) => ({
               display: "flex",
               flexDirection: own ? "row-reverse" : "row",
               alignItems: "flex-start",
-              gap: 10,
+              gap: theme.spacing(2.5),
               flexShrink: 0,
-              marginTop: index === 0 ? 0 : grouped ? 4 : 18
-            }}
+              marginTop:
+                index === 0
+                  ? 0
+                  : grouped
+                    ? theme.spacing(1)
+                    : theme.spacing(4.5)
+            })}
           >
             <div css={{ width: AVATAR_SIZE, flexShrink: 0 }}>
               {!grouped &&
@@ -108,14 +114,14 @@ export const TicketMessages = ({ messages, viewer, getAuthorName }: Props) => {
                 ))}
             </div>
             <div
-              css={{
+              css={(theme) => ({
                 display: "flex",
                 flexDirection: "column",
                 alignItems: own ? "flex-end" : "flex-start",
-                gap: 4,
+                gap: theme.spacing(1),
                 minWidth: 0,
                 maxWidth: "min(560px, 80%)"
-              }}
+              })}
             >
               {!grouped && (
                 <Typography level="body-xs" textColor="muted">
@@ -125,14 +131,14 @@ export const TicketMessages = ({ messages, viewer, getAuthorName }: Props) => {
                 </Typography>
               )}
               <div
-                css={{
+                css={(theme) => ({
                   maxWidth: "100%",
-                  padding: "9px 13px",
+                  padding: `${theme.spacing(2.25)} ${theme.spacing(3.25)}`,
                   borderRadius: 14,
                   backgroundColor: own
                     ? mixTransparent(themeColorVar("primary"), 20)
                     : mixTransparent(typographyColorVar("primary"), 8)
-                }}
+                })}
               >
                 <Typography
                   level="body-md"
