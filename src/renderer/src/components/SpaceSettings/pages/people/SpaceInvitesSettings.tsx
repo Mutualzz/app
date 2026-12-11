@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { AnimatedStack } from "@components/Animated/AnimatedStack";
 import { SettingsCard } from "@components/Settings/SettingsCard";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
@@ -96,7 +97,11 @@ const InviteItem = observer(({ theme, invite, last, now }: InviteItemProps) => {
                 <Typography>{invite.inviter.displayName}</Typography>
                 {invite.channel && (
                   <Typography level="body-xs" textColor="muted">
-                    #{invite.channel.name}
+                    <ChannelName
+                      prefix="#"
+                      name={invite.channel.name}
+                      spaceId={invite.channel.spaceId}
+                    />
                   </Typography>
                 )}
               </Stack>

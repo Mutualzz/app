@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { type Snowflake } from "@mutualzz/types";
 import { Typography } from "@mutualzz/ui-web";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
@@ -64,7 +65,13 @@ export const ChannelLink = observer(
               lineHeight={1}
               textColor={isAvailable ? undefined : "secondary"}
             >
-              {visibleChannel?.searchableName ??
+              {(visibleChannel?.space ? (
+                <ChannelName
+                  name={visibleChannel.name}
+                  spaceId={visibleChannel.spaceId}
+                />
+              ) : null) ??
+                visibleChannel?.searchableName ??
                 (isDM
                   ? tCommon("notifications.directMessage")
                   : t("mentions.channelNoAccess"))}

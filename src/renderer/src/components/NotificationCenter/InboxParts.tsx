@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
 import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
@@ -273,6 +274,8 @@ export const channelCardTitle = (
   channel: Channel | undefined,
   translate: TFunction
 ) =>
-  channel?.space
-    ? `#${channel.name}`
-    : channelLocationLabel(channel, translate);
+  channel?.space ? (
+    <ChannelName prefix="#" name={channel.name} spaceId={channel.spaceId} />
+  ) : (
+    channelLocationLabel(channel, translate)
+  );

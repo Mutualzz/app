@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { IconButton } from "@components/IconButton";
 import { SettingsCard } from "@components/Settings/SettingsCard";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
@@ -217,7 +218,11 @@ export const SpaceVanitySection = observer(({ space }: Props) => {
                 </Option>
                 {textChannels.map((channel) => (
                   <Option key={channel.id} value={channel.id}>
-                    {`#${channel.name}`}
+                    <ChannelName
+                      prefix="#"
+                      name={channel.name}
+                      spaceId={channel.spaceId}
+                    />
                   </Option>
                 ))}
               </Select>

@@ -133,7 +133,13 @@ export const MessageSearchActiveFilters = ({
   const accentText = formatColor(theme.colors.primary);
 
   return (
-    <Stack direction="row" flexWrap="wrap" px={2} pb={1.25} css={{ gap: 6 }}>
+    <Stack
+      direction="row"
+      flexWrap="wrap"
+      px={2}
+      pb={1.25}
+      css={{ gap: theme.spacing(1.5) }}
+    >
       {pills.map((pill) => (
         <Stack
           key={pill.key}
@@ -142,8 +148,8 @@ export const MessageSearchActiveFilters = ({
           spacing={0.5}
           css={{
             height: 26,
-            paddingLeft: 10,
-            paddingRight: 4,
+            paddingLeft: theme.spacing(2.5),
+            paddingRight: theme.spacing(1),
             borderRadius: 13,
             backgroundColor: accentBg,
             border: `1px solid ${accentBorder}`,

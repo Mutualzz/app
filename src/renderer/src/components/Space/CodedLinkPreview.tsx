@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { Paper } from "@components/Paper";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -178,7 +179,9 @@ export const CodedLinkPreview = observer(({ link }: Props) => {
         {inviterName
           ? t("invite.invitedYouToJoin", { name: inviterName })
           : t("invite.spaceInvite")}
-        {link.channel?.name ? ` #${link.channel.name}` : ""}
+        {link.channel?.name ? (
+          <ChannelName prefix=" #" name={link.channel.name} />
+        ) : null}
       </Typography>
     </Paper>
   );

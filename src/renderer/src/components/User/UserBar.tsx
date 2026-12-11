@@ -1,3 +1,5 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
+import { ChannelName } from "@components/Channel/ChannelName";
 import { CameraMenuButton } from "@components/Call/CameraMenuButton";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -84,7 +86,7 @@ export const UserBar = observer(() => {
   if (voiceChannel) {
     if (voiceChannel.spaceId) {
       voiceSubtitle =
-        `${voiceChannel.name} / ${voiceChannel.space?.name ?? ""}`.trim();
+        `${markdownToPlainText(voiceChannel.name)} / ${voiceChannel.space?.name ?? ""}`.trim();
     } else {
       voiceSubtitle =
         voiceChannel.name ||
@@ -204,7 +206,19 @@ export const UserBar = observer(() => {
                   }}
                   title={voiceSubtitle}
                 >
-                  {voiceSubtitle}
+                  {voiceChannel?.spaceId ? (
+                    <>
+                      <ChannelName
+                        name={voiceChannel.name}
+                        spaceId={voiceChannel.spaceId}
+                      />
+                      {voiceChannel.space?.name
+                        ? ` / ${voiceChannel.space.name}`
+                        : ""}
+                    </>
+                  ) : (
+                    voiceSubtitle
+                  )}
                 </Typography>
               )}
               {selfElapsed && (

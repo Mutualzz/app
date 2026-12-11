@@ -1,3 +1,4 @@
+import { ChannelNameInText } from "@components/Channel/ChannelNameInText";
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
 import { Link } from "@components/Link";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -417,9 +418,19 @@ export const SpaceInviteToSpaceModal = observer(({ channel, space }: Props) => {
               })}
             </Typography>
             <Typography level="body-sm">
-              {t("invites.modal.landingChannel", {
-                channelName: channelToUse?.name || tChat("unknown")
-              })}
+              {channelToUse?.name ? (
+                <ChannelNameInText
+                  name={channelToUse.name}
+                  spaceId={channelToUse.spaceId}
+                  format={(name) =>
+                    t("invites.modal.landingChannel", { channelName: name })
+                  }
+                />
+              ) : (
+                t("invites.modal.landingChannel", {
+                  channelName: tChat("unknown")
+                })
+              )}
             </Typography>
           </Stack>
 

@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -190,7 +191,9 @@ export const MentionedChannelItem = observer(
     return (
       <InboxCard
         icon={<SpaceIcon space={space} size={32} />}
-        title={`#${channel.name}`}
+        title={
+          <ChannelName prefix="#" name={channel.name} spaceId={space.id} />
+        }
         subtitle={space.name}
         onOpen={() => jumpTo(channel.id, message?.id)}
         actions={

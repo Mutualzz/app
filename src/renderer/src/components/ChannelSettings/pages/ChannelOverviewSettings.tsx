@@ -1,4 +1,3 @@
-import { InputWithLabel } from "@components/InputWithLabel";
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
 import { SettingsSection } from "@components/UserSettings/SettingsField";
@@ -61,21 +60,25 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
 
   return (
     <SettingsSection>
-      <InputWithLabel
-        name="name"
-        label={
-          isCategory
+      <Stack direction="column" spacing={1.25}>
+        <Typography fontWeight={500} level={{ xs: "body-sm", sm: "body-md" }}>
+          {isCategory
             ? t("channels.createCategory.name")
-            : t("channels.create.name")
-        }
-        required
-        type="text"
-        value={draft.name ?? ""}
-        onChange={(event) => {
-          const value = event.target.value;
-          setDraft((previous) => ({ ...previous, name: value }));
-        }}
-      />
+            : t("channels.create.name")}
+        </Typography>
+        <MarkdownInput
+          singleLine
+          labelFormatting
+          mentions={false}
+          gifPicker={false}
+          stickerPicker={false}
+          timestampPicker={false}
+          value={draft.name ?? ""}
+          onChange={(value) => {
+            setDraft((previous) => ({ ...previous, name: value }));
+          }}
+        />
+      </Stack>
 
       {!isCategory && (
         <Stack direction="column" spacing={1.25}>
@@ -85,7 +88,6 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
           <MarkdownInput
             value={draft.topic ?? ""}
             gifPicker={false}
-            timestampPicker={false}
             stickerPicker={false}
             onChange={(value) => {
               setDraft((previous) => ({ ...previous, topic: value }));

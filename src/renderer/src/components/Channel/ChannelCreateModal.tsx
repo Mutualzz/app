@@ -10,7 +10,6 @@ import {
   ButtonGroup,
   Checkbox,
   Divider,
-  Input,
   Radio,
   Slider,
   Stack,
@@ -22,7 +21,8 @@ import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
-import { type ChangeEvent, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
+import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { ChannelIcon } from "./ChannelIcon";
 import { Button } from "@components/Button";
 import Cropper, { type Area, type Point } from "react-easy-crop";
@@ -132,9 +132,9 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
     setCroppedAreaPixels(croppedAreaPixels);
   }, []);
 
-  const handleName = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleName = (value: string) => {
     setErrors({});
-    setName(e.target.value);
+    setName(value);
   };
 
   const handleCreate = async () => {
@@ -172,7 +172,7 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
 
   return (
     <Paper
-          surfaceRole="modal"
+      surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={8}
       minWidth={{ xs: "90vw", sm: 150, md: 200, lg: 500 }}
@@ -305,13 +305,14 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
       <Stack direction="column" my="auto" spacing={3}>
         <Stack direction="column" spacing={1.25}>
           <Typography>{t("channels.create.name")}</Typography>
-          <Input
-            startDecorator={<ChannelIcon type={type} color="gray" />}
-            fullWidth
-            color="neutral"
-            name="channel-name"
-            type="text"
-            autoComplete="off"
+          <MarkdownInput
+            singleLine
+            labelFormatting
+            mentions={false}
+            gifPicker={false}
+            stickerPicker={false}
+            timestampPicker={false}
+            startContent={<ChannelIcon type={type} color="gray" />}
             autoFocus
             value={name}
             onChange={handleName}

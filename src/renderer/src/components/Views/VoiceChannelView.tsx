@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { CallJoinControls } from "@components/Call/stage/CallJoinControls";
 import { CallStage } from "@components/Call/stage/CallStage";
 import { getCallTiles } from "@components/Call/stage/callTiles";
@@ -132,7 +133,7 @@ export const VoiceChannelView = observer(
                 textOverflow="ellipsis"
                 whiteSpace="nowrap"
               >
-                {channel.name}
+                <ChannelName name={channel.name} spaceId={channel.spaceId} />
               </Typography>
             </Stack>
             <Stack direction="row" alignItems="center" spacing={1}>
@@ -181,7 +182,7 @@ export const VoiceChannelView = observer(
               spacing={2.5}
             >
               <Typography fontWeight="bold" level="h2">
-                {channel.name}
+                <ChannelName name={channel.name} spaceId={channel.spaceId} />
               </Typography>
               <Typography level="h6">{t("voice.noOneInVoice")}</Typography>
               <Button padding={12} color="neutral" onClick={join}>

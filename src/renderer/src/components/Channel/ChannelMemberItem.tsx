@@ -55,7 +55,6 @@ export const ChannelMemberItem = observer(({ space, state }: Props) => {
       style={{
         width: "100%",
         visibility: isDragging ? "hidden" : "visible",
-        opacity: isSubtle ? 0.55 : 1,
         cursor: canDrag ? (isDragging ? "grabbing" : "grab") : "pointer",
         touchAction: canDrag ? "none" : undefined
       }}

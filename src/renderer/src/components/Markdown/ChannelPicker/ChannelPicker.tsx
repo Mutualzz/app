@@ -1,3 +1,5 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
+import { ChannelName } from "@components/Channel/ChannelName";
 import { ChannelIcon } from "@components/Channel/ChannelIcon";
 import { useAppStore } from "@hooks/useStores";
 import { type Snowflake } from "@mutualzz/types";
@@ -18,7 +20,7 @@ interface Props {
 }
 
 const getMatchRank = (channel: Channel, search: string) => {
-  const name = channel.name?.toLowerCase() ?? "";
+  const name = markdownToPlainText(channel.name).toLowerCase();
   if (name.startsWith(search)) return 0;
   return name.includes(search) ? 1 : 2;
 };
@@ -174,12 +176,15 @@ export const ChannelPicker = observer(
             <Stack spacing={1.25} alignItems="center">
               <ChannelIcon type={channel.type} />
               <Typography level="body-sm" fontWeight={600}>
-                {channel.name}
+                <ChannelName name={channel.name} spaceId={channel.spaceId} />
               </Typography>
             </Stack>
             {channel.parent?.name && (
               <Typography level="body-xs" textColor="secondary">
-                {channel.parent.name}
+                <ChannelName
+                  name={channel.parent.name}
+                  spaceId={channel.spaceId}
+                />
               </Typography>
             )}
           </Paper>

@@ -68,8 +68,8 @@ const SourceBadge = ({
         alignItems="center"
         justifyContent="center"
         alignSelf="center"
+        mx={1.5}
         css={{
-          margin: "0 6px",
           width: 18,
           height: 18,
           borderRadius: 4,
@@ -286,9 +286,10 @@ const AdvancementCard = ({
           direction="row"
           alignItems="center"
           spacing={1.5}
+          py={2}
+          px={3}
           css={{
             maxWidth: 420,
-            padding: "8px 12px",
             borderRadius: 6,
             borderLeft: `3px solid ${color}`,
             backgroundColor: `color-mix(in srgb, ${color} 8%, transparent)`
@@ -448,7 +449,7 @@ export const BridgeMessage = observer(({ entry, header }: Props) => {
                 <Typography
                   level="body-xs"
                   textColor="muted"
-                  css={{ paddingLeft: 6 }}
+                  css={{ paddingLeft: theme.spacing(1.5) }}
                 >
                   {t("minecraftBridge.pendingSend")}
                 </Typography>
@@ -457,7 +458,7 @@ export const BridgeMessage = observer(({ entry, header }: Props) => {
                 <Typography
                   level="body-xs"
                   textColor="muted"
-                  css={{ paddingLeft: 6 }}
+                  css={{ paddingLeft: theme.spacing(1.5) }}
                 >
                   {t("minecraftBridge.failedSend")}
                 </Typography>

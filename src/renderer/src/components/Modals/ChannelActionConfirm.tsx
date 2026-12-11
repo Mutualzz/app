@@ -1,3 +1,4 @@
+import { ChannelNameInText } from "@components/Channel/ChannelNameInText";
 import { observer } from "mobx-react-lite";
 import type { Channel } from "@stores/objects/Channel";
 import { useAppStore } from "@hooks/useStores";
@@ -45,7 +46,11 @@ export const ChannelActionConfirm = observer(({ channel }: Props) => {
         {t("channels.delete.title")}
       </Typography>
       <Typography mb={2.5}>
-        {t("channels.delete.body", { name: channel.name })}
+        <ChannelNameInText
+          name={channel.name}
+          spaceId={channel.spaceId}
+          format={(name) => t("channels.delete.body", { name })}
+        />
       </Typography>
       <Stack spacing={1.25} direction="row">
         <Button color="neutral" expand size="lg" onClick={() => closeModal()}>

@@ -1,3 +1,4 @@
+import { ChannelNameInText } from "@components/Channel/ChannelNameInText";
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
@@ -49,7 +50,11 @@ export const CategoryDeleteModal = observer(({ channel }: Props) => {
         mt={10}
       >
         <Typography level="h6">
-          {t("channels.deleteCategory.title", { name: channel.name })}
+          <ChannelNameInText
+            name={channel.name}
+            spaceId={channel.spaceId}
+            format={(name) => t("channels.deleteCategory.title", { name })}
+          />
         </Typography>
       </Stack>
       <Stack

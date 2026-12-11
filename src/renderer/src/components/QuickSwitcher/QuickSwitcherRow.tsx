@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { ChannelIcon } from "@components/Channel/ChannelIcon";
 import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
 import { UnreadIndicator } from "@components/UnreadIndicator";
@@ -131,7 +132,14 @@ export const QuickSwitcherRow = observer(
                 {result.user.displayName}
               </UserDisplayName>
             ) : (
-              (result.channel.searchableName ?? t("quickSwitcher.unknown"))
+              ((result.channel.space ? (
+                <ChannelName
+                  name={result.channel.name}
+                  spaceId={result.channel.spaceId}
+                />
+              ) : null) ??
+              result.channel.searchableName ??
+              t("quickSwitcher.unknown"))
             )}
           </Typography>
           {subtitle && (

@@ -2,7 +2,8 @@ import { Paper } from "@components/Paper";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType, type HttpException } from "@mutualzz/types";
-import { Button, Input, Stack, Typography } from "@mutualzz/ui-web";
+import { Button, Stack, Typography } from "@mutualzz/ui-web";
+import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -47,7 +48,7 @@ export const CategoryCreateModal = observer(({ space }: Props) => {
 
   return (
     <Paper
-          surfaceRole="modal"
+      surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={8}
       width="20vw"
@@ -60,16 +61,17 @@ export const CategoryCreateModal = observer(({ space }: Props) => {
       <Stack direction="column" my="auto" spacing={1.25}>
         <Stack direction="column" spacing={1.25}>
           <Typography>{t("channels.createCategory.name")}</Typography>
-          <Input
-            startDecorator={<FolderSimpleIcon weight="fill" />}
-            fullWidth
-            color="neutral"
-            name="channel-name"
-            type="text"
-            autoComplete="off"
+          <MarkdownInput
+            singleLine
+            labelFormatting
+            mentions={false}
+            gifPicker={false}
+            stickerPicker={false}
+            timestampPicker={false}
+            startContent={<FolderSimpleIcon weight="fill" />}
             autoFocus
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(value) => setName(value)}
             placeholder={t("channels.createCategory.namePlaceholder")}
           />
           {errors.name && <Typography color="danger">{errors.name}</Typography>}

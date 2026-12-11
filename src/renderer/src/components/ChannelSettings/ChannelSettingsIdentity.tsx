@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { ChannelIcon } from "@components/Channel/ChannelIcon";
 import { useSettings } from "@components/Settings/Settings.context";
 import { SettingsIdentityCard } from "@components/Settings/SettingsIdentityCard";
@@ -53,8 +54,12 @@ export const ChannelSettingsIdentity = observer(({ channel }: Props) => {
   return (
     <SettingsIdentityCard
       icon={icon}
-      title={channel.name}
-      subtitle={channel.parent?.name ?? undefined}
+      title={<ChannelName name={channel.name} spaceId={channel.spaceId} />}
+      subtitle={
+        channel.parent?.name ? (
+          <ChannelName name={channel.parent.name} spaceId={channel.spaceId} />
+        ) : undefined
+      }
       onClick={canOpenOverview ? () => navigate("overview") : undefined}
     />
   );

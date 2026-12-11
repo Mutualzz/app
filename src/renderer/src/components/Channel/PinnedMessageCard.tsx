@@ -28,8 +28,8 @@ const PinCard = styled(Stack)(({ theme }) => ({
   minWidth: 0,
   maxWidth: "100%",
   overflow: "hidden",
-  padding: "12px 16px",
-  gap: 8,
+  padding: `${theme.spacing(3)} ${theme.spacing(4)}`,
+  gap: theme.spacing(2),
   borderTop: `1px solid ${theme.colors.neutral}55`,
 
   "&:first-of-type": {
@@ -52,14 +52,14 @@ const MessageBody = styled(Stack)({
   wordBreak: "break-word",
 });
 
-const JumpButton = styled(Button)({
+const JumpButton = styled(Button)(({ theme }) => ({
   position: "absolute",
-  top: 10,
-  right: 12,
+  top: theme.spacing(2.5),
+  right: theme.spacing(3),
   opacity: 0,
   transition: "opacity 120ms ease",
   zIndex: 1,
-});
+}));
 
 function authorColor(
   app: AppStore,

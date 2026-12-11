@@ -5,7 +5,8 @@ import {
   IconSlot,
   Stack,
   Typography,
-  useTheme
+  useTheme,
+  Box
 } from "@mutualzz/ui-web";
 import { resolveWallpaperDivider } from "@mutualzz/ui-core";
 import type { Channel } from "@stores/objects/Channel";
@@ -77,8 +78,22 @@ export const TextChannelHeader = observer(
             <IconSlot size={16}>
               <HashIcon />
             </IconSlot>
-            <Typography level="label-sm" weight="bold">
-              {channel?.name}
+            <Typography
+              level="label-sm"
+              weight="bold"
+              minWidth={0}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+            >
+              {channel?.name && (
+                <MarkdownRenderer
+                  role="label"
+                  textColor="inherit"
+                  value={channel.name}
+                  spaceId={channel.spaceId}
+                />
+              )}
             </Typography>
           </Stack>
           <Stack
@@ -91,11 +106,22 @@ export const TextChannelHeader = observer(
               <>
                 <Divider
                   style={{
-                    margin: "0 8px"
+                    margin: `0 ${theme.spacing(2)}`
                   }}
                   orientation="vertical"
                 />
-                <MarkdownRenderer value={channel.topic} />
+                <Box
+                  minWidth={0}
+                  overflow="hidden"
+                  whiteSpace="nowrap"
+                  textOverflow="ellipsis"
+                >
+                  <MarkdownRenderer
+                    role="channel"
+                    value={channel.topic}
+                    spaceId={channel.spaceId}
+                  />
+                </Box>
               </>
             )}
           </Stack>

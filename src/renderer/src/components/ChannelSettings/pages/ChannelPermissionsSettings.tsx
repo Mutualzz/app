@@ -1,3 +1,5 @@
+import { RoleName } from "@components/Role/RoleName";
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { observer } from "mobx-react-lite";
 import { type Channel } from "@stores/objects/Channel";
 import { type Space } from "@stores/objects/Space";
@@ -194,6 +196,7 @@ interface TargetEntry {
   kind: "role" | "member";
   label: string;
   color?: string;
+  spaceId?: string;
   user?: any;
 }
 
@@ -258,7 +261,11 @@ const TargetItem = ({
             whiteSpace: "nowrap"
           }}
         >
-          {entry.label}
+          {entry.kind === "role" ? (
+            <RoleName name={entry.label} spaceId={entry.spaceId} />
+          ) : (
+            entry.label
+          )}
         </Typography>
         {dirty && (
           <Box
@@ -320,7 +327,7 @@ const AddOverwritePicker = observer(
     const roles = space.roles.sorted.filter(
       (role) =>
         !existing.has(`r:${role.id}`) &&
-        (q === "" || role.name.toLowerCase().includes(q))
+        (q === "" || markdownToPlainText(role.name).toLowerCase().includes(q))
     );
 
     const members = space.members.all.filter(
@@ -394,7 +401,9 @@ const AddOverwritePicker = observer(
                   onClick={() => handleAdd(role.id, "role")}
                 >
                   <ShieldIcon weight="fill" size={13} color={role.color} />
-                  <Typography level="body-sm">{role.name}</Typography>
+                  <Typography level="body-sm">
+                    <RoleName name={role.name} spaceId={space.id} />
+                  </Typography>
                 </Stack>
               ))}
             </>
@@ -607,7 +616,14 @@ export const ChannelPermissionsSettings = observer(
       const { id, kind } = parseKey(key);
       if (kind === "role") {
         const role = space.roles.get(id);
-        return { key, id, kind, label: role?.name ?? id, color: role?.color };
+        return {
+          key,
+          id,
+          kind,
+          label: role?.name ?? id,
+          color: role?.color,
+          spaceId: space.id
+        };
       }
       const member = space.members.get(id);
       return {
@@ -785,7 +801,14 @@ export const ChannelPermissionsSettings = observer(
                   />
                 )}
                 <Typography level="title-sm" fontWeight={700}>
-                  {selectedEntry?.label}
+                  {selectedEntry?.kind === "role" ? (
+                    <RoleName
+                      name={selectedEntry.label}
+                      spaceId={selectedEntry.spaceId}
+                    />
+                  ) : (
+                    selectedEntry?.label
+                  )}
                 </Typography>
               </Stack>
 

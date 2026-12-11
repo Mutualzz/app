@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { SettingsCard } from "@components/Settings/SettingsCard";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { useModal } from "@contexts/Modal.context";
@@ -307,7 +308,14 @@ export const ServerCard = observer(
                 >
                   <Typography level="body-sm" flex={1} minWidth={0}>
                     {binding.name !== "default" && `${binding.name} → `}#
-                    {voiceChannel?.name ?? binding.channelId}
+                    {voiceChannel?.name ? (
+                      <ChannelName
+                        name={voiceChannel.name}
+                        spaceId={voiceChannel.spaceId}
+                      />
+                    ) : (
+                      binding.channelId
+                    )}
                     <Typography as="span" level="body-sm" textColor="muted">
                       {` · ${voiceSpace?.name ?? binding.spaceId}`}
                     </Typography>

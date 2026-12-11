@@ -74,14 +74,14 @@ const FilterPanel = styled(Stack)({
   borderRadius: 8
 });
 
-const TabBar = styled(Stack)({
+const TabBar = styled(Stack)(({ theme }) => ({
   flexDirection: "row",
-  gap: 6,
-  padding: "10px 10px 8px",
+  gap: theme.spacing(1.5),
+  padding: `${theme.spacing(2.5)} ${theme.spacing(2.5)} ${theme.spacing(2)}`,
   borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
   overflowX: "auto",
   flexShrink: 0
-});
+}));
 
 const TabButton = styled("button", {
   shouldForwardProp: (prop) => prop !== "active"
@@ -90,7 +90,7 @@ const TabButton = styled("button", {
   border: "none",
   cursor: "pointer",
   height: 30,
-  paddingInline: 12,
+  paddingInline: theme.spacing(3),
   borderRadius: 15,
   fontSize: 12,
   fontWeight: 600,
@@ -110,14 +110,14 @@ const TabButton = styled("button", {
   }
 }));
 
-const ScrollBody = styled(Stack)({
+const ScrollBody = styled(Stack)(({ theme }) => ({
   flex: "1 1 auto",
   minHeight: 0,
   overflowY: "auto",
   overflowX: "hidden",
-  padding: "10px 8px 12px",
-  gap: 2
-});
+  padding: `${theme.spacing(2.5)} ${theme.spacing(2)} ${theme.spacing(3)}`,
+  gap: theme.spacing(0.5)
+}));
 
 const SelectRow = styled("button", {
   shouldForwardProp: (prop) => prop !== "active"
@@ -128,9 +128,9 @@ const SelectRow = styled("button", {
   cursor: "pointer",
   display: "flex",
   alignItems: "center",
-  gap: 10,
+  gap: theme.spacing(2.5),
   minHeight: 38,
-  padding: "6px 10px",
+  padding: `${theme.spacing(1.5)} ${theme.spacing(2.5)}`,
   borderRadius: 8,
   textAlign: "left",
   fontFamily: "inherit",
@@ -144,12 +144,12 @@ const SelectRow = styled("button", {
   }
 }));
 
-const OptionsCard = styled(Stack)({
+const OptionsCard = styled(Stack)(({ theme }) => ({
   borderRadius: 8,
-  padding: "10px 12px",
-  gap: 10,
+  padding: `${theme.spacing(2.5)} ${theme.spacing(3)}`,
+  gap: theme.spacing(2.5),
   backgroundColor: "rgba(0, 0, 0, 0.18)"
-});
+}));
 
 const HAS_ICONS: Record<MessageSearchHasFilter, typeof LinkIcon> = {
   link: LinkIcon,

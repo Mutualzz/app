@@ -1,3 +1,4 @@
+import { ChannelName } from "@components/Channel/ChannelName";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { Paper } from "@components/Paper";
 import { useModal } from "@contexts/Modal.context";
@@ -152,7 +153,14 @@ export const VoiceBindingModal = observer(
             >
               {voiceChannels.map((channel) => (
                 <Option key={channel.id} value={channel.id}>
-                  {channel.name ?? channel.id}
+                  {channel.name ? (
+                    <ChannelName
+                      name={channel.name}
+                      spaceId={channel.spaceId}
+                    />
+                  ) : (
+                    channel.id
+                  )}
                 </Option>
               ))}
             </Select>

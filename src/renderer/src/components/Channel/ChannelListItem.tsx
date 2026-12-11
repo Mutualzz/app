@@ -37,6 +37,7 @@ import { ChannelSettingsModal } from "@components/ChannelSettings/ChannelSetting
 import { HoverRevealActions } from "../HoverRevealActions";
 import { UnreadIndicator } from "@components/UnreadIndicator";
 import { useTranslation } from "react-i18next";
+import { MarkdownRenderer } from "../Markdown/MarkdownRenderer/MarkdownRenderer";
 
 interface Props extends PaperProps {
   space: Space;
@@ -245,7 +246,12 @@ export const ChannelListItem = observer(
               overflow="hidden"
               textOverflow="ellipsis"
             >
-              {channel.name}
+              <MarkdownRenderer
+                role="label"
+                textColor="inherit"
+                value={channel.name ?? ""}
+                spaceId={space.id}
+              />
             </Typography>
             {isCategory && (
               <IconSlot size={12}>
@@ -381,10 +387,6 @@ export const ChannelListItem = observer(
             pl={2}
             direction="column"
             onPointerDown={(e) => e.stopPropagation()}
-            css={{
-              maxHeight: 100,
-              overflowY: "auto"
-            }}
           >
             {voiceStates.map((state) => (
               <ChannelMemberItem
