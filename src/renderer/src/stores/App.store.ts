@@ -22,6 +22,8 @@ import { MessageQueue } from "./MessageQueue.store";
 import { REST } from "./REST.store";
 import { SpaceStore } from "./Space.store";
 import { ThemeStore } from "./Theme.store";
+import { CosmeticStore } from "./Cosmetic.store";
+import { CosmeticCreatorStore } from "./CosmeticCreator.store";
 import { UpdaterStore } from "./Updater.store";
 import { UserStore } from "./User.store";
 import { ThemeCreatorStore } from "@stores/ThemeCreator.store";
@@ -65,6 +67,8 @@ import {
 } from "@mutualzz/client";
 import { toast } from "react-toastify";
 import type { InboxTab } from "@components/NotificationCenter/InboxParts";
+import type { OverlaySettings } from "@renderer/overlay/types";
+import { DEFAULT_OVERLAY_SETTINGS } from "@utils/overlay";
 import { DesktopNotificationStore } from "./DesktopNotification.store";
 import type { FetchedSpaceMember } from "./SpaceMember.store";
 import { isNewerVersion } from "@renderer/utils/isNewerVersion";
@@ -92,6 +96,8 @@ export class AppStore {
   relationships = new RelationshipStore(this);
   queue = new MessageQueue(this);
   themes = new ThemeStore(this);
+  cosmetics = new CosmeticStore(this);
+  cosmeticCreator = new CosmeticCreatorStore();
   themeCreator = new ThemeCreatorStore(prefersDark);
   rest = new REST();
   typing = new TypingStore(this);
@@ -155,6 +161,7 @@ export class AppStore {
   keyboardShortcuts: Partial<Record<KeyboardShortcutId, string>> = {};
   globalShortcutFailures: KeyboardShortcutId[] = [];
   voiceShortcutsWorkEverywhere = false;
+  overlaySettings: Partial<OverlaySettings> = {};
   private badgeWatchDispose: (() => void) | null = null;
   private memberSweepTimer: ReturnType<typeof setInterval> | null = null;
   private mutualSearchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -194,6 +201,7 @@ export class AppStore {
         "callPlayerCorner",
         "keyboardShortcuts",
         "voiceShortcutsWorkEverywhere",
+        "overlaySettings",
         "onboardingSpaceId"
       ],
       storage: localStorage
@@ -268,6 +276,19 @@ export class AppStore {
 
   setVoiceShortcutsWorkEverywhere(enabled: boolean) {
     this.voiceShortcutsWorkEverywhere = enabled;
+  }
+
+  get overlay(): OverlaySettings {
+    return { ...DEFAULT_OVERLAY_SETTINGS, ...this.overlaySettings };
+  }
+
+  setOverlaySettings(changes: Partial<OverlaySettings>) {
+    this.overlaySettings = { ...this.overlaySettings, ...changes };
+  }
+
+  resetOverlayHotkey() {
+    const { hotkey: _removedHotkey, ...rest } = this.overlaySettings;
+    this.overlaySettings = rest;
   }
 
   cleanUpKeyboardShortcuts() {
@@ -575,6 +596,7 @@ export class AppStore {
       this.onboardingSpaceId = null;
       this.keyboardShortcuts = {};
       this.voiceShortcutsWorkEverywhere = false;
+      this.overlaySettings = {};
       this.badgeColor = "#e03131";
       this.memberListVisible = true;
 
@@ -613,6 +635,7 @@ export class AppStore {
       this.relationships.clear();
       this.queue.clear();
       this.themes.clear();
+      this.cosmetics.clear();
       this.themeCreator.resetToBaseTheme();
       this.themeCreator.setSpaceId(null);
       this.users.clear();

@@ -127,12 +127,31 @@ const rendererAliases = [
   { find: /^@storages\//, replacement: `${rendererSource}/storages/` }
 ];
 
+const rendererInput = {
+  index: resolve(__dirname, "src/renderer/index.html"),
+  ...(process.env.NETLIFY === "true"
+    ? {}
+    : { overlay: resolve(__dirname, "src/renderer/overlay.html") })
+};
+
 export default defineConfig({
   main: {},
-  preload: {},
+  preload: {
+    build: {
+      lib: {
+        entry: {
+          index: resolve(__dirname, "src/preload/index.ts"),
+          overlay: resolve(__dirname, "src/preload/overlay.ts")
+        }
+      }
+    }
+  },
   renderer: {
     build: {
-      minify: true
+      minify: true,
+      rollupOptions: {
+        input: rendererInput
+      }
     },
     server: {
       host: true,

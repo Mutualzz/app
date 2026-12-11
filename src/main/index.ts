@@ -17,6 +17,15 @@ import { stopProcessCache } from "./processCache";
 import { stopRpc } from "./rpc";
 import { stopMediaWatcher } from "./media";
 import { repairAutostart } from "./autostart";
+import {
+  setupGlobalPushToTalkIPC,
+  stopGlobalPushToTalk
+} from "./globalPushToTalk";
+import {
+  destroyOverlayWindow,
+  setupOverlayIPC,
+  showOverlayForTesting
+} from "./overlay";
 
 app.setName("Mutualzz");
 
@@ -57,6 +66,7 @@ function startElectron() {
     });
 
     mainWindow = createMainWindow();
+    if (process.env.MZ_OVERLAY_TEST === "1") showOverlayForTesting();
 
     const startupDeepLink = process.argv.find((arg) =>
       arg.startsWith("mutualzz://")
@@ -66,6 +76,8 @@ function startElectron() {
     initUpdaterHandlers();
     initRuntimeHandlers();
     setupWindowIPC();
+    setupOverlayIPC();
+    setupGlobalPushToTalkIPC();
     setupCodecIPC();
     setupIPC();
     trayManager.initialize(mainWindow);
@@ -92,6 +104,8 @@ function startElectron() {
   });
 
   app.on("before-quit", () => {
+    destroyOverlayWindow();
+    stopGlobalPushToTalk();
     setQuitting(true);
     stopProcessCache();
     stopRpc();

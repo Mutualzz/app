@@ -182,6 +182,28 @@ const api = {
       callback: (state: "active" | "idle" | "locked" | "unknown") => void
     ) => on("idle:change", callback)
   },
+  pushToTalk: {
+    watch: (code: string | null) => ipcRenderer.send("ptt:watch", code),
+    onGlobalStateChange: (callback: (pressed: boolean) => void) =>
+      on("ptt:global-state", callback)
+  },
+  overlay: {
+    isSupported: process.platform === "win32",
+    sendSettings: (settings: unknown) =>
+      ipcRenderer.send("overlay:window-settings", settings),
+    resetPositions: () => ipcRenderer.send("overlay:reset-positions"),
+    sendGames: (processIds: number[]) =>
+      ipcRenderer.send("overlay:games", processIds),
+    sendVoice: (snapshot: unknown) =>
+      ipcRenderer.send("overlay:voice", snapshot),
+    sendToast: (toast: unknown) => ipcRenderer.send("overlay:toast", toast),
+    sendChat: (snapshot: unknown) => ipcRenderer.send("overlay:chat", snapshot),
+    sendTheme: (snapshot: unknown) =>
+      ipcRenderer.send("overlay:theme", snapshot),
+    sendLabels: (labels: unknown) => ipcRenderer.send("overlay:labels", labels),
+    onAction: (callback: (action: unknown) => void) =>
+      on("overlay:action", callback)
+  },
   globalShortcuts: {
     set: (bindings: Record<string, string>): Promise<string[]> =>
       ipcRenderer.invoke("global-shortcuts:set", bindings),

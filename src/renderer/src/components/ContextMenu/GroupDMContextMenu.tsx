@@ -4,6 +4,7 @@ import { useModal } from "@contexts/Modal.context";
 import { ContextMenu } from "@components/ContextMenu";
 import { type Channel } from "@stores/objects/Channel";
 import { ContextItem } from "@components/ContextItem";
+import { OverlayPinContextItem } from "./OverlayPinContextItem";
 import { Divider } from "@mutualzz/ui-web";
 import { NotePencilIcon, SignOutIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
@@ -54,6 +55,7 @@ export const GroupDMContextMenu = observer(({ channel }: Props) => {
         {t("contextMenu.markAsRead")}
       </ContextItem>
       <ChannelNotificationSettingsMenu channel={channel} />
+      <OverlayPinContextItem channelId={channel.id} />
     </>
   );
 

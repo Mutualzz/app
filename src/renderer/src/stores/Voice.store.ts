@@ -2473,6 +2473,18 @@ export class VoiceStore {
     window.addEventListener("keydown", this.onPttKeyDown);
     window.addEventListener("keyup", this.onPttKeyUp);
     window.addEventListener("blur", this.onPttBlur);
+    if (isElectron) {
+      reaction(
+        () =>
+          this.effectiveVoiceInputMode === "push_to_talk" &&
+          this.hasActiveVoiceTarget
+            ? (this.app.settings?.pushToTalkKey ?? null)
+            : null,
+        (code) => window.api.pushToTalk.watch(code),
+        { fireImmediately: true }
+      );
+      window.api.pushToTalk.onGlobalStateChange(this.onGlobalPushToTalk);
+    }
     navigator.mediaDevices?.addEventListener(
       "devicechange",
       this.onMediaDeviceChange
@@ -2765,6 +2777,18 @@ export class VoiceStore {
     });
     this.session.setPushToTalkPressed(false);
     this.app.sounds.play("ptt_stop");
+  };
+
+  private onGlobalPushToTalk = (pressed: boolean) => {
+    if (this.effectiveVoiceInputMode !== "push_to_talk") return;
+    if (pressed && !this.hasActiveVoiceTarget) return;
+    if (this.pushToTalkActive === pressed) return;
+
+    runInAction(() => {
+      this.pushToTalkActive = pressed;
+    });
+    this.session.setPushToTalkPressed(pressed);
+    this.app.sounds.play(pressed ? "ptt_start" : "ptt_stop");
   };
 
   private onPttBlur = () => {

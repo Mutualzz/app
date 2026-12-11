@@ -17,6 +17,8 @@ asarUnpack:
   - resources/**/*
   - "**/{keytar,keytar.node}/**"
   - "**/@coooookies/**"
+  - "**/koffi/**"
+  - "**/@koromix/**"
 
 win:
   executableName: mutualzz

@@ -13,6 +13,7 @@ import {
   LinkSimpleIcon,
   LockIcon,
   MicrophoneIcon,
+  MonitorPlayIcon,
   PaletteIcon,
   PersonIcon,
   ShieldIcon,
@@ -21,9 +22,11 @@ import {
   UserGearIcon
 } from "@phosphor-icons/react";
 import { isElectron } from "@utils/index";
+import { isOverlaySupported } from "@utils/overlay";
 
 interface UserSettingsContext {
   isDesktop: boolean;
+  isOverlaySupported: boolean;
 }
 
 const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
@@ -39,6 +42,12 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
         subcategories: [
           { id: "avatar", titleKey: "settings:nav.avatar" },
           { id: "page", titleKey: "settings:profile.profilePage" },
+          {
+            id: "cosmetics",
+            titleKey: "settings:profile.inspector.appearance.cosmetics",
+            descriptionKey:
+              "settings:profile.inspector.appearance.cosmeticsHint"
+          },
           {
             id: "spaces",
             titleKey: "space:spaceProfile.settingsTitle",
@@ -204,6 +213,12 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
         titleKey: "settings:pages.registeredGames",
         icon: <GameControllerIcon weight="fill" />,
         isVisible: ({ isDesktop }) => isDesktop
+      },
+      {
+        id: "overlay",
+        titleKey: "settings:pages.overlay",
+        icon: <MonitorPlayIcon weight="fill" />,
+        isVisible: (context) => context.isOverlaySupported
       }
     ]
   },
@@ -224,7 +239,7 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
 
 export const userSettingsCategories = getVisibleSettingsCategories(
   definitions,
-  { isDesktop: isElectron }
+  { isDesktop: isElectron, isOverlaySupported }
 );
 
 export const userSettingsAliases: SettingsAddressAliases = {

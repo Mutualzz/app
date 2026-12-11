@@ -1,5 +1,6 @@
 export interface GamePreference {
   share: boolean;
+  overlay: boolean;
   lastPlayedAt: number | null;
   displayName?: string | null;
   lastExePath?: string | null;
@@ -23,6 +24,7 @@ function readAll(): Record<string, GamePreference> {
       const row = value as GamePreference;
       out[id] = {
         share: row.share,
+        overlay: typeof row.overlay === "boolean" ? row.overlay : true,
         lastPlayedAt:
           typeof row.lastPlayedAt === "number" ? row.lastPlayedAt : null,
         displayName:
@@ -52,6 +54,7 @@ function writeAll(prefs: Record<string, GamePreference>) {
 function emptyPref(): GamePreference {
   return {
     share: true,
+    overlay: true,
     lastPlayedAt: null,
     displayName: null,
     lastExePath: null,
@@ -72,6 +75,17 @@ export function setGameShare(id: string, share: boolean) {
   const prefs = readAll();
   const prev = prefs[id] ?? emptyPref();
   prefs[id] = { ...prev, share };
+  writeAll(prefs);
+}
+
+export function isGameOverlayEnabled(id: string): boolean {
+  return getGamePreference(id).overlay;
+}
+
+export function setGameOverlay(id: string, overlay: boolean) {
+  const prefs = readAll();
+  const prev = prefs[id] ?? emptyPref();
+  prefs[id] = { ...prev, overlay };
   writeAll(prefs);
 }
 

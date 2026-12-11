@@ -1,3 +1,13 @@
+import type {
+  OverlayAction,
+  OverlayChatSnapshot,
+  OverlayLabels,
+  OverlayThemeSnapshot,
+  OverlayToast,
+  OverlayVoiceSnapshot,
+  OverlayWindowSettings
+} from "../renderer/src/overlay/types";
+
 export interface MutualzzAPI {
   app: {
     getVersion(): Promise<string>;
@@ -178,6 +188,22 @@ export interface MutualzzAPI {
     onIdleChange(
       callback: (state: "active" | "idle" | "locked" | "unknown") => void
     ): () => void;
+  };
+  pushToTalk: {
+    watch(code: string | null): void;
+    onGlobalStateChange(callback: (pressed: boolean) => void): () => void;
+  };
+  overlay: {
+    isSupported: boolean;
+    sendSettings(settings: OverlayWindowSettings): void;
+    resetPositions(): void;
+    sendGames(processIds: number[]): void;
+    sendVoice(snapshot: OverlayVoiceSnapshot): void;
+    sendToast(toast: OverlayToast): void;
+    sendChat(snapshot: OverlayChatSnapshot): void;
+    sendTheme(snapshot: OverlayThemeSnapshot): void;
+    sendLabels(labels: OverlayLabels): void;
+    onAction(callback: (action: OverlayAction) => void): () => void;
   };
   globalShortcuts: {
     set(bindings: Record<string, string>): Promise<string[]>;

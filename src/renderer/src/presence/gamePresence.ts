@@ -2,9 +2,14 @@ import type { PresenceActivity, PresenceStatus } from "@mutualzz/types";
 import {
   findMatchingProcess,
   getCatalogExeFilter,
-  matchGamesFromProcesses
+  matchGamesFromProcesses,
+  processMatchesGame
 } from "./gameCatalog";
-import { isGameShared, touchGamePlayed } from "./gamePreferences";
+import {
+  isGameOverlayEnabled,
+  isGameShared,
+  touchGamePlayed
+} from "./gamePreferences";
 
 export type { GameCatalogEntry, CustomGameCatalogEntry } from "./gameCatalog";
 export {
@@ -31,11 +36,22 @@ export async function buildDesktopPresenceFromProcesses(): Promise<PresenceUpdat
   try {
     const gameExes = getCatalogExeFilter();
     if (!gameExes.length) {
+      window.api.overlay.sendGames([]);
       return { status: "online", device: "desktop", activities: [] };
     }
 
     const processes = await window.api.system.listProcesses(gameExes);
     const matched = matchGamesFromProcesses(processes);
+
+    window.api.overlay.sendGames(
+      matched
+        .filter((game) => isGameOverlayEnabled(game.id))
+        .flatMap((game) =>
+          processes
+            .filter((gameProcess) => processMatchesGame(gameProcess, game))
+            .map((gameProcess) => gameProcess.pid)
+        )
+    );
     if (matched.length) {
       touchGamePlayed(
         matched.map((game) => {

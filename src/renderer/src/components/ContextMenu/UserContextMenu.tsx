@@ -14,6 +14,7 @@ import { Button } from "@components/Button";
 import { useModal } from "@contexts/Modal.context";
 import { SpaceSettingsModal } from "@components/SpaceSettings/SpaceSettingsModal";
 import { ContextItem } from "@components/ContextItem";
+import { OverlayPinContextItem } from "./OverlayPinContextItem";
 import { useNavigate } from "@tanstack/react-router";
 import { ContextRoleItem } from "@components/ContextMenu/ContextRoleItem";
 import { type User } from "@stores/objects/User";
@@ -368,6 +369,7 @@ export const UserContextMenu = observer(
             ? t("contextMenu.unmuteNotifications")
             : t("contextMenu.muteNotifications")}
         </ContextItem>
+        {dmChannel && <OverlayPinContextItem channelId={dmChannel.id} />}
       </>
     );
 

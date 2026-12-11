@@ -2,6 +2,7 @@ import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
 import { SettingsSection } from "@components/UserSettings/SettingsField";
 import { PresenceIcon } from "@components/Presence/PresenceIcon";
+import { Tooltip } from "@components/Tooltip";
 import { useAppStore } from "@hooks/useStores";
 import {
   InputDefault,
@@ -16,6 +17,7 @@ import {
   CheckCircleIcon,
   EyeIcon,
   EyeSlashIcon,
+  MonitorPlayIcon,
   TrashIcon
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -41,10 +43,12 @@ import {
   getGamePreference,
   isGameShared,
   listGamePreferences,
+  setGameOverlay,
   setGameShare,
   touchGamePlayed
 } from "@renderer/presence/gamePreferences";
 import { isElectron } from "@utils/index";
+import { isOverlaySupported } from "@utils/overlay";
 import i18n from "@renderer/i18n";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -496,6 +500,11 @@ export const AppRegisteredGamesSettings = observer(() => {
     refreshPresence();
   };
 
+  const onToggleOverlay = (id: string, overlay: boolean) => {
+    setGameOverlay(id, overlay);
+    setTick((n) => n + 1);
+  };
+
   const onRemove = (id: string) => {
     removeCustomGame(id);
     if (editingId === id) {
@@ -685,7 +694,10 @@ export const AppRegisteredGamesSettings = observer(() => {
           </Typography>
         ) : (
           rows.map((game) => {
-            const share = getGamePreference(game.id).share;
+            const { share, overlay } = getGamePreference(game.id);
+            const overlayLabel = overlay
+              ? t("registeredGames.overlayOn")
+              : t("registeredGames.overlayOff");
             const editable = game.source === "custom";
             return (
               <Stack
@@ -731,6 +743,22 @@ export const AppRegisteredGamesSettings = observer(() => {
                   </Stack>
                 </Stack>
                 <Stack direction="row" alignItems="center" spacing={0.5}>
+                  {isOverlaySupported && (
+                    <Tooltip content={overlayLabel}>
+                      <IconButton
+                        variant="plain"
+                        size="sm"
+                        aria-label={t("registeredGames.toggleOverlay")}
+                        aria-pressed={overlay}
+                        onClick={() => onToggleOverlay(game.id, !overlay)}
+                        css={{ opacity: overlay ? 1 : 0.5 }}
+                      >
+                        <MonitorPlayIcon
+                          weight={overlay ? "fill" : "regular"}
+                        />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <IconButton
                     variant="plain"
                     size="sm"

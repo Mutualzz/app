@@ -11,6 +11,8 @@ import { ChannelType } from "@mutualzz/types";
 import { generateMenuIDs } from "@contexts/ContextMenu.context";
 import { ChannelActionConfirm } from "@components/Modals/ChannelActionConfirm";
 import { ContextItem } from "@components/ContextItem";
+import { OverlayPinContextItem } from "./OverlayPinContextItem";
+import { isOverlaySupported } from "@utils/overlay";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import {
   ArrowRightIcon,
@@ -134,8 +136,14 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
     </ContextItem>
   );
 
+  const overlayGroup = isOverlaySupported &&
+    (channel.isTextChannel || channel.isVoiceChannel) && (
+      <OverlayPinContextItem channelId={channel.id} />
+    );
+
   const menuGroups: ReactNode[] = [
     readGroup,
+    overlayGroup,
     manageGroup,
     copyGroup,
     dangerGroup

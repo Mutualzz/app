@@ -14,6 +14,7 @@ import { AppLayoutSettings } from "./pages/app/AppLayoutSettings";
 import { AppMessagesSettings } from "./pages/app/AppMessagesSettings";
 import { AppNotificationsSettings } from "./pages/app/AppNotificationsSettings";
 import { AppPrivacySettings } from "./pages/app/AppPrivacySettings";
+import { AppOverlaySettings } from "./pages/app/AppOverlaySettings";
 import { AppRegisteredGamesSettings } from "./pages/app/AppRegisteredGamesSettings";
 import { AppScreenShareSettings } from "./pages/app/AppScreenShareSettings";
 import { AppVoiceVideoSettings } from "./pages/app/AppVoiceVideoSettings";
@@ -26,12 +27,14 @@ import UserEmojisTab from "./pages/user/expressions/UserEmojisTab";
 import UserStickersTab from "./pages/user/expressions/UserStickersTab";
 import { UserPasswordSettings } from "./pages/user/UserPasswordSettings";
 import { UserProfilePageSettings } from "./pages/user/UserProfilePageSettings";
+import { UserCosmeticsSettings } from "./pages/user/UserCosmeticsSettings";
 import { UserProfileSettings } from "./pages/user/UserProfileSettings";
 import { UserSessionsSettings } from "./pages/user/UserSessionsSettings";
 
 const pages: Record<string, ReactNode> = {
   "profile/avatar": <UserProfileSettings />,
   "profile/page": <UserProfilePageSettings />,
+  "profile/cosmetics": <UserCosmeticsSettings />,
   "profile/spaces": <SpaceProfilesSettings />,
   "expressions/emojis": <UserEmojisTab />,
   "expressions/stickers": <UserStickersTab />,
@@ -64,6 +67,7 @@ const pages: Record<string, ReactNode> = {
   "desktop/general": <AppDesktopSettings />,
   "desktop/keybinds": <AppKeybindsSettings />,
   games: <AppRegisteredGamesSettings />,
+  overlay: <AppOverlaySettings />,
   "whats-new": <AppWhatsNewSettings />
 };
 

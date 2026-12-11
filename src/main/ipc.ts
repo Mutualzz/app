@@ -60,7 +60,7 @@ function setWindowsBadge(win: BrowserWindow, count: number, color = "#e03131") {
   ctx.fill();
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 11px Arial";
+  ctx.font = "bold 12px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(count > 99 ? "99+" : String(count), size / 2, size / 2 + 1);
