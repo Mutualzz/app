@@ -107,6 +107,7 @@ export const MessageToast = observer(
           ) : isLong ? (
             <>
               <MarkdownRenderer
+                role="preview"
                 value={preview}
                 css={{
                   marginTop: 6,
@@ -127,7 +128,10 @@ export const MessageToast = observer(
             </>
           ) : (
             <Stack direction="column" style={{ marginTop: 6 }}>
-              <MarkdownRenderer value={contentWithoutMentions || ""} />
+              <MarkdownRenderer
+                role="preview"
+                value={contentWithoutMentions || ""}
+              />
               <Stack direction="row" spacing={0.5} style={{ marginTop: 8 }}>
                 <Link
                   textColor="accent"

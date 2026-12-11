@@ -96,8 +96,8 @@ const Player = observer(
           borderRadius={8}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
+          zIndex={2}
           css={{
-            zIndex: 2,
             cursor: "default",
             opacity: 0,
             transition: "opacity 160ms ease",

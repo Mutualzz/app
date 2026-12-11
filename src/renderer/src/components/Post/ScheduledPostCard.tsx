@@ -50,7 +50,12 @@ export const ScheduledPostCard = observer(({ post }: Props) => {
 
   return (
     <Paper direction="column" p={3} spacing={2} width="100%">
-      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
+      <Stack
+        direction="row"
+        spacing={2}
+        alignItems="center"
+        justifyContent="space-between"
+      >
         <Stack direction="row" spacing={2} alignItems="center">
           <UserAvatar user={post.author} size="md" />
           <Stack direction="column" spacing={0}>
@@ -90,7 +95,7 @@ export const ScheduledPostCard = observer(({ post }: Props) => {
         </Stack>
       )}
 
-      {post.content && <MarkdownRenderer value={post.content} />}
+      {post.content && <MarkdownRenderer role="profile" value={post.content} />}
 
       {post.embeds.length > 0 && (
         <Stack spacing={1}>
@@ -160,11 +165,7 @@ export const ScheduledPostCard = observer(({ post }: Props) => {
             {t("feed.scheduled.reschedule")}
           </Button>
         )}
-        <Button
-          size="sm"
-          disabled={isPublishing}
-          onClick={() => publishNow()}
-        >
+        <Button size="sm" disabled={isPublishing} onClick={() => publishNow()}>
           {t("feed.scheduled.publishNow")}
         </Button>
       </Stack>

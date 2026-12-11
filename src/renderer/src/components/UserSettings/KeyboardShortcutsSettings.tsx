@@ -1,7 +1,8 @@
 import { Button } from "@components/Button";
+import { usePhysicalHotkeyRecorder } from "@hooks/usePhysicalHotkeyRecorder";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { formatForDisplay, useHotkeyRecorder } from "@tanstack/react-hotkeys";
+import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { observer } from "mobx-react-lite";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,7 +28,7 @@ export const KeyboardShortcutsSettings = observer(() => {
     conflictId: KeyboardShortcutId;
   } | null>(null);
 
-  const recorder = useHotkeyRecorder({
+  const recorder = usePhysicalHotkeyRecorder({
     ignoreInputs: false,
     onRecord: (hotkey) => {
       const id = recordingIdRef.current;

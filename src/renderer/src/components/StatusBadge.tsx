@@ -78,6 +78,24 @@ export function getStatusBadgeMask(avatarSize: number, typing: boolean) {
   );
 }
 
+export function getPaddedStatusBadgeMask(
+  avatarSize: number,
+  typing: boolean,
+  padding: number
+) {
+  const { badgeDiameter, width, centerX, centerY } = getStatusBadgeLayout(
+    avatarSize,
+    typing
+  );
+  const paddedSize = avatarSize + padding * 2;
+
+  return holeMaskImage(
+    paddedSize,
+    paddedSize,
+    pillShape(centerX + padding, centerY + padding, width, badgeDiameter)
+  );
+}
+
 export function isStatusBadgeVisible(
   status: PresenceStatus,
   showInvisible = false,

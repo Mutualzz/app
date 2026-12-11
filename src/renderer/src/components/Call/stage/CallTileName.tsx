@@ -73,7 +73,8 @@ export const CallTileName = observer(
         px={1.5}
         py={0.75}
         borderRadius={8}
-        css={{ maxWidth: "calc(100% - 16px)", zIndex: 1 }}
+        maxWidth="calc(100% - 16px)"
+        zIndex={1}
       >
         {muted && (
           <Tooltip
@@ -126,7 +127,7 @@ export const CallTileName = observer(
             px={0.75}
             py={0.25}
             borderRadius={4}
-            css={{ flexShrink: 0 }}
+            flexShrink={0}
           >
             <Typography level="label-xs" css={{ letterSpacing: "0.04em" }}>
               {t("voice.controls.live")}

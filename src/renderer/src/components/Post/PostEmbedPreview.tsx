@@ -274,6 +274,7 @@ export const PostEmbedPreview = observer(
 
         {post.content ? (
           <MarkdownRenderer
+            role="profile"
             value={post.content}
             level="body-sm"
             css={{

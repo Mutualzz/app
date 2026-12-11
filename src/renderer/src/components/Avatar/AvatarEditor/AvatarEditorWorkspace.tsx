@@ -49,12 +49,14 @@ export const AvatarEditorWorkspace = observer(
           borderRadius={12}
           variant="elevation"
           elevation={embossed ? 5 : 1}
-          css={{ WebkitAppRegion: "no-drag", overflowX: "auto" }}
+          overflowX="auto"
+          css={{ WebkitAppRegion: "no-drag" }}
         >
           <Typography
             level="title-md"
             fontWeight={700}
-            css={{ whiteSpace: "nowrap", flexShrink: 0 }}
+            flexShrink={0}
+            whiteSpace="nowrap"
           >
             {title}
           </Typography>

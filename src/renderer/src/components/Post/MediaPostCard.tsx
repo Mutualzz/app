@@ -192,7 +192,9 @@ export const MediaPostCard = observer(({ post }: Props) => {
       <Stack direction="column" spacing={2.5} p={3} width="100%">
         <PostFeedHeader post={post} />
 
-        {post.content && <MarkdownRenderer value={post.content} />}
+        {post.content && (
+          <MarkdownRenderer role="profile" value={post.content} />
+        )}
 
         {stickerExpressions.length > 0 && (
           <Stack direction="row" spacing={1} flexWrap="wrap">

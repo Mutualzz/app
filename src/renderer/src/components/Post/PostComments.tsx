@@ -99,6 +99,7 @@ const CommentBody = ({ comment }: { comment: PostComment }) => {
     >
       {comment.content && !isOnlyGifUrl && (
         <MarkdownRenderer
+          role="profile"
           level="body-sm"
           value={comment.content}
           css={{

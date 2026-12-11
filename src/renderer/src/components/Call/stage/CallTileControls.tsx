@@ -70,8 +70,8 @@ export const CallTileControls = observer(({ tile, actions }: Props) => {
       borderRadius={8}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
+      zIndex={2}
       css={{
-        zIndex: 2,
         opacity: 0,
         transition: "opacity 160ms ease",
         "&:hover, &:has(:focus-visible)": { opacity: 1 }

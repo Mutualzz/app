@@ -17,6 +17,7 @@ export const ProfileMarkdownContent = ({
 }: Props) => {
   const content = (
     <MarkdownRenderer
+      role="profile"
       value={value}
       textColor="primary"
       enlargeEmojiOnly={false}

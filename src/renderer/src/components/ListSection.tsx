@@ -8,7 +8,7 @@ interface Props {
 }
 
 interface ListSectionHeaderProps {
-  name: string;
+  name: ReactNode;
   open: boolean;
   onToggle: () => void;
 }

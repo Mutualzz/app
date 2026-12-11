@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { Logger } from "@mutualzz/logger";
 import { BitField, userFlags } from "@mutualzz/bitfield";
 import {
@@ -35,6 +36,7 @@ import {
   GatewayDispatchEvents,
   GatewayOpcodes,
   type APITheme,
+  type APICosmetic,
   type GatewayReadyPayload,
   type PresenceActivity,
   type CustomStatusSchedule,
@@ -70,6 +72,7 @@ import type { BridgeAdvancementDetails } from "./BridgeChat.store";
 import type { BridgeServerSettings } from "@components/SpaceSettings/pages/general/minecraftBridge/types";
 import {
   spaceNotificationText,
+  cosmeticRemovedText,
   themeFontRemovedText
 } from "@components/NotificationCenter/spaceNotificationText";
 import type { StaffQueueCounts } from "@components/Staff/staffQueues";
@@ -117,6 +120,12 @@ import type { FetchedSpaceMember } from "@stores/SpaceMember.store";
 import { notifyManager } from "@tanstack/react-query";
 import { resolveMediaArtworkUrl } from "@renderer/presence/mediaArtwork";
 import { findMediaApp } from "@renderer/presence/mediaApps";
+import {
+  resolveOverlayAvatarUrl,
+  sendOverlayToast,
+  shouldSendOverlayToast
+} from "@renderer/utils/overlay";
+import { recordIncomingFlight } from "@utils/sendFlight";
 
 // We have to create our own GatewayStatus "enum" to avoid issues with SSR
 // since WebSocket is not available in the server environment.
@@ -1593,6 +1602,14 @@ export class GatewayStore {
       this.onThemeUpdate
     );
     this.dispatchHandlers.set(
+      GatewayDispatchEvents.CosmeticUpdate,
+      this.onCosmeticUpdate
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.CosmeticDelete,
+      this.onCosmeticDelete
+    );
+    this.dispatchHandlers.set(
       GatewayDispatchEvents.UserProfileUpdate,
       this.onUserProfileUpdate
     );
@@ -2422,6 +2439,14 @@ export class GatewayStore {
     this.app.themes.applyRemoteUpdate(theme);
   };
 
+  private onCosmeticUpdate = (cosmetic: APICosmetic) => {
+    this.app.cosmetics.upsert(cosmetic);
+  };
+
+  private onCosmeticDelete = ({ id }: { id: string }) => {
+    this.app.cosmetics.remove(id);
+  };
+
   private onReady = async (payload: GatewayReadyPayload) => {
     this.logger.info(
       `[Ready] took ${Date.now() - (this.identifyStartTime ?? 0)}ms`
@@ -3089,6 +3114,15 @@ export class GatewayStore {
       channel = (await this.resolveChannel(payload.channelId)) ?? undefined;
       if (!channel) return;
     }
+
+    if (
+      payload.authorId !== this.app.account?.id &&
+      this.app.channels.activeId === payload.channelId &&
+      !channel.messages.historyWindow &&
+      !this.app.settings?.reducedMotion &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      recordIncomingFlight(payload.id);
 
     const message = channel.messages.add(payload);
     channel.updateLastMessage(message);
@@ -3901,6 +3935,8 @@ export class GatewayStore {
     this.showInboxDesktopNotification(payload);
     if (payload.type === "theme_font_removed")
       toast.info(themeFontRemovedText(payload, i18n.t));
+    if (payload.type === "cosmetic_removed")
+      toast.info(cosmeticRemovedText(payload, i18n.t));
   };
 
   private showMessageDesktopNotification(
@@ -3914,7 +3950,7 @@ export class GatewayStore {
       i18n.t("chat:unknownUser");
     const location = isDirect
       ? channel.name
-      : `#${channel.name}${channel.space ? `, ${channel.space.name}` : ""}`;
+      : `#${markdownToPlainText(channel.name)}${channel.space ? `, ${channel.space.name}` : ""}`;
     const plainContent = plainMessagePreview(
       (message.content ?? "").replace(/<@!?(\d+)>|<@&(\d+)>/g, ""),
       this.app,
@@ -3922,13 +3958,31 @@ export class GatewayStore {
       i18n.language
     ).trim();
 
+    const title = location ? `${authorName} (${location})` : authorName;
+    const body = plainContent || i18n.t("common:notifications.sentAttachment");
+
     this.app.desktopNotifications.show({
-      title: location ? `${authorName} (${location})` : authorName,
-      body: plainContent || i18n.t("common:notifications.sentAttachment"),
+      title,
+      body,
       tag: channel.id,
       channelId: channel.id,
       messageId: message.id
     });
+
+    const overlayPreview =
+      plainContent.length > 400
+        ? `${plainContent.slice(0, 400)}…`
+        : plainContent;
+
+    if (shouldSendOverlayToast(this.app.overlay.toasts, isDirect))
+      sendOverlayToast({
+        id: message.id,
+        authorName,
+        body: overlayPreview || i18n.t("chat:toast.onlyMentioned"),
+        avatarUrl: resolveOverlayAvatarUrl(message.member, message.author),
+        channelId: channel.id,
+        messageId: message.id
+      });
   }
 
   private showInboxDesktopNotification(notification: APINotification) {
@@ -3978,6 +4032,11 @@ export class GatewayStore {
           return {
             title: i18n.t("common:notifications.forYou"),
             body: themeFontRemovedText(notification, i18n.t)
+          };
+        case "cosmetic_removed":
+          return {
+            title: i18n.t("common:notifications.forYou"),
+            body: cosmeticRemovedText(notification, i18n.t)
           };
         case "scheduled_sent":
           return null;

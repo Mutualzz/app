@@ -5,11 +5,13 @@ import { getAdaptiveIcon } from "@utils/icons";
 import { observer } from "mobx-react-lite";
 import { type HTMLAttributes, useEffect, useState } from "react";
 
+let lastResolvedIcon: string | null = null;
+
 export const Logo = observer((props: HTMLAttributes<HTMLImageElement>) => {
   const app = useAppStore();
   const { theme } = useTheme();
 
-  const [icon, setIcon] = useState<string | null>(null);
+  const [icon, setIcon] = useState<string | null>(lastResolvedIcon);
 
   useEffect(() => {
     const setupAdaptive = async () => {
@@ -18,6 +20,7 @@ export const Logo = observer((props: HTMLAttributes<HTMLImageElement>) => {
         : theme;
 
       const icon = await getAdaptiveIcon(themeToUse);
+      lastResolvedIcon = icon;
       setIcon(icon);
     };
 

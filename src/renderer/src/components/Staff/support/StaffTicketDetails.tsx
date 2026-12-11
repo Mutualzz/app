@@ -28,7 +28,8 @@ const DetailRow = ({ label, children }: DetailRowProps) => (
     direction="column"
     alignItems="flex-start"
     flexShrink={0}
-    css={{ gap: 3, maxWidth: "100%" }}
+    gap={0.75}
+    css={{ maxWidth: "100%" }}
   >
     <Typography level="body-xs" textColor="muted">
       {label}
@@ -71,9 +72,11 @@ export const StaffTicketDetails = observer(({ ticket, compact }: Props) => {
       width={compact ? "100%" : DETAILS_WIDTH}
       minHeight={0}
       overflow={compact ? "visible" : "auto"}
+      rowGap={compact ? 2.5 : 4}
+      columnGap={compact ? 5.5 : 4}
+      py={compact ? 3 : 4.5}
+      px={compact ? 5 : 4.5}
       css={{
-        gap: compact ? "10px 22px" : 16,
-        padding: compact ? "12px 20px" : 18,
         borderLeft: compact ? "none" : ticketDividerLine,
         borderBottom: compact ? ticketDividerLine : "none"
       }}
@@ -117,7 +120,7 @@ export const StaffTicketDetails = observer(({ ticket, compact }: Props) => {
         direction={compact ? "row" : "column"}
         flexWrap="wrap"
         flexShrink={0}
-        css={{ gap: 8 }}
+        gap={2}
       >
         {accountId && (
           <Button

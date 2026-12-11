@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 
 type StackProps = ComponentProps<typeof Stack>;
 
-interface Props extends Omit<StackProps, "onDrop" | "onDragEnter" | "onDragLeave" | "onDragOver" | "children"> {
+interface Props extends Omit<
+  StackProps,
+  "onDrop" | "onDragEnter" | "onDragLeave" | "onDragOver" | "children"
+> {
   enabled?: boolean;
   onDropFiles: (files: FileList | File[]) => void;
   children: ReactNode;
@@ -73,12 +76,12 @@ export function FileDropZone({
         <Stack
           alignItems="center"
           justifyContent="center"
+          border={`2px dashed ${theme.typography.colors.accent}`}
+          position="absolute"
+          zIndex={20}
+          borderRadius={6}
           css={{
-            position: "absolute",
             inset: 0,
-            zIndex: 20,
-            borderRadius: 6,
-            border: `2px dashed ${theme.typography.colors.accent}`,
             background: `${theme.colors.background}cc`,
             pointerEvents: "none"
           }}

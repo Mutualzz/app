@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { UserSettingsModal } from "@components/UserSettings/UserSettingsModal";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
@@ -49,7 +50,11 @@ export const GlobalKeyboardShortcuts = observer(() => {
       return;
     }
     openChannel(channel);
-    app.announcer.announce(channel.searchableName ?? "");
+    app.announcer.announce(
+      channel.space
+        ? markdownToPlainText(channel.name)
+        : (channel.searchableName ?? "")
+    );
   };
 
   const announceMuteState = () => {

@@ -19,7 +19,6 @@ import { useTranslation } from "react-i18next";
 const CARD_TOP = 88;
 const CARD_RIGHT = 16;
 const CARD_WIDTH = 300;
-
 interface Props {
   channelId: string;
 }

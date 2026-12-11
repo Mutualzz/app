@@ -107,7 +107,11 @@ const QuickReactionSlot = observer(function QuickReactionSlot({
           {display?.kind === "standard" ? (
             <Sprite sheetX={display.sheetX} sheetY={display.sheetY} />
           ) : display?.kind === "custom" ? (
-            <CustomEmojiImg src={display.url} alt={display.title} draggable={false} />
+            <CustomEmojiImg
+              src={display.url}
+              alt={display.title}
+              draggable={false}
+            />
           ) : (
             <Typography level="body-sm" textColor="muted">
               +

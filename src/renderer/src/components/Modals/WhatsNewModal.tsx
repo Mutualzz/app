@@ -59,7 +59,7 @@ export const WhatsNewModal = observer(
           platforms={platforms}
           bodyMaxHeight={360}
           footer={
-            <>
+            <Stack direction="column" flex={1}>
               {onSeeAll && (
                 <Stack
                   direction="row"
@@ -78,7 +78,6 @@ export const WhatsNewModal = observer(
                   <Button
                     size="sm"
                     variant="plain"
-                    color="primary"
                     endDecorator={<ArrowRightIcon />}
                     onClick={handleSeeAll}
                   >
@@ -101,7 +100,7 @@ export const WhatsNewModal = observer(
               >
                 {t("gotIt")}
               </Button>
-            </>
+            </Stack>
           }
         />
       </Paper>

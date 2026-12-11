@@ -29,7 +29,6 @@ export const AvatarDefaultTile = observer(
         display="inline-block"
         css={{
           filter: selected ? "blur(1px)" : "none",
-          boxShadow: selected ? selectedRing : "none",
           cursor: onClick
             ? defaults.saving
               ? "not-allowed"
@@ -40,7 +39,7 @@ export const AvatarDefaultTile = observer(
         color={
           defaults.customColor || dynamicElevation(theme.colors.surface, 10)
         }
-        boxShadow={theme.shadows[5]}
+        boxShadow={selected ? selectedRing : theme.shadows[5]}
         borderRadius="50%"
       >
         <Avatar

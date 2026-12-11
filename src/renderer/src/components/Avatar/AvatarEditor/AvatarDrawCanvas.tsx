@@ -16,10 +16,10 @@ export const AvatarDrawCanvas = observer(({ draw, canvasSize }: Props) => {
     <Stack
       alignItems="center"
       justifyContent="center"
+      maxWidth="100%"
       css={{
         pointerEvents: draw.saving ? "none" : "all",
-        filter: draw.saving ? "blur(4px)" : "none",
-        maxWidth: "100%"
+        filter: draw.saving ? "blur(4px)" : "none"
       }}
     >
       <ReactSketchCanvas

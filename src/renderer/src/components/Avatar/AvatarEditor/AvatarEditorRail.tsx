@@ -95,7 +95,7 @@ export const AvatarEditorRail = observer(
                   level="body-xs"
                   fontWeight={active ? 700 : 500}
                   textColor={active ? "primary" : "muted"}
-                  css={{ fontSize: 11 }}
+                  fontSize={12}
                 >
                   {item.label}
                 </Typography>
