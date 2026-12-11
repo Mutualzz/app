@@ -41,7 +41,7 @@ const AUTH_EXEMPT_PATHS = [
   "/auth/discord/exchange",
   "auth/discord/exchange",
   "/auth/discord/complete",
-  "auth/discord/complete",
+  "auth/discord/complete"
 ];
 
 async function parseResponse<Data>(res: Response): Promise<Data> {
@@ -66,6 +66,18 @@ function toHttpException(data: unknown, status: number): HttpException {
   const errors = Array.isArray(record?.errors)
     ? (record.errors as { path: string; message: string }[])
     : [];
+  const quota = record?.quota as { resetsAt?: unknown } | undefined;
+  if (record?.code === "UPLOAD_LIMIT" && typeof quota?.resetsAt === "string")
+    return new HttpException(
+      status,
+      i18n.t("chat:composer.uploadLimitReached", {
+        time: new Date(quota.resetsAt).toLocaleTimeString(i18n.language, {
+          hour: "numeric",
+          minute: "2-digit"
+        })
+      }),
+      errors
+    );
   return new HttpException(status, message, errors);
 }
 

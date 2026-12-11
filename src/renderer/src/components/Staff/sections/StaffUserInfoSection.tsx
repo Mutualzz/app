@@ -9,6 +9,7 @@ import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { formatBytes } from "@utils/formatBytes";
 
 interface Props {
   user: APIPrivateUser;
@@ -169,6 +170,21 @@ export const StaffUserInfoSection = ({ user, onUpdated }: Props) => {
               : t("user.info.never")
           }
         />
+        {user.uploadQuota && (
+          <DetailRow
+            label={t("user.info.uploadedToday")}
+            value={
+              user.uploadQuota.exempt
+                ? t("user.info.uploadedTodayExempt", {
+                    used: formatBytes(user.uploadQuota.used)
+                  })
+                : t("user.info.uploadedTodayValue", {
+                    used: formatBytes(user.uploadQuota.used),
+                    limit: formatBytes(user.uploadQuota.limit)
+                  })
+            }
+          />
+        )}
         {user.restrictedUntil &&
           new Date(user.restrictedUntil) > new Date() && (
             <DetailRow

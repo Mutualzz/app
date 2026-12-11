@@ -62,7 +62,8 @@ function StaffUserRoute() {
   const handleUpdated = (updated: APIPrivateUser) => {
     queryClient.setQueryData<APIPrivateUser>(userQueryKey, (previous) => ({
       ...updated,
-      lastSeenAt: previous?.lastSeenAt ?? null
+      lastSeenAt: previous?.lastSeenAt ?? null,
+      uploadQuota: previous?.uploadQuota
     }));
     queryClient.invalidateQueries({ queryKey: ["staff-actions", userId] });
   };

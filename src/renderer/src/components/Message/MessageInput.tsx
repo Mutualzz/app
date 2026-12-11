@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { useAppStore } from "@hooks/useStores";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -25,6 +26,9 @@ import {
 } from "@mutualzz/types";
 import { useMutation } from "@tanstack/react-query";
 import { type Editor } from "slate";
+import { ReactEditor } from "slate-react";
+import { recordSendFlight } from "@utils/sendFlight";
+import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { Snowflake } from "@mutualzz/client";
 import { messageFlags } from "@mutualzz/bitfield";
 import { createSystemMessage } from "@utils/index";
@@ -47,6 +51,12 @@ import { toast } from "react-toastify";
 import { createScheduledMessage } from "@utils/createScheduledMessage";
 import { IconButton } from "../IconButton";
 import { useTranslation } from "react-i18next";
+import { formatBytes } from "@utils/formatBytes";
+import {
+  formatResetTime,
+  UPLOAD_QUOTA_QUERY_KEY,
+  useUploadQuota
+} from "@hooks/useUploadQuota";
 import {
   deleteMessageAttachments,
   getMessageAttachments,
@@ -73,12 +83,6 @@ const ACCEPTED_MIME_TYPE_SET = new Set(ACCEPTED_MIME_TYPE_LIST);
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const MAX_FILES = 10;
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 interface Props {
   channel: Channel | null;
   message?: Message | null;
@@ -97,7 +101,7 @@ export const MessageInput = observer(
     ({ channel, message, onStopEditing, onRequestEditLatest }, ref) => {
       const app = useAppStore();
       const { theme } = useTheme();
-      const { t } = useTranslation("chat");
+      const { t, i18n } = useTranslation("chat");
       const { t: tCommon } = useTranslation("common");
       const { openModal } = useModal();
       const { openContextMenu } = useMenu();
@@ -113,6 +117,7 @@ export const MessageInput = observer(
       }, [channel?.id]);
 
       const inputRef = useRef<MarkdownInputHandle>(null);
+      const prefersReducedMotion = usePrefersReducedMotion();
       const fileInputRef = useRef<HTMLInputElement>(null);
       const typingCooldownRef = useRef<ReturnType<typeof setTimeout> | null>(
         null
@@ -165,6 +170,25 @@ export const MessageInput = observer(
               app.spaces.get(channel?.spaceId ?? "") ?? app.spaces.active
             )?.members.me?.canAttachFiles(channel) ?? false
           );
+
+      const selectedUploadBytes = files.reduce(
+        (total, file) => total + file.size,
+        0
+      );
+      const { data: uploadQuota } = useUploadQuota(
+        channel?.id,
+        files.length > 0 && canAttachFiles && !message?.editing
+      );
+      const isOverUploadQuota =
+        !!uploadQuota &&
+        !uploadQuota.exempt &&
+        selectedUploadBytes > uploadQuota.remaining;
+      const uploadQuotaOverText = uploadQuota
+        ? t("composer.uploadQuotaOver", {
+            remaining: formatBytes(uploadQuota.remaining),
+            time: formatResetTime(uploadQuota.resetsAt, i18n.language)
+          })
+        : "";
 
       useEffect(() => {
         app.pushComposer();
@@ -387,6 +411,11 @@ export const MessageInput = observer(
             return updated;
           }
 
+          if (isOverUploadQuota && canAttachFiles && files.length > 0) {
+            toast.error(uploadQuotaOverText);
+            return null;
+          }
+
           if (pendingScheduleTime) {
             await scheduleAt(pendingScheduleTime, trimmed, editor ?? null);
             return null;
@@ -411,6 +440,17 @@ export const MessageInput = observer(
               ? URL.createObjectURL(f)
               : undefined
           }));
+
+          const flightEditor = inputRef.current?.editor;
+          if (
+            flightEditor &&
+            !prefersReducedMotion &&
+            !channel.messages.historyWindow
+          )
+            recordSendFlight(
+              nonce,
+              ReactEditor.toDOMNode(flightEditor, flightEditor)
+            );
 
           if (channel.messages.historyWindow) channel.messages.jumpToPresent();
 
@@ -487,6 +527,9 @@ export const MessageInput = observer(
               });
 
               const result = await channel.sendMessage(formData, msg);
+              void app.queryClient.invalidateQueries({
+                queryKey: UPLOAD_QUOTA_QUERY_KEY
+              });
 
               app.drafts.deleteMessageDraft(String(app.account.id), channel.id);
               void deleteMessageAttachments(String(app.account.id), channel.id);
@@ -646,7 +689,7 @@ export const MessageInput = observer(
             ? t("composer.placeholder.dm", { name })
             : t("composer.placeholder.dmFallback");
         }
-        const channelName = channel?.name;
+        const channelName = markdownToPlainText(channel?.name);
         return channelName
           ? t("composer.placeholder.channel", { channel: channelName })
           : t("composer.placeholder.channelFallback");
@@ -795,6 +838,23 @@ export const MessageInput = observer(
               );
             })}
           </Stack>
+          {uploadQuota && !uploadQuota.exempt && (
+            <Typography
+              level="body-xs"
+              textColor={isOverUploadQuota ? undefined : "muted"}
+              py={0.75}
+              css={
+                isOverUploadQuota ? { color: theme.colors.danger } : undefined
+              }
+            >
+              {isOverUploadQuota
+                ? uploadQuotaOverText
+                : t("composer.uploadQuotaLeft", {
+                    remaining: formatBytes(uploadQuota.remaining),
+                    limit: formatBytes(uploadQuota.limit)
+                  })}
+            </Typography>
+          )}
         </Paper>
       );
 

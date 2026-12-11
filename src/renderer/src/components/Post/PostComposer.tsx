@@ -8,7 +8,7 @@ import {
   MarkdownInput,
   type MarkdownInputHandle
 } from "@components/Markdown/MarkdownInput/MarkdownInput";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import {
   forwardRef,
@@ -30,6 +30,12 @@ import {
 } from "@phosphor-icons/react";
 import { Tooltip } from "../Tooltip";
 import { useTranslation } from "react-i18next";
+import { formatBytes } from "@utils/formatBytes";
+import {
+  formatResetTime,
+  UPLOAD_QUOTA_QUERY_KEY,
+  useUploadQuota
+} from "@hooks/useUploadQuota";
 
 interface Props {
   onPosted?: () => void;
@@ -56,12 +62,6 @@ const ACCEPTED_MIME_TYPE_SET = new Set(ACCEPTED_MIME_TYPE_LIST);
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const MAX_FILES = 10;
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function toDatetimeLocalValue(date: Date) {
   const pad = (n: number) => n.toString().padStart(2, "0");
 
@@ -77,7 +77,8 @@ export const PostComposer = observer(
   ) {
     const app = useAppStore();
     const { theme } = useTheme();
-    const { t } = useTranslation("chat");
+    const { t, i18n } = useTranslation("chat");
+    const queryClient = useQueryClient();
     const [content, setContent] = useState("");
     const [files, setFiles] = useState<File[]>([]);
     const [stickers, setStickers] = useState<Expression[]>([]);
@@ -93,6 +94,16 @@ export const PostComposer = observer(
         ),
       [files]
     );
+
+    const selectedUploadBytes = files.reduce(
+      (total, file) => total + file.size,
+      0
+    );
+    const { data: uploadQuota } = useUploadQuota(null, files.length > 0);
+    const isOverUploadQuota =
+      !!uploadQuota &&
+      !uploadQuota.exempt &&
+      selectedUploadBytes > uploadQuota.remaining;
 
     useEffect(
       () => () => previewUrls.forEach((url) => url && URL.revokeObjectURL(url)),
@@ -125,6 +136,9 @@ export const PostComposer = observer(
         editor?.removeNodes();
         editor?.delete();
         editor?.insertNode({ type: "line", children: [{ text: "" }] });
+
+        if (variables.files.length > 0)
+          queryClient.invalidateQueries({ queryKey: UPLOAD_QUOTA_QUERY_KEY });
 
         onPosted?.();
       }
@@ -220,7 +234,7 @@ export const PostComposer = observer(
 
         <Stack direction="row" spacing={2} alignItems="flex-start">
           <UserAvatar user={app.account} />
-          <Stack flex={1} minWidth={0}>
+          <Stack flex={1} minWidth={0} direction="column">
             <MarkdownInput
               ref={inputRef}
               variant="plain"
@@ -336,6 +350,24 @@ export const PostComposer = observer(
           </Stack>
         )}
 
+        {files.length > 0 && uploadQuota && !uploadQuota.exempt && (
+          <Typography
+            level="body-xs"
+            textColor={isOverUploadQuota ? undefined : "muted"}
+            css={isOverUploadQuota ? { color: theme.colors.danger } : undefined}
+          >
+            {isOverUploadQuota
+              ? t("composer.uploadQuotaOver", {
+                  remaining: formatBytes(uploadQuota.remaining),
+                  time: formatResetTime(uploadQuota.resetsAt, i18n.language)
+                })
+              : t("composer.uploadQuotaLeft", {
+                  remaining: formatBytes(uploadQuota.remaining),
+                  limit: formatBytes(uploadQuota.limit)
+                })}
+          </Typography>
+        )}
+
         {showScheduler && (
           <Stack direction="row" spacing={1.5} alignItems="center">
             <Input
@@ -422,6 +454,7 @@ export const PostComposer = observer(
                 files.length === 0 &&
                 stickers.length === 0) ||
               isPending ||
+              isOverUploadQuota ||
               (!!scheduledFor && new Date(scheduledFor).getTime() <= Date.now())
             }
             color="success"
