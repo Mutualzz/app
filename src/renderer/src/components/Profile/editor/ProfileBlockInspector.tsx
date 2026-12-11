@@ -1,6 +1,7 @@
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import {
+  MAX_TYPING_TEXT_LENGTH,
   PROFILE_BACKGROUND_IMAGE_FITS,
   PROFILE_VISIBILITY_OPTIONS,
   type ProfileVisibility
@@ -84,6 +85,8 @@ import {
 import { ProfileThemePicker } from "./ProfileThemePicker";
 import { ProfileNameStylePanel } from "./ProfileNameStylePanel";
 import { ProfileTypingEmojisPanel } from "./ProfileTypingEmojisPanel";
+import { CosmeticsField } from "@components/CosmeticCreator/CosmeticsField";
+import type { CreatorCosmeticKind } from "@stores/CosmeticCreator.store";
 import { getOrderedBadges } from "@mutualzz/bitfield";
 import { ProfileBadgesPanel } from "./ProfileBadgesPanel";
 
@@ -108,6 +111,7 @@ interface Props {
   pronounsMaxLength?: number;
   allowBannerUrl?: boolean;
   typingEmojiSpaceId?: string | null;
+  onOpenCosmeticCreator?: (kind?: CreatorCosmeticKind) => void;
 }
 
 const HASH_PATTERN = /^[a-f0-9_]+$/i;
@@ -163,9 +167,11 @@ export const ProfileBlockInspector = observer(
     bioMaxLength = 512,
     pronounsMaxLength = 32,
     allowBannerUrl = true,
-    typingEmojiSpaceId
+    typingEmojiSpaceId,
+    onOpenCosmeticCreator
   }: Props) => {
     const { t } = useTranslation("settings");
+    const { t: tChat } = useTranslation("chat");
     const { theme } = useTheme();
     const neutralSoftBg = formatColor(theme.colors.neutral, {
       alpha: 10,
@@ -640,7 +646,51 @@ export const ProfileBlockInspector = observer(
                     spaceId={typingEmojiSpaceId ?? null}
                     onChange={onDraftChange}
                   />
+                  <FieldLabel>
+                    {t("profile.inspector.appearance.typingText")}
+                  </FieldLabel>
+                  <FieldHint>
+                    {t("profile.inspector.appearance.typingTextHint")}
+                  </FieldHint>
+                  <Input
+                    value={draft.typingText ?? ""}
+                    maxLength={MAX_TYPING_TEXT_LENGTH}
+                    onChange={(event) =>
+                      onDraftChange({
+                        typingText:
+                          event.target.value.slice(0, MAX_TYPING_TEXT_LENGTH) ||
+                          null
+                      })
+                    }
+                    placeholder={t(
+                      "profile.inspector.appearance.typingTextPlaceholder"
+                    )}
+                  />
+                  <Typography level="body-sm" textColor="secondary">
+                    {draft.typingText?.trim()
+                      ? tChat("typing.oneCustom", {
+                          name: app.account?.displayName ?? "",
+                          text: draft.typingText.trim()
+                        })
+                      : tChat("typing.one", {
+                          name: app.account?.displayName ?? ""
+                        })}
+                  </Typography>
                 </SettingCard>
+                {onOpenCosmeticCreator && (
+                  <SettingCard>
+                    <FieldLabel>
+                      {t("profile.inspector.appearance.cosmetics")}
+                    </FieldLabel>
+                    <FieldHint>
+                      {t("profile.inspector.appearance.cosmeticsHint")}
+                    </FieldHint>
+                    <CosmeticsField
+                      spaceId={typingEmojiSpaceId ?? null}
+                      onOpen={onOpenCosmeticCreator}
+                    />
+                  </SettingCard>
+                )}
               </>
             )}
 

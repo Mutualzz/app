@@ -1,6 +1,7 @@
 import type {
   APIBadgeSettings,
   APIDisplayNameStyle,
+  APIEquippedCosmetics,
   APITypingEmojis,
   TypingEmojiAnimation,
   Snowflake
@@ -29,7 +30,9 @@ export class User {
   displayNameStyle?: APIDisplayNameStyle | null = null;
   typingEmojis: APITypingEmojis | null = null;
   typingEmojiAnimation: TypingEmojiAnimation | null = null;
+  typingText: string | null = null;
   badgeSettings?: APIBadgeSettings | null = null;
+  equippedCosmetics: APIEquippedCosmetics | null = null;
   accentColor: string;
   createdAt: Date;
   updatedAt: Date;
@@ -48,7 +51,9 @@ export class User {
     this.displayNameStyle = user.displayNameStyle ?? null;
     this.typingEmojis = user.typingEmojis ?? null;
     this.typingEmojiAnimation = user.typingEmojiAnimation ?? null;
+    this.typingText = user.typingText ?? null;
     this.badgeSettings = user.badgeSettings ?? null;
+    this.equippedCosmetics = user.equippedCosmetics ?? null;
     this.accentColor = user.accentColor;
     this.createdAt = new Date(user.createdAt);
     this.updatedAt = new Date(user.updatedAt);
@@ -80,7 +85,9 @@ export class User {
     this.displayNameStyle = user.displayNameStyle ?? null;
     this.typingEmojis = user.typingEmojis ?? null;
     this.typingEmojiAnimation = user.typingEmojiAnimation ?? null;
+    this.typingText = user.typingText ?? null;
     this.badgeSettings = user.badgeSettings ?? null;
+    this.equippedCosmetics = user.equippedCosmetics ?? null;
 
     this.accentColor = user.accentColor;
 

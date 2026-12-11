@@ -1,3 +1,4 @@
+import { CosmeticHoverScope } from "@components/Cosmetics/CosmeticMotion";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { ProfileMarkdownContent } from "@components/Profile/shared/ProfileMarkdownContent";
@@ -44,6 +45,13 @@ import {
   useProfileScopedTheme
 } from "../shared/ProfileThemeScope";
 import { UserBadges } from "@renderer/components/User/UserBadges";
+import type { AvatarCosmeticOverrides } from "@components/Cosmetics/CosmeticDecoration";
+import { CosmeticProfileEffect } from "@components/Cosmetics/CosmeticProfileEffect";
+import {
+  CosmeticProfileFrame,
+  frameCardRadius
+} from "@components/Cosmetics/CosmeticFrame";
+import { useEquippedCosmeticSpec } from "@components/Cosmetics/useEquippedCosmeticSpec";
 import { ProfileViewSwitchLine } from "../shared/ProfileViewSwitchLine";
 import { useSpaceProfileView } from "../shared/useSpaceProfileView";
 
@@ -65,10 +73,11 @@ interface Props {
   user: User | AccountStore;
   member?: SpaceMember;
   preview?: ProfilePopoutPreview;
+  cosmeticOverrides?: AvatarCosmeticOverrides;
 }
 
 export const UserProfilePopout = observer(
-  ({ user, member, preview }: Props) => {
+  ({ user, member, preview, cosmeticOverrides }: Props) => {
     const app = useAppStore();
     const navigate = useNavigate();
     const { theme } = useTheme();
@@ -228,6 +237,16 @@ export const UserProfilePopout = observer(
           fallback: surfaceFallback
         });
 
+    const frameSpec = useEquippedCosmeticSpec(
+      "profileFrame",
+      user.id,
+      viewMember,
+      cosmeticOverrides && "profileFrame" in cosmeticOverrides
+        ? cosmeticOverrides.profileFrame
+        : undefined
+    );
+    const hasFrame = !!frameSpec?.layers.length;
+
     const canSubmit = !!content.trim() && !denyMessaging && !sending;
 
     const handleSubmit = () => {
@@ -244,196 +263,210 @@ export const UserProfilePopout = observer(
 
     return (
       <ProfileThemeScope scopedTheme={scopedTheme}>
-        <Paper
-          width={360}
-          direction="column"
-          borderRadius={12}
-          elevation={app.settings?.preferEmbossed ? 5 : 2}
-          position="relative"
-          overflow="hidden"
-          css={{ whiteSpace: "normal", ...getScopedThemeCss(scopedTheme) }}
-        >
-          <Box
-            position="absolute"
-            top={0}
-            left={0}
-            right={0}
-            bottom={0}
-            css={{ background: profileBackground }}
-          />
-
-          <Box
-            position="relative"
-            css={{ zIndex: 1, ...(fontFamily ? { fontFamily } : {}) }}
-          >
-            <Box position="relative" css={{ marginBottom: 40 }}>
+        <CosmeticHoverScope>
+          <CosmeticProfileFrame spec={frameSpec}>
+            <Paper
+              width={360}
+              direction="column"
+              borderRadius={hasFrame ? frameCardRadius(frameSpec) : 12}
+              elevation={app.settings?.preferEmbossed ? 5 : 2}
+              position="relative"
+              overflow="hidden"
+              css={{ whiteSpace: "normal", ...getScopedThemeCss(scopedTheme) }}
+            >
               <Box
-                height={96}
-                css={{
-                  borderTopLeftRadius: 12,
-                  borderTopRightRadius: 12,
-                  overflow: "hidden",
-                  background: bannerUrl
-                    ? `url("${bannerUrl}") center / cover no-repeat`
-                    : user.accentColor
-                }}
+                position="absolute"
+                top={0}
+                left={0}
+                right={0}
+                bottom={0}
+                css={{ background: profileBackground }}
               />
 
               <Box
-                position="absolute"
-                left={2.5}
-                bottom={0}
-                css={{ transform: "translateY(50%)", zIndex: 1 }}
+                position="relative"
+                css={{ zIndex: 1, ...(fontFamily ? { fontFamily } : {}) }}
               >
-                <UserAvatar
-                  user={user}
-                  member={viewMember}
-                  avatarHashOverride={preview?.avatarHash}
-                  size={80}
-                  badge
-                  disableContextMenu
-                  css={{
-                    ":hover": {
-                      filter: "brightness(0.9)",
-                      cursor: "pointer",
-                      transition: "filter 0.2s ease-in-out"
-                    }
-                  }}
-                  onClick={() => {
-                    if (isPreview) return;
-                    void app.profiles.resolve(user.id, true).finally(() => {
-                      navigate({
-                        to: "/users/$username",
-                        params: { username: user.username.toLowerCase() },
-                        search: member ? { spaceId: member.spaceId } : {}
-                      });
-                    });
-                  }}
-                />
-              </Box>
-            </Box>
+                <Box position="relative" css={{ marginBottom: 40 }}>
+                  <Box
+                    height={96}
+                    css={{
+                      borderTopLeftRadius: 12,
+                      borderTopRightRadius: 12,
+                      overflow: "hidden",
+                      background: bannerUrl
+                        ? `url("${bannerUrl}") center / cover no-repeat`
+                        : user.accentColor
+                    }}
+                  />
 
-            <Stack direction="column" spacing={1.25} px={2} pb={2}>
-              <ProfileScrim>
-                <Stack direction="column" spacing={0.25}>
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    spacing={0.75}
-                    minWidth={0}
-                    flexWrap="wrap"
+                  <Box
+                    position="absolute"
+                    left={2.5}
+                    bottom={0}
+                    css={{ transform: "translateY(50%)", zIndex: 1 }}
                   >
-                    <Typography level="title-md">
-                      <ProfileDisplayName
-                        nameStyle={profileSource?.displayNameStyle}
-                        ownerUserId={user.id}
+                    <UserAvatar
+                      user={user}
+                      member={viewMember}
+                      avatarHashOverride={preview?.avatarHash}
+                      cosmeticOverrides={cosmeticOverrides}
+                      size={80}
+                      badge
+                      disableContextMenu
+                      css={{
+                        ":hover": {
+                          filter: "brightness(0.9)",
+                          cursor: "pointer",
+                          transition: "filter 0.2s ease-in-out"
+                        }
+                      }}
+                      onClick={() => {
+                        if (isPreview) return;
+                        void app.profiles.resolve(user.id, true).finally(() => {
+                          navigate({
+                            to: "/users/$username",
+                            params: { username: user.username.toLowerCase() },
+                            search: member ? { spaceId: member.spaceId } : {}
+                          });
+                        });
+                      }}
+                    />
+                  </Box>
+                </Box>
+
+                <Stack direction="column" spacing={1.25} px={2} pb={2}>
+                  <ProfileScrim>
+                    <Stack direction="column" spacing={0.25}>
+                      <Stack
+                        direction="row"
+                        alignItems="center"
+                        spacing={0.75}
+                        minWidth={0}
+                        flexWrap="wrap"
                       >
-                        {displayName}
-                      </ProfileDisplayName>
-                    </Typography>
-                    {!profileRestricted && shownPronouns ? (
-                      <>
-                        <Typography level="body-sm" textColor="muted">
-                          ·
+                        <Typography level="title-md">
+                          <ProfileDisplayName
+                            nameStyle={profileSource?.displayNameStyle}
+                            ownerUserId={user.id}
+                          >
+                            {displayName}
+                          </ProfileDisplayName>
                         </Typography>
-                        <Typography level="body-sm" textColor="muted">
-                          {shownPronouns}
-                        </Typography>
-                      </>
-                    ) : null}
-                  </Stack>
-                  <Typography level="body-sm" css={{ opacity: 0.7 }}>
-                    @{user.username}
-                  </Typography>
-                  {spaceView.space && (
-                    <ProfileViewSwitchLine
-                      space={spaceView.space}
-                      value={spaceView.view}
-                      onChange={spaceView.setView}
+                        {!profileRestricted && shownPronouns ? (
+                          <>
+                            <Typography level="body-sm" textColor="muted">
+                              ·
+                            </Typography>
+                            <Typography level="body-sm" textColor="muted">
+                              {shownPronouns}
+                            </Typography>
+                          </>
+                        ) : null}
+                      </Stack>
+                      <Typography level="body-sm" css={{ opacity: 0.7 }}>
+                        @{user.username}
+                      </Typography>
+                      {spaceView.space && (
+                        <ProfileViewSwitchLine
+                          space={spaceView.space}
+                          value={spaceView.view}
+                          onChange={spaceView.setView}
+                        />
+                      )}
+                      <UserBadges
+                        flags={user.flags}
+                        settings={
+                          preview
+                            ? (preview.badgeSettings ?? null)
+                            : spaceView.mergedProfile
+                              ? (spaceView.mergedProfile.badgeSettings ?? null)
+                              : user.badgeSettings
+                        }
+                        size={20}
+                      />
+                      {!profileRestricted && presence && (
+                        <SmallActivityStatus
+                          userId={user.id}
+                          presence={presence}
+                          customOnly
+                        />
+                      )}
+                    </Stack>
+                    {!isPreview && !profileFetchDone && !displayProfile && (
+                      <Skeleton
+                        lines={2}
+                        fontSize={13}
+                        css={{ marginTop: theme.spacing(2) }}
+                      />
+                    )}
+                    {!profileRestricted && shownBio && (
+                      <ProfileMarkdownContent
+                        value={shownBio}
+                        lineClamp={3}
+                        css={{ marginTop: theme.spacing(2) }}
+                      />
+                    )}
+                  </ProfileScrim>
+
+                  {!isPreview && member && <UserRolesList member={member} />}
+
+                  {!profileRestricted && presence && (
+                    <UserPresenceCard presence={presence} />
+                  )}
+
+                  {!profileRestricted && (
+                    <RecentActivitiesSection
+                      userId={user.id}
+                      liveActivities={
+                        presence &&
+                        (presence.status === "online" ||
+                          presence.status === "idle" ||
+                          presence.status === "dnd")
+                          ? getNonCustomActivities(presence)
+                          : []
+                      }
+                      iconSize={28}
+                      compact
                     />
                   )}
-                  <UserBadges
-                    flags={user.flags}
-                    settings={
-                      preview
-                        ? (preview.badgeSettings ?? null)
-                        : spaceView.mergedProfile
-                          ? (spaceView.mergedProfile.badgeSettings ?? null)
-                          : user.badgeSettings
-                    }
-                    size={20}
-                  />
-                  {!profileRestricted && presence && (
-                    <SmallActivityStatus
-                      userId={user.id}
-                      presence={presence}
-                      customOnly
+
+                  {!profileRestricted && (
+                    <ProfileConnectionsChips
+                      connections={userConnections?.connections ?? []}
+                    />
+                  )}
+
+                  {!isSelf && (
+                    <MarkdownInput
+                      ref={inputRef}
+                      variant="soft"
+                      value={content}
+                      onChange={setContent}
+                      onKeyDown={onKeyDown}
+                      disabled={denyMessaging || sending}
+                      emojiPicker={!denyMessaging}
+                      mentions={false}
+                      gifPicker={false}
+                      timestampPicker={false}
+                      stickerPicker={false}
+                      placeholder={
+                        denyMessaging
+                          ? t("composer.placeholder.blocked")
+                          : t("composer.placeholder.dm", { name: displayName })
+                      }
                     />
                   )}
                 </Stack>
-                {!isPreview && !profileFetchDone && !displayProfile && (
-                  <Skeleton lines={2} fontSize={13} css={{ marginTop: 8 }} />
-                )}
-                {!profileRestricted && shownBio && (
-                  <ProfileMarkdownContent
-                    value={shownBio}
-                    lineClamp={3}
-                    css={{ marginTop: 8 }}
-                  />
-                )}
-              </ProfileScrim>
-
-              {!isPreview && member && <UserRolesList member={member} />}
-
-              {!profileRestricted && presence && (
-                <UserPresenceCard presence={presence} />
-              )}
-
-              {!profileRestricted && (
-                <RecentActivitiesSection
-                  userId={user.id}
-                  liveActivities={
-                    presence &&
-                    (presence.status === "online" ||
-                      presence.status === "idle" ||
-                      presence.status === "dnd")
-                      ? getNonCustomActivities(presence)
-                      : []
-                  }
-                  iconSize={28}
-                  compact
-                />
-              )}
-
-              {!profileRestricted && (
-                <ProfileConnectionsChips
-                  connections={userConnections?.connections ?? []}
-                />
-              )}
-
-              {!isSelf && (
-                <MarkdownInput
-                  ref={inputRef}
-                  variant="soft"
-                  value={content}
-                  onChange={setContent}
-                  onKeyDown={onKeyDown}
-                  disabled={denyMessaging || sending}
-                  emojiPicker={!denyMessaging}
-                  mentions={false}
-                  gifPicker={false}
-                  timestampPicker={false}
-                  stickerPicker={false}
-                  placeholder={
-                    denyMessaging
-                      ? t("composer.placeholder.blocked")
-                      : t("composer.placeholder.dm", { name: displayName })
-                  }
-                />
-              )}
-            </Stack>
-          </Box>
-        </Paper>
+              </Box>
+              <CosmeticProfileEffect
+                userId={user.id}
+                member={viewMember}
+                specOverride={cosmeticOverrides?.profileEffect}
+              />
+            </Paper>
+          </CosmeticProfileFrame>
+        </CosmeticHoverScope>
       </ProfileThemeScope>
     );
   }

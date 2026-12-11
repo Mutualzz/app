@@ -12,6 +12,7 @@ import {
   BellIcon,
   PaperPlaneTiltIcon,
   PlanetIcon,
+  SparkleIcon,
   TextAaIcon,
   WarningCircleIcon,
   XIcon
@@ -31,6 +32,7 @@ import {
 } from "./InboxParts";
 import {
   spaceNotificationText,
+  cosmeticRemovedText,
   themeFontRemovedText
 } from "./spaceNotificationText";
 
@@ -190,6 +192,15 @@ const NotificationEntry = observer(
               </IconBubble>
             ),
             text: themeFontRemovedText(notification, i18n.t)
+          };
+        case "cosmetic_removed":
+          return {
+            leading: (
+              <IconBubble>
+                <SparkleIcon weight="bold" />
+              </IconBubble>
+            ),
+            text: cosmeticRemovedText(notification, i18n.t)
           };
       }
     })();

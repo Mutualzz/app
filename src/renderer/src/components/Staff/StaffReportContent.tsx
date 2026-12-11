@@ -1,3 +1,4 @@
+import { CosmeticRow } from "@components/CosmeticCreator/CosmeticRow";
 import { LICENSE_LABEL_KEYS } from "@components/Modals/PublishFontModal";
 import { Paper } from "@components/Paper";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
@@ -6,6 +7,7 @@ import { UserAvatar } from "@components/User/UserAvatar";
 import { useGoogleFont } from "@hooks/useGoogleFont";
 import type {
   APIReportContent,
+  APIReportCosmeticContent,
   APIReportFontContent,
   APIUser
 } from "@mutualzz/types";
@@ -35,6 +37,32 @@ function ReportedFont({ font, owner }: APIReportFontContent) {
         {t("report.content.byAuthor", { author: ownerName })} ·{" "}
         {tSettings(LICENSE_LABEL_KEYS[font.licenseKind])}
       </Typography>
+    </Stack>
+  );
+}
+
+function ReportedCosmetic({ cosmetic, author }: APIReportCosmeticContent) {
+  const { t } = useTranslation("staff");
+  const authorName =
+    author?.globalName || author?.username || t("report.content.unknown");
+
+  return (
+    <Stack direction="column" spacing={1}>
+      <CosmeticRow
+        name={cosmetic.name}
+        detail={t(`report.content.cosmeticKinds.${cosmetic.kind}`)}
+        spec={cosmetic.spec}
+        selected={false}
+        onSelect={() => undefined}
+      />
+      <Typography level="body-xs" textColor="muted">
+        {t("report.content.byAuthor", { author: authorName })}
+      </Typography>
+      {cosmetic.description && (
+        <Typography level="body-sm" css={{ whiteSpace: "pre-wrap" }}>
+          {cosmetic.description}
+        </Typography>
+      )}
     </Stack>
   );
 }
@@ -244,6 +272,10 @@ export function StaffReportContent({ content, reportedMessageId }: Props) {
 
   if (content.type === "font") {
     return <ReportedFont {...content.data} />;
+  }
+
+  if (content.type === "cosmetic") {
+    return <ReportedCosmetic {...content.data} />;
   }
 
   return null;

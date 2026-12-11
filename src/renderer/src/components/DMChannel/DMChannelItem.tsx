@@ -21,6 +21,11 @@ import { ChatCircleSlashIcon, BellSlashIcon } from "@phosphor-icons/react";
 import { SmallActivityStatus } from "../SmallActivityStatus";
 import { useTranslation } from "react-i18next";
 import { UnreadIndicator } from "../UnreadIndicator";
+import { useState } from "react";
+import {
+  CosmeticNameplate,
+  nameplateRowCss
+} from "@components/Cosmetics/CosmeticNameplate";
 
 interface Props {
   channel: Channel;
@@ -33,6 +38,7 @@ export const DMChannelItem = observer(({ channel }: Props) => {
   const { t: tCommon } = useTranslation("common");
   const app = useAppStore();
   const { theme } = useTheme();
+  const [hovered, setHovered] = useState(false);
 
   const active = app.channels.activeId === channel.id;
   const navigate = useNavigate();
@@ -96,10 +102,13 @@ export const DMChannelItem = observer(({ channel }: Props) => {
       alignItems="center"
       spacing={1.25}
       css={{
+        ...nameplateRowCss,
         cursor: "pointer",
         opacity: iBlockedThem ? 0.6 : isNotificationMuted && !active ? 0.6 : 1,
         transition: "background-color 120ms ease, opacity 120ms ease"
       }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onContextMenu={(e) => {
         if (recipient && channel.type === ChannelType.DM) {
           openContextMenu(e, {
@@ -127,6 +136,13 @@ export const DMChannelItem = observer(({ channel }: Props) => {
         }
       }}
     >
+      {channel.type === ChannelType.DM && recipient && (
+        <CosmeticNameplate
+          userId={recipient.id}
+          hovered={hovered}
+          active={active}
+        />
+      )}
       <Stack
         direction="row"
         alignItems="center"

@@ -1,3 +1,5 @@
+import { CosmeticHoverScope } from "@components/Cosmetics/CosmeticMotion";
+import { CosmeticProfileEffect } from "@components/Cosmetics/CosmeticProfileEffect";
 import { ProfileBlockRenderer } from "@components/Profile/viewer/ProfileBlockRenderer";
 import { ProfileCanvas } from "@components/Profile/shared/ProfileCanvas";
 import { ProfileCanvasBlocksLayer } from "@components/Profile/shared/ProfileCanvasBlocksLayer";
@@ -5,6 +7,7 @@ import { ProfileCanvasViewport } from "@components/Profile/shared/ProfileCanvasV
 import { sortBlocksByZIndex } from "@components/Profile/viewer/profileLayout.utils";
 import type { ProfileDraftState } from "@components/Profile/editor/utils/profileEditor.utils";
 import type { AccountStore } from "@stores/Account.store";
+import type { SpaceMember } from "@stores/objects/SpaceMember";
 import type { UserProfile } from "@stores/objects/UserProfile";
 import { getProfilePageHeight, isProfileBlockOnlyMe } from "@mutualzz/ui-core";
 import { observer } from "mobx-react-lite";
@@ -16,6 +19,7 @@ interface Props {
   zoom: number;
   displayNameOverride?: string;
   avatarHashOverride?: string | null;
+  member?: SpaceMember | null;
 }
 
 export const ProfileEditorPagePreview = observer(
@@ -25,7 +29,8 @@ export const ProfileEditorPagePreview = observer(
     draft,
     zoom,
     displayNameOverride,
-    avatarHashOverride
+    avatarHashOverride,
+    member
   }: Props) => (
     <ProfileCanvasViewport
       zoom={zoom}
@@ -33,38 +38,46 @@ export const ProfileEditorPagePreview = observer(
         draft.blocks.filter((block) => !isProfileBlockOnlyMe(block))
       )}
     >
-      <ProfileCanvas
-        profile={profile}
-        backgroundColorOverride={draft.backgroundColor}
-        backgroundImageOverride={draft.backgroundImage}
-        backgroundImageFitOverride={draft.backgroundImageFit}
-        pageFontFamilyOverride={draft.pageFontFamily}
-        themeOverride={draft.theme}
-        displayNameStyleOverride={draft.displayNameStyle}
-        badgeSettingsOverride={draft.badgeSettings}
-      >
-        <ProfileCanvasBlocksLayer>
-          {({ canvasRect }) =>
-            sortBlocksByZIndex(
-              draft.blocks.filter((block) => !isProfileBlockOnlyMe(block))
-            ).map((block) => (
-              <ProfileBlockRenderer
-                key={block.id}
-                block={block}
-                canvas={canvasRect}
-                profile={profile}
-                user={user}
-                bioOverride={draft.bio}
-                pronounsOverride={draft.pronouns}
-                bannerOverride={draft.banner}
-                displayNameOverride={displayNameOverride}
-                avatarHashOverride={avatarHashOverride}
-                readOnly
-              />
-            ))
-          }
-        </ProfileCanvasBlocksLayer>
-      </ProfileCanvas>
+      <CosmeticHoverScope>
+        <ProfileCanvas
+          profile={profile}
+          backgroundColorOverride={draft.backgroundColor}
+          backgroundImageOverride={draft.backgroundImage}
+          backgroundImageFitOverride={draft.backgroundImageFit}
+          pageFontFamilyOverride={draft.pageFontFamily}
+          themeOverride={draft.theme}
+          displayNameStyleOverride={draft.displayNameStyle}
+          badgeSettingsOverride={draft.badgeSettings}
+        >
+          <ProfileCanvasBlocksLayer>
+            {({ canvasRect }) =>
+              sortBlocksByZIndex(
+                draft.blocks.filter((block) => !isProfileBlockOnlyMe(block))
+              ).map((block) => (
+                <ProfileBlockRenderer
+                  key={block.id}
+                  block={block}
+                  canvas={canvasRect}
+                  profile={profile}
+                  user={user}
+                  bioOverride={draft.bio}
+                  pronounsOverride={draft.pronouns}
+                  bannerOverride={draft.banner}
+                  displayNameOverride={displayNameOverride}
+                  avatarHashOverride={avatarHashOverride}
+                  readOnly
+                />
+              ))
+            }
+          </ProfileCanvasBlocksLayer>
+          <CosmeticProfileEffect
+            userId={user.id}
+            member={member}
+            zIndex={10000}
+            onProfilePage
+          />
+        </ProfileCanvas>
+      </CosmeticHoverScope>
     </ProfileCanvasViewport>
   )
 );

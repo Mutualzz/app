@@ -39,7 +39,8 @@ const targetTypeValues = [
   "user",
   "space",
   "theme",
-  "font"
+  "font",
+  "cosmetic"
 ] as const;
 
 function StaffReportsRoute() {

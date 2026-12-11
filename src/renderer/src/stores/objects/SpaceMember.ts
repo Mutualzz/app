@@ -1,5 +1,6 @@
 import {
   type APIDisplayNameStyle,
+  type APIEquippedCosmetics,
   type APITypingEmojis,
   type TypingEmojiAnimation,
   type APISpaceMember,
@@ -42,6 +43,8 @@ export class SpaceMember {
   displayNameStyle: APIDisplayNameStyle | null;
   typingEmojis: APITypingEmojis | null = null;
   typingEmojiAnimation: TypingEmojiAnimation | null = null;
+  typingText: string | null = null;
+  equippedCosmetics: APIEquippedCosmetics | null = null;
   roles = observable.set<string>();
   joinedAt: Date;
   updatedAt: Date;
@@ -72,6 +75,8 @@ export class SpaceMember {
     this.displayNameStyle = member.displayNameStyle ?? null;
     this.typingEmojis = member.typingEmojis ?? null;
     this.typingEmojiAnimation = member.typingEmojiAnimation ?? null;
+    this.typingText = member.typingText ?? null;
+    this.equippedCosmetics = member.equippedCosmetics ?? null;
 
     this.joinedAt = new Date(member.joinedAt);
     this.updatedAt = new Date(member.updatedAt);
@@ -133,6 +138,14 @@ export class SpaceMember {
   }
 
   get highestRole() {
+    return this.pickHighestRole(() => true);
+  }
+
+  get iconRole() {
+    return this.pickHighestRole((role) => role.hasIcon);
+  }
+
+  private pickHighestRole(matches: (role: Role) => boolean) {
     const space = this.space;
     if (!space) return null;
 
@@ -143,7 +156,7 @@ export class SpaceMember {
       if (rid === everyoneId) continue;
 
       const role = space.roles.get(rid);
-      if (!role) continue;
+      if (!role || !matches(role)) continue;
 
       if (!highest) {
         highest = role;
@@ -225,6 +238,8 @@ export class SpaceMember {
     this.displayNameStyle = member.displayNameStyle ?? null;
     this.typingEmojis = member.typingEmojis ?? null;
     this.typingEmojiAnimation = member.typingEmojiAnimation ?? null;
+    this.typingText = member.typingText ?? null;
+    this.equippedCosmetics = member.equippedCosmetics ?? null;
 
     this.flags = BitField.fromString(memberFlags, member.flags.toString());
 

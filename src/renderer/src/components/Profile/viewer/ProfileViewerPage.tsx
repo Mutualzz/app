@@ -1,4 +1,6 @@
+import { CosmeticHoverScope } from "@components/Cosmetics/CosmeticMotion";
 import { Button } from "@components/Button";
+import { CosmeticProfileEffect } from "@components/Cosmetics/CosmeticProfileEffect";
 import { ProfileBlockRenderer } from "@components/Profile/viewer/ProfileBlockRenderer";
 import { ProfileCanvas } from "@components/Profile/shared/ProfileCanvas";
 import { ProfileEmptyState } from "@components/Profile/viewer/ProfileEmptyState";
@@ -332,52 +334,60 @@ export const ProfileViewerPage = observer(
               </Paper>
             )}
             <ProfileCanvasViewport contentHeight={pageHeight}>
-              <ProfileCanvas
-                profile={profile}
-                backgroundColorOverride={pageOverrides?.backgroundColor}
-                backgroundImageOverride={pageOverrides?.backgroundImage}
-                backgroundImageFitOverride={pageOverrides?.backgroundImageFit}
-                pageFontFamilyOverride={pageOverrides?.pageFontFamily}
-                themeOverride={pageOverrides?.theme}
-                displayNameStyleOverride={pageOverrides?.displayNameStyle}
-                badgeSettingsOverride={pageOverrides?.badgeSettings}
-              >
-                <ProfileCanvasBlocksLayer>
-                  {({ canvasRect }) =>
-                    sortBlocksByZIndex(
-                      displayBlocks.filter(
-                        (block) => !isProfileBlockOnlyMe(block)
-                      )
-                    ).map((block) => (
-                      <ProfileBlockRenderer
-                        key={block.id}
-                        block={block}
-                        canvas={canvasRect}
-                        profile={profile}
-                        user={viewerUser}
-                        bioOverride={pageOverrides?.bio}
-                        pronounsOverride={mergedProfile?.pronouns}
-                        bannerOverride={pageOverrides?.banner}
-                        displayNameOverride={
-                          previewDraft
-                            ? getDraftDisplayNameOverride(previewDraft)
-                            : mergedProfile
-                              ? spaceView.member?.nickname || undefined
-                              : undefined
-                        }
-                        avatarHashOverride={
-                          previewDraft
-                            ? getDraftAvatarOverride(previewDraft)
-                            : mergedProfile && spaceView.member?.avatar
-                              ? spaceView.member.avatar
-                              : undefined
-                        }
-                        readOnly
-                      />
-                    ))
-                  }
-                </ProfileCanvasBlocksLayer>
-              </ProfileCanvas>
+              <CosmeticHoverScope>
+                <ProfileCanvas
+                  profile={profile}
+                  backgroundColorOverride={pageOverrides?.backgroundColor}
+                  backgroundImageOverride={pageOverrides?.backgroundImage}
+                  backgroundImageFitOverride={pageOverrides?.backgroundImageFit}
+                  pageFontFamilyOverride={pageOverrides?.pageFontFamily}
+                  themeOverride={pageOverrides?.theme}
+                  displayNameStyleOverride={pageOverrides?.displayNameStyle}
+                  badgeSettingsOverride={pageOverrides?.badgeSettings}
+                >
+                  <ProfileCanvasBlocksLayer>
+                    {({ canvasRect }) =>
+                      sortBlocksByZIndex(
+                        displayBlocks.filter(
+                          (block) => !isProfileBlockOnlyMe(block)
+                        )
+                      ).map((block) => (
+                        <ProfileBlockRenderer
+                          key={block.id}
+                          block={block}
+                          canvas={canvasRect}
+                          profile={profile}
+                          user={viewerUser}
+                          bioOverride={pageOverrides?.bio}
+                          pronounsOverride={mergedProfile?.pronouns}
+                          bannerOverride={pageOverrides?.banner}
+                          displayNameOverride={
+                            previewDraft
+                              ? getDraftDisplayNameOverride(previewDraft)
+                              : mergedProfile
+                                ? spaceView.member?.nickname || undefined
+                                : undefined
+                          }
+                          avatarHashOverride={
+                            previewDraft
+                              ? getDraftAvatarOverride(previewDraft)
+                              : mergedProfile && spaceView.member?.avatar
+                                ? spaceView.member.avatar
+                                : undefined
+                          }
+                          readOnly
+                        />
+                      ))
+                    }
+                  </ProfileCanvasBlocksLayer>
+                  <CosmeticProfileEffect
+                    userId={userId}
+                    member={spaceView.member}
+                    zIndex={10000}
+                    onProfilePage
+                  />
+                </ProfileCanvas>
+              </CosmeticHoverScope>
             </ProfileCanvasViewport>
           </Stack>
         )}

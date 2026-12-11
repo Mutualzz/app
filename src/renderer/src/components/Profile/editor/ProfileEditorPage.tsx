@@ -1,4 +1,5 @@
 import { Button } from "@components/Button";
+import type { CreatorCosmeticKind } from "@stores/CosmeticCreator.store";
 import { ProfileBlockInspector } from "@components/Profile/editor/ProfileBlockInspector";
 import {
   type ProfileEditorLeftPanel,
@@ -290,6 +291,32 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
     else navigateToResumeRoute(app, navigate);
   }, [canGoBack, router, app, navigate]);
 
+  const openCosmeticCreator = useCallback(
+    (kind?: CreatorCosmeticKind) => {
+      const goToCreator = () => {
+        app.cosmeticCreator.setSpaceId(selectedSpaceId);
+        if (kind) app.cosmeticCreator.setKind(kind);
+        void navigate({ to: "/cosmetic-creator" });
+      };
+      const currentDraft = draftRef.current;
+      const baseDraft = buildBaseDraftRef.current();
+      const isDirty =
+        currentDraft && baseDraft
+          ? JSON.stringify(currentDraft) !== JSON.stringify(baseDraft)
+          : false;
+
+      if (isDirty) {
+        openModal(
+          "profile-leave",
+          <ProfileLeaveConfirm onConfirm={goToCreator} />
+        );
+      } else {
+        goToCreator();
+      }
+    },
+    [app, selectedSpaceId, navigate, openModal]
+  );
+
   const handleBack = useCallback(() => {
     const currentDraft = draftRef.current;
     const baseDraft = buildBaseDraftRef.current();
@@ -373,6 +400,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
         displayNameStyle: draft.displayNameStyle,
         typingEmojis: draft.typingEmojis,
         typingEmojiAnimation: draft.typingEmojiAnimation,
+        typingText: draft.typingText,
         badgeSettings: draft.badgeSettings,
         ...buildProfileMusicSaveFields(draft),
         blocks,
@@ -851,6 +879,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
     onSelectBlock: (blockId: string | null) =>
       setSelectedBlockIds(blockId ? [blockId] : []),
     typingEmojiSpaceId: selectedSpaceId,
+    onOpenCosmeticCreator: openCosmeticCreator,
     ...(selectedSpaceId && mainDraft
       ? {
           spaceSection: (
@@ -1058,6 +1087,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
                   zoom={zoom}
                   displayNameOverride={displayNameOverride}
                   avatarHashOverride={avatarHashOverride}
+                  member={spaceMember}
                 />
               )}
 
