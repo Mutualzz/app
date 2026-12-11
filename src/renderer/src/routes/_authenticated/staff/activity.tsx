@@ -24,7 +24,8 @@ const categories = [
   { value: "spaces", labelKey: "nav.spaces" },
   { value: "content", labelKey: "activity.contentCategory" },
   { value: "reports", labelKey: "nav.reports" },
-  { value: "changelogs", labelKey: "nav.changelogs" }
+  { value: "changelogs", labelKey: "nav.changelogs" },
+  { value: "status", labelKey: "nav.status" }
 ] as const;
 
 const globalActionKeys: Record<string, string> = {
@@ -44,7 +45,12 @@ const globalActionKeys: Record<string, string> = {
   "space.vanity_update": "auditActions.global.changedSpaceVanity",
   "space.application_reject": "auditActions.global.rejectedApplication",
   "changelog.publish": "auditActions.global.publishedChangelog",
-  "changelog.delete": "auditActions.global.deletedChangelog"
+  "changelog.delete": "auditActions.global.deletedChangelog",
+  "status.maintenance_start": "auditActions.global.startedMaintenance",
+  "status.maintenance_end": "auditActions.global.endedMaintenance",
+  "status.incident_create": "auditActions.global.postedIncident",
+  "status.incident_update": "auditActions.global.updatedIncident",
+  "status.incident_delete": "auditActions.global.deletedIncident"
 };
 
 const formatStaffActionTarget = (

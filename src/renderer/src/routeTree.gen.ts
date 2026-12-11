@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as TosRouteImport } from "./routes/tos"
 import { Route as SupportRouteImport } from "./routes/support"
+import { Route as StatusRouteImport } from "./routes/status"
 import { Route as ResetRouteImport } from "./routes/reset"
 import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as LoginRouteImport } from "./routes/login"
@@ -34,11 +35,13 @@ import { Route as AuthenticatedStaffRouteRouteImport } from "./routes/_authentic
 import { Route as AuthenticatedSpacesRouteRouteImport } from "./routes/_authenticated/spaces/route"
 import { Route as AuthenticatedProfileRouteRouteImport } from "./routes/_authenticated/profile/route"
 import { Route as AuthenticatedFeedRouteRouteImport } from "./routes/_authenticated/feed/route"
+import { Route as AuthenticatedCosmeticCreatorRouteRouteImport } from "./routes/_authenticated/cosmetic-creator/route"
 import { Route as AuthenticatedAvatarRouteRouteImport } from "./routes/_authenticated/avatar/route"
 import { Route as AuthenticatedAtmeRouteRouteImport } from "./routes/_authenticated/@me/route"
 import { Route as AuthenticatedStaffIndexRouteImport } from "./routes/_authenticated/staff/index"
 import { Route as AuthenticatedFeedIndexRouteImport } from "./routes/_authenticated/feed/index"
 import { Route as AuthDiscordCallbackRouteImport } from "./routes/auth/discord/callback"
+import { Route as AuthenticatedStaffStatusRouteImport } from "./routes/_authenticated/staff/status"
 import { Route as AuthenticatedStaffPlaygroundRouteImport } from "./routes/_authenticated/staff/playground"
 import { Route as AuthenticatedStaffChangelogsRouteImport } from "./routes/_authenticated/staff/changelogs"
 import { Route as AuthenticatedStaffApplicationsRouteImport } from "./routes/_authenticated/staff/applications"
@@ -77,6 +80,11 @@ const TosRoute = TosRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: "/support",
   path: "/support",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: "/status",
+  path: "/status",
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetRoute = ResetRouteImport.update({
@@ -196,6 +204,12 @@ const AuthenticatedFeedRouteRoute = AuthenticatedFeedRouteRouteImport.update({
   path: "/feed",
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCosmeticCreatorRouteRoute =
+  AuthenticatedCosmeticCreatorRouteRouteImport.update({
+    id: "/cosmetic-creator",
+    path: "/cosmetic-creator",
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAvatarRouteRoute =
   AuthenticatedAvatarRouteRouteImport.update({
     id: "/avatar",
@@ -222,6 +236,12 @@ const AuthDiscordCallbackRoute = AuthDiscordCallbackRouteImport.update({
   path: "/auth/discord/callback",
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedStaffStatusRoute =
+  AuthenticatedStaffStatusRouteImport.update({
+    id: "/status",
+    path: "/status",
+    getParentRoute: () => AuthenticatedStaffRouteRoute,
+  } as any)
 const AuthenticatedStaffPlaygroundRoute =
   AuthenticatedStaffPlaygroundRouteImport.update({
     id: "/playground",
@@ -408,10 +428,12 @@ export interface FileRoutesByFullPath {
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
   "/reset": typeof ResetRoute
+  "/status": typeof StatusRoute
   "/support": typeof SupportRoute
   "/tos": typeof TosRoute
   "/@me": typeof AuthenticatedAtmeRouteRouteWithChildren
   "/avatar": typeof AuthenticatedAvatarRouteRoute
+  "/cosmetic-creator": typeof AuthenticatedCosmeticCreatorRouteRoute
   "/feed": typeof AuthenticatedFeedRouteRouteWithChildren
   "/profile": typeof AuthenticatedProfileRouteRoute
   "/spaces": typeof AuthenticatedSpacesRouteRouteWithChildren
@@ -436,6 +458,7 @@ export interface FileRoutesByFullPath {
   "/staff/applications": typeof AuthenticatedStaffApplicationsRoute
   "/staff/changelogs": typeof AuthenticatedStaffChangelogsRoute
   "/staff/playground": typeof AuthenticatedStaffPlaygroundRoute
+  "/staff/status": typeof AuthenticatedStaffStatusRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
   "/feed/": typeof AuthenticatedFeedIndexRoute
   "/staff/": typeof AuthenticatedStaffIndexRoute
@@ -468,10 +491,12 @@ export interface FileRoutesByTo {
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
   "/reset": typeof ResetRoute
+  "/status": typeof StatusRoute
   "/support": typeof SupportRoute
   "/tos": typeof TosRoute
   "/@me": typeof AuthenticatedAtmeRouteRouteWithChildren
   "/avatar": typeof AuthenticatedAvatarRouteRoute
+  "/cosmetic-creator": typeof AuthenticatedCosmeticCreatorRouteRoute
   "/profile": typeof AuthenticatedProfileRouteRoute
   "/spaces": typeof AuthenticatedSpacesRouteRouteWithChildren
   "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
@@ -492,6 +517,7 @@ export interface FileRoutesByTo {
   "/staff/applications": typeof AuthenticatedStaffApplicationsRoute
   "/staff/changelogs": typeof AuthenticatedStaffChangelogsRoute
   "/staff/playground": typeof AuthenticatedStaffPlaygroundRoute
+  "/staff/status": typeof AuthenticatedStaffStatusRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
   "/feed": typeof AuthenticatedFeedIndexRoute
   "/staff": typeof AuthenticatedStaffIndexRoute
@@ -526,10 +552,12 @@ export interface FileRoutesById {
   "/login": typeof LoginRoute
   "/privacy": typeof PrivacyRoute
   "/reset": typeof ResetRoute
+  "/status": typeof StatusRoute
   "/support": typeof SupportRoute
   "/tos": typeof TosRoute
   "/_authenticated/@me": typeof AuthenticatedAtmeRouteRouteWithChildren
   "/_authenticated/avatar": typeof AuthenticatedAvatarRouteRoute
+  "/_authenticated/cosmetic-creator": typeof AuthenticatedCosmeticCreatorRouteRoute
   "/_authenticated/feed": typeof AuthenticatedFeedRouteRouteWithChildren
   "/_authenticated/profile": typeof AuthenticatedProfileRouteRoute
   "/_authenticated/spaces": typeof AuthenticatedSpacesRouteRouteWithChildren
@@ -554,6 +582,7 @@ export interface FileRoutesById {
   "/_authenticated/staff/applications": typeof AuthenticatedStaffApplicationsRoute
   "/_authenticated/staff/changelogs": typeof AuthenticatedStaffChangelogsRoute
   "/_authenticated/staff/playground": typeof AuthenticatedStaffPlaygroundRoute
+  "/_authenticated/staff/status": typeof AuthenticatedStaffStatusRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
   "/_authenticated/feed/": typeof AuthenticatedFeedIndexRoute
   "/_authenticated/staff/": typeof AuthenticatedStaffIndexRoute
@@ -588,10 +617,12 @@ export interface FileRouteTypes {
     | "/login"
     | "/privacy"
     | "/reset"
+    | "/status"
     | "/support"
     | "/tos"
     | "/@me"
     | "/avatar"
+    | "/cosmetic-creator"
     | "/feed"
     | "/profile"
     | "/spaces"
@@ -616,6 +647,7 @@ export interface FileRouteTypes {
     | "/staff/applications"
     | "/staff/changelogs"
     | "/staff/playground"
+    | "/staff/status"
     | "/auth/discord/callback"
     | "/feed/"
     | "/staff/"
@@ -648,10 +680,12 @@ export interface FileRouteTypes {
     | "/login"
     | "/privacy"
     | "/reset"
+    | "/status"
     | "/support"
     | "/tos"
     | "/@me"
     | "/avatar"
+    | "/cosmetic-creator"
     | "/profile"
     | "/spaces"
     | "/theme-creator"
@@ -672,6 +706,7 @@ export interface FileRouteTypes {
     | "/staff/applications"
     | "/staff/changelogs"
     | "/staff/playground"
+    | "/staff/status"
     | "/auth/discord/callback"
     | "/feed"
     | "/staff"
@@ -705,10 +740,12 @@ export interface FileRouteTypes {
     | "/login"
     | "/privacy"
     | "/reset"
+    | "/status"
     | "/support"
     | "/tos"
     | "/_authenticated/@me"
     | "/_authenticated/avatar"
+    | "/_authenticated/cosmetic-creator"
     | "/_authenticated/feed"
     | "/_authenticated/profile"
     | "/_authenticated/spaces"
@@ -733,6 +770,7 @@ export interface FileRouteTypes {
     | "/_authenticated/staff/applications"
     | "/_authenticated/staff/changelogs"
     | "/_authenticated/staff/playground"
+    | "/_authenticated/staff/status"
     | "/auth/discord/callback"
     | "/_authenticated/feed/"
     | "/_authenticated/staff/"
@@ -767,6 +805,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetRoute: typeof ResetRoute
+  StatusRoute: typeof StatusRoute
   SupportRoute: typeof SupportRoute
   TosRoute: typeof TosRoute
   UsersUsernameRouteRoute: typeof UsersUsernameRouteRoute
@@ -791,6 +830,13 @@ declare module "@tanstack/react-router" {
       path: "/support"
       fullPath: "/support"
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/status": {
+      id: "/status"
+      path: "/status"
+      fullPath: "/status"
+      preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/reset": {
@@ -954,6 +1000,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedFeedRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    "/_authenticated/cosmetic-creator": {
+      id: "/_authenticated/cosmetic-creator"
+      path: "/cosmetic-creator"
+      fullPath: "/cosmetic-creator"
+      preLoaderRoute: typeof AuthenticatedCosmeticCreatorRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     "/_authenticated/avatar": {
       id: "/_authenticated/avatar"
       path: "/avatar"
@@ -988,6 +1041,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/auth/discord/callback"
       preLoaderRoute: typeof AuthDiscordCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    "/_authenticated/staff/status": {
+      id: "/_authenticated/staff/status"
+      path: "/status"
+      fullPath: "/staff/status"
+      preLoaderRoute: typeof AuthenticatedStaffStatusRouteImport
+      parentRoute: typeof AuthenticatedStaffRouteRoute
     }
     "/_authenticated/staff/playground": {
       id: "/_authenticated/staff/playground"
@@ -1324,6 +1384,7 @@ interface AuthenticatedStaffRouteRouteChildren {
   AuthenticatedStaffApplicationsRoute: typeof AuthenticatedStaffApplicationsRoute
   AuthenticatedStaffChangelogsRoute: typeof AuthenticatedStaffChangelogsRoute
   AuthenticatedStaffPlaygroundRoute: typeof AuthenticatedStaffPlaygroundRoute
+  AuthenticatedStaffStatusRoute: typeof AuthenticatedStaffStatusRoute
   AuthenticatedStaffIndexRoute: typeof AuthenticatedStaffIndexRoute
   AuthenticatedStaffSpacesSpaceIdRouteRoute: typeof AuthenticatedStaffSpacesSpaceIdRouteRoute
   AuthenticatedStaffUsersUserIdRouteRoute: typeof AuthenticatedStaffUsersUserIdRouteRoute
@@ -1340,6 +1401,7 @@ const AuthenticatedStaffRouteRouteChildren: AuthenticatedStaffRouteRouteChildren
     AuthenticatedStaffApplicationsRoute: AuthenticatedStaffApplicationsRoute,
     AuthenticatedStaffChangelogsRoute: AuthenticatedStaffChangelogsRoute,
     AuthenticatedStaffPlaygroundRoute: AuthenticatedStaffPlaygroundRoute,
+    AuthenticatedStaffStatusRoute: AuthenticatedStaffStatusRoute,
     AuthenticatedStaffIndexRoute: AuthenticatedStaffIndexRoute,
     AuthenticatedStaffSpacesSpaceIdRouteRoute:
       AuthenticatedStaffSpacesSpaceIdRouteRoute,
@@ -1378,6 +1440,7 @@ const AuthenticatedSupportTicketsRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAtmeRouteRoute: typeof AuthenticatedAtmeRouteRouteWithChildren
   AuthenticatedAvatarRouteRoute: typeof AuthenticatedAvatarRouteRoute
+  AuthenticatedCosmeticCreatorRouteRoute: typeof AuthenticatedCosmeticCreatorRouteRoute
   AuthenticatedFeedRouteRoute: typeof AuthenticatedFeedRouteRouteWithChildren
   AuthenticatedProfileRouteRoute: typeof AuthenticatedProfileRouteRoute
   AuthenticatedSpacesRouteRoute: typeof AuthenticatedSpacesRouteRouteWithChildren
@@ -1391,6 +1454,8 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAtmeRouteRoute: AuthenticatedAtmeRouteRouteWithChildren,
   AuthenticatedAvatarRouteRoute: AuthenticatedAvatarRouteRoute,
+  AuthenticatedCosmeticCreatorRouteRoute:
+    AuthenticatedCosmeticCreatorRouteRoute,
   AuthenticatedFeedRouteRoute: AuthenticatedFeedRouteRouteWithChildren,
   AuthenticatedProfileRouteRoute: AuthenticatedProfileRouteRoute,
   AuthenticatedSpacesRouteRoute: AuthenticatedSpacesRouteRouteWithChildren,
@@ -1419,6 +1484,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   ResetRoute: ResetRoute,
+  StatusRoute: StatusRoute,
   SupportRoute: SupportRoute,
   TosRoute: TosRoute,
   UsersUsernameRouteRoute: UsersUsernameRouteRoute,

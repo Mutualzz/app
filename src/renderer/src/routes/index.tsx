@@ -168,12 +168,7 @@ const Landing = observer(() => {
         <Link href="/support" underline="hover">
           Support
         </Link>
-        <Link
-          href="https://status.mutualzz.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          underline="hover"
-        >
+        <Link href="/status" underline="hover">
           Status
         </Link>
         <Typography level="body-sm">© {copyrightYear} Mutualzz</Typography>

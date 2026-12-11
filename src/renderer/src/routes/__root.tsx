@@ -8,7 +8,12 @@ import { Logger } from "@mutualzz/logger";
 import { GatewayCloseCodes, type APIPrivateUser } from "@mutualzz/types";
 import { CssBaseline, Stack } from "@mutualzz/ui-web";
 import { GatewayStatus } from "@stores/Gateway.store";
-import { createRootRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  Outlet,
+  useNavigate,
+  useRouterState
+} from "@tanstack/react-router";
 import { isElectron } from "@utils/index";
 import { returnToDiscordImport } from "@renderer/utils/discordImportReturn";
 import dayjs from "dayjs";
@@ -58,6 +63,7 @@ import {
   takeOAuthVerifier
 } from "@renderer/utils/oauthVerifier";
 import { UpdateRequiredScreen } from "@renderer/components/UpdateRequired/UpdateRequiredScreen";
+import { OverlayBridge } from "@renderer/components/OverlayBridge";
 
 dayjs.extend(relativeTime);
 dayjs.extend(calendar, calendarStrings);
@@ -315,6 +321,27 @@ function RootComponent() {
     return unsubscribe;
   }, [navigate, logger, app]);
 
+  const isStatusPage = useRouterState({
+    select: (state) => state.location.pathname === "/status"
+  });
+
+  const page = (
+    <Stack
+      direction="column"
+      height="100%"
+      width="100%"
+      flex={1}
+      minHeight={0}
+      css={{
+        paddingTop: titleBarHeight
+      }}
+    >
+      <Stack width="100%" flex={1} minHeight={0} overflow="hidden">
+        <Outlet />
+      </Stack>
+    </Stack>
+  );
+
   const reducedMotion = app.settings?.reducedMotion ?? false;
   const highContrast = app.settings?.highContrast ?? false;
 
@@ -351,28 +378,9 @@ function RootComponent() {
                           <NavigationTracker />
                           <AppHotkeys />
                           <GlobalKeyboardShortcuts />
+                          <OverlayBridge />
                           <LiveAnnouncer />
-                          <Loader>
-                            <Stack
-                              direction="column"
-                              height="100%"
-                              width="100%"
-                              flex={1}
-                              minHeight={0}
-                              css={{
-                                paddingTop: titleBarHeight
-                              }}
-                            >
-                              <Stack
-                                width="100%"
-                                flex={1}
-                                minHeight={0}
-                                overflow="hidden"
-                              >
-                                <Outlet />
-                              </Stack>
-                            </Stack>
-                          </Loader>
+                          {isStatusPage ? page : <Loader>{page}</Loader>}
                         </>
                       )}
                     </ContextMenuProvider>

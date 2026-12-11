@@ -9,6 +9,7 @@ import {
   FlaskIcon,
   GavelIcon,
   HandshakeIcon,
+  HeartbeatIcon,
   type Icon,
   LifebuoyIcon,
   MagnifyingGlassIcon,
@@ -31,6 +32,7 @@ type StaffNavPath =
   | "/staff/applications"
   | "/staff/activity"
   | "/staff/changelogs"
+  | "/staff/status"
   | "/staff/playground";
 
 interface StaffNavItem {
@@ -43,6 +45,7 @@ interface StaffNavItem {
     | "nav.applications"
     | "nav.activity"
     | "nav.changelogs"
+    | "nav.status"
     | "nav.playground";
   icon: Icon;
   queue?: StaffQueue;
@@ -106,6 +109,12 @@ const navGroups: StaffNavGroup[] = [
         path: "/staff/changelogs",
         labelKey: "nav.changelogs",
         icon: NewspaperIcon,
+        developerOnly: true
+      },
+      {
+        path: "/staff/status",
+        labelKey: "nav.status",
+        icon: HeartbeatIcon,
         developerOnly: true
       },
       {
