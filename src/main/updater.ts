@@ -2,7 +2,7 @@ import { app, ipcMain } from "electron";
 import { createHash, type Hash } from "crypto";
 import { homedir } from "os";
 import { basename, join, resolve, sep } from "path";
-import { spawn } from "child_process";
+import { execFile, spawn } from "child_process";
 import {
   createWriteStream,
   createReadStream,
@@ -327,20 +327,7 @@ export function initUpdaterHandlers() {
         JSON.stringify(pending)
       );
 
-      const child = spawn(updaterPath, [], {
-        detached: true,
-        stdio: "ignore"
-      });
-
-      await new Promise<void>((resolvePromise, reject) => {
-        child.on("spawn", () => {
-          child.unref();
-          resolvePromise();
-        });
-        child.on("error", (err) => {
-          reject(err);
-        });
-      });
+      await startUpdater();
 
       app.quit();
     }
@@ -427,6 +414,31 @@ function extensionFromUrl(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function startUpdater(args: string[] = []): Promise<void> {
+  if (process.platform === "darwin") {
+    const bundlePath = resolve(process.execPath, "..", "..", "..");
+    return new Promise((resolvePromise, reject) => {
+      execFile(
+        "/usr/bin/open",
+        ["-n", bundlePath, "--args", ...args],
+        (error) => (error ? reject(error) : resolvePromise())
+      );
+    });
+  }
+
+  const child = spawn(getUpdaterPath(), args, {
+    detached: true,
+    stdio: "ignore"
+  });
+  return new Promise((resolvePromise, reject) => {
+    child.once("spawn", () => {
+      child.unref();
+      resolvePromise();
+    });
+    child.once("error", reject);
+  });
 }
 
 export function getUpdaterPath(): string {

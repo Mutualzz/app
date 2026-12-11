@@ -15,6 +15,7 @@ import {
   getInstalledAppVersion,
   getInstalledUpdaterVersion,
   getUpdaterPath,
+  startUpdater,
   updaterDataDir
 } from "./updater";
 import { clampZoomLevel, readSavedZoomLevel, saveZoomLevel } from "./zoom";
@@ -194,18 +195,13 @@ export function handOffToUpdater(onFailure: () => void) {
   const links = process.argv.filter((argument) =>
     argument.startsWith("mutualzz://")
   );
-  const child = spawn(getUpdaterPath(), links, {
-    detached: true,
-    stdio: "ignore"
-  });
-  child.once("spawn", () => {
-    child.unref();
-    app.exit(0);
-  });
-  child.once("error", (error) => {
-    console.error("Could not hand off to the updater:", error);
-    onFailure();
-  });
+  startUpdater(links).then(
+    () => app.exit(0),
+    (error) => {
+      console.error("Could not hand off to the updater:", error);
+      onFailure();
+    }
+  );
 }
 
 function isAtLeast(version: string | null, minimum: number[]): boolean {
@@ -517,17 +513,7 @@ async function switchRuntime(target: unknown, handoffValues: unknown) {
   );
 
   try {
-    const child = spawn(getUpdaterPath(), [], {
-      detached: true,
-      stdio: "ignore"
-    });
-    await new Promise<void>((resolvePromise, reject) => {
-      child.once("spawn", () => {
-        child.unref();
-        resolvePromise();
-      });
-      child.once("error", reject);
-    });
+    await startUpdater();
   } catch (error) {
     removeQuietly(pendingPath);
     removeQuietly(handoffPath);
