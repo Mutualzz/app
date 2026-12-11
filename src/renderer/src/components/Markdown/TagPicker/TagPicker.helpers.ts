@@ -1,6 +1,6 @@
 import { maskMarkdownEscapes } from "@mutualzz/validators";
 
-export const MARKDOWN_TAG_NAMES = ["color", "effect"] as const;
+export const MARKDOWN_TAG_NAMES = ["color", "effect", "anim"] as const;
 
 export type MarkdownTagName = (typeof MARKDOWN_TAG_NAMES)[number];
 

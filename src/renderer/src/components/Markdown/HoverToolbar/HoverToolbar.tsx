@@ -13,16 +13,26 @@ import {
   useTheme
 } from "@mutualzz/ui-web";
 import type { ColorLike } from "@mutualzz/ui-core";
-import { DISPLAY_NAME_EFFECTS, type DisplayNameEffect } from "@mutualzz/types";
-import { resolveMarkdownTextEffect } from "@mutualzz/client";
+import {
+  DISPLAY_NAME_EFFECTS,
+  type DisplayNameEffect,
+  MARKDOWN_TEXT_ANIMATIONS,
+  type MarkdownTextAnimation
+} from "@mutualzz/types";
+import {
+  resolveMarkdownTextAnimation,
+  resolveMarkdownTextEffect
+} from "@mutualzz/client";
 import {
   MARKDOWN_COLOR_PRESETS,
   resolveMarkdownTextColor
 } from "@mutualzz/validators";
+import { TextAnimation } from "@components/Markdown/components/TextAnimation";
 import { TextEffect } from "@components/Markdown/components/TextEffect";
 import { isBlockActive, toggleBlockquote } from "@utils/markdownUtils";
 import { wrapSelectionWith } from "@utils/wrapSelectionWith";
 import {
+  getActiveTagValue,
   type MarkdownWrapTag,
   wrapSelectionWithTag
 } from "@utils/wrapSelectionWithTag";
@@ -36,7 +46,8 @@ import {
   TextBIcon,
   TextItalicIcon,
   TextStrikethroughIcon,
-  TextUnderlineIcon
+  TextUnderlineIcon,
+  WaveSineIcon
 } from "@phosphor-icons/react";
 import {
   type MouseEvent as ReactMouseEvent,
@@ -61,14 +72,23 @@ const EFFECT_TAG: MarkdownWrapTag = {
   resolve: resolveMarkdownTextEffect
 };
 
-type ToolbarPicker = "color" | "effect";
+const ANIM_TAG: MarkdownWrapTag = {
+  name: "anim",
+  resolve: resolveMarkdownTextAnimation
+};
+
+type ToolbarPicker = "color" | "effect" | "anim";
 
 export const HoverToolbar = () => {
   const { t } = useTranslation("common");
   const { theme } = useTheme();
   const app = useAppStore();
-  const { activeFormats, enableHoverToolbar } =
-    useContext(MarkdownInputContext);
+  const {
+    activeFormats,
+    enableHoverToolbar,
+    labelFormatting,
+    styleFormatting = true
+  } = useContext(MarkdownInputContext);
   const ref = useRef<HTMLDivElement>(null);
   const lastRectRef = useRef<DOMRect | null>(null);
   const editor = useSlate();
@@ -80,6 +100,19 @@ export const HoverToolbar = () => {
   const [customColor, setCustomColor] = useState("#ed4245");
 
   const keepOpen = interacting || openPicker !== null;
+
+  const activeColorValue = getActiveTagValue(editor, COLOR_TAG.name);
+  const activeColor = activeColorValue
+    ? resolveMarkdownTextColor(activeColorValue)
+    : null;
+  const activeEffectValue = getActiveTagValue(editor, EFFECT_TAG.name);
+  const activeEffect = activeEffectValue
+    ? resolveMarkdownTextEffect(activeEffectValue)
+    : null;
+  const activeAnimationValue = getActiveTagValue(editor, ANIM_TAG.name);
+  const activeAnimation = activeAnimationValue
+    ? resolveMarkdownTextAnimation(activeAnimationValue)
+    : null;
 
   useEffect(() => {
     if (!enableHoverToolbar) return;
@@ -194,6 +227,9 @@ export const HoverToolbar = () => {
   const applyEffect = (effect: DisplayNameEffect) =>
     applyTag(EFFECT_TAG, effect);
 
+  const applyAnimation = (animation: MarkdownTextAnimation) =>
+    applyTag(ANIM_TAG, animation);
+
   const togglePicker = (picker: ToolbarPicker) =>
     setOpenPicker((current) => (current === picker ? null : picker));
 
@@ -255,153 +291,242 @@ export const HoverToolbar = () => {
               <TextStrikethroughIcon weight="bold" />
             </Button>
           </ButtonGroup>
-          <Divider
-            orientation="vertical"
-            lineColor="muted"
-            css={{
-              opacity: 0.25,
-              marginInline: 4
-            }}
-          />
-          <ButtonGroup spacing={1} variant="plain">
-            <Button
-              title={t("markdown.blockquote")}
-              color={
-                isBlockActive(editor, "blockquote") ? "success" : undefined
-              }
-              shape="rounded"
-              onClick={() => toggleBlockquote(editor)}
-            >
-              <QuotesIcon weight="bold" />
-            </Button>
-            <Button
-              title={t("markdown.code")}
-              color={activeFormats.includes("`") ? "success" : undefined}
-              shape="rounded"
-              onClick={(e) => textFormat(e, "`")}
-            >
-              <CodeIcon weight="bold" />
-            </Button>
-            <Button
-              title={t("markdown.spoiler")}
-              color={activeFormats.includes("||") ? "success" : undefined}
-              shape="rounded"
-              onClick={(e) => textFormat(e, "||")}
-            >
-              {activeFormats.includes("||") ? (
-                <EyeSlashIcon weight="bold" />
-              ) : (
-                <EyeIcon weight="bold" />
-              )}
-            </Button>
-            <Popover
-              isOpen={openPicker === "color"}
-              closeOnClickOutside={false}
-              closeOnInteract={false}
-              placement="top"
-              elevation={app.settings?.preferEmbossed ? 3 : 2}
-              p={2}
-              trigger={
-                <Button
-                  title={t("markdown.color")}
-                  shape="rounded"
-                  color={openPicker === "color" ? "success" : undefined}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    togglePicker("color");
-                  }}
-                >
-                  <PaletteIcon weight="bold" />
-                </Button>
-              }
-            >
-              <Stack
-                spacing={2}
-                minWidth={200}
-                onMouseDown={(e) => e.preventDefault()}
-                onPointerEnter={() => setInteracting(true)}
-                onPointerLeave={() => setInteracting(false)}
-              >
-                <Stack direction="row" spacing={1} flexWrap="wrap">
-                  {PRESET_ENTRIES.map(([name, hex]) => (
-                    <Box
-                      key={name}
-                      width={24}
-                      height={24}
-                      borderRadius={6}
-                      css={{
-                        backgroundColor: hex,
-                        cursor: "pointer",
-                        border: `1px solid ${theme.typography.colors.muted}44`
-                      }}
-                      title={name}
-                      onClick={() => applyColor(name)}
-                      onMouseDown={(e) => e.preventDefault()}
-                    />
-                  ))}
-                </Stack>
-                <InputColor
-                  value={customColor as ColorLike}
-                  allowGradient={false}
-                  allowAlpha={false}
-                  onChange={(value) => {
-                    const next = String(value);
-                    setCustomColor(next);
-                    applyColor(next, true);
-                  }}
-                />
-              </Stack>
-            </Popover>
-            <Popover
-              isOpen={openPicker === "effect"}
-              closeOnClickOutside={false}
-              closeOnInteract={false}
-              placement="top"
-              elevation={app.settings?.preferEmbossed ? 3 : 2}
-              p={2}
-              trigger={
-                <Button
-                  title={t("markdown.effect")}
-                  shape="rounded"
-                  color={openPicker === "effect" ? "success" : undefined}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    togglePicker("effect");
-                  }}
-                >
-                  <SparkleIcon weight="bold" />
-                </Button>
-              }
-            >
-              <Stack
-                direction="row"
-                spacing={1}
-                flexWrap="wrap"
-                maxWidth={240}
-                onMouseDown={(event) => event.preventDefault()}
-                onPointerEnter={() => setInteracting(true)}
-                onPointerLeave={() => setInteracting(false)}
-              >
-                {DISPLAY_NAME_EFFECTS.map((effect) => (
-                  <Button
-                    key={effect}
-                    variant="plain"
-                    shape="rounded"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyEffect(effect)}
-                  >
-                    <TextEffect effect={effect}>
-                      {t(`markdown.effects.${effect}`)}
-                    </TextEffect>
-                  </Button>
-                ))}
-              </Stack>
-            </Popover>
-          </ButtonGroup>
+          {(!labelFormatting || styleFormatting) && (
+            <>
+              <Divider
+                orientation="vertical"
+                lineColor="muted"
+                css={{
+                  opacity: 0.25,
+                  marginInline: 4
+                }}
+              />
+              <ButtonGroup spacing={1} variant="plain">
+                {!labelFormatting && (
+                  <>
+                    <Button
+                      title={t("markdown.blockquote")}
+                      color={
+                        isBlockActive(editor, "blockquote")
+                          ? "success"
+                          : undefined
+                      }
+                      shape="rounded"
+                      onClick={() => toggleBlockquote(editor)}
+                    >
+                      <QuotesIcon weight="bold" />
+                    </Button>
+                    <Button
+                      title={t("markdown.code")}
+                      color={
+                        activeFormats.includes("`") ? "success" : undefined
+                      }
+                      shape="rounded"
+                      onClick={(e) => textFormat(e, "`")}
+                    >
+                      <CodeIcon weight="bold" />
+                    </Button>
+                    <Button
+                      title={t("markdown.spoiler")}
+                      color={
+                        activeFormats.includes("||") ? "success" : undefined
+                      }
+                      shape="rounded"
+                      onClick={(e) => textFormat(e, "||")}
+                    >
+                      {activeFormats.includes("||") ? (
+                        <EyeSlashIcon weight="bold" />
+                      ) : (
+                        <EyeIcon weight="bold" />
+                      )}
+                    </Button>
+                  </>
+                )}
+                {styleFormatting && (
+                  <>
+                    <Popover
+                      isOpen={openPicker === "color"}
+                      closeOnClickOutside={false}
+                      closeOnInteract={false}
+                      placement="top"
+                      elevation={app.settings?.preferEmbossed ? 3 : 2}
+                      p={2}
+                      trigger={
+                        <Button
+                          title={t("markdown.color")}
+                          shape="rounded"
+                          color={
+                            openPicker === "color" || activeColor
+                              ? "success"
+                              : undefined
+                          }
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            togglePicker("color");
+                          }}
+                        >
+                          <PaletteIcon weight="bold" />
+                        </Button>
+                      }
+                    >
+                      <Stack
+                        spacing={2}
+                        minWidth={200}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onPointerEnter={() => setInteracting(true)}
+                        onPointerLeave={() => setInteracting(false)}
+                      >
+                        <Stack direction="row" spacing={1} flexWrap="wrap">
+                          {PRESET_ENTRIES.map(([name, hex]) => (
+                            <Box
+                              key={name}
+                              width={24}
+                              height={24}
+                              borderRadius={6}
+                              css={{
+                                backgroundColor: hex,
+                                cursor: "pointer",
+                                border:
+                                  activeColor &&
+                                  resolveMarkdownTextColor(name) === activeColor
+                                    ? `2px solid ${theme.typography.colors.primary}`
+                                    : `1px solid ${theme.typography.colors.muted}44`
+                              }}
+                              title={name}
+                              onClick={() => applyColor(name)}
+                              onMouseDown={(e) => e.preventDefault()}
+                            />
+                          ))}
+                        </Stack>
+                        <InputColor
+                          value={(activeColor ?? customColor) as ColorLike}
+                          allowGradient={false}
+                          allowAlpha={false}
+                          onChange={(value) => {
+                            const next = String(value);
+                            setCustomColor(next);
+                            applyColor(next, true);
+                          }}
+                        />
+                      </Stack>
+                    </Popover>
+                    <Popover
+                      isOpen={openPicker === "effect"}
+                      closeOnClickOutside={false}
+                      closeOnInteract={false}
+                      placement="top"
+                      elevation={app.settings?.preferEmbossed ? 3 : 2}
+                      p={2}
+                      trigger={
+                        <Button
+                          title={t("markdown.effect")}
+                          shape="rounded"
+                          color={
+                            openPicker === "effect" || activeEffect
+                              ? "success"
+                              : undefined
+                          }
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            togglePicker("effect");
+                          }}
+                        >
+                          <SparkleIcon weight="bold" />
+                        </Button>
+                      }
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        flexWrap="wrap"
+                        maxWidth={240}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onPointerEnter={() => setInteracting(true)}
+                        onPointerLeave={() => setInteracting(false)}
+                      >
+                        {DISPLAY_NAME_EFFECTS.map((effect) => (
+                          <Button
+                            key={effect}
+                            variant="plain"
+                            color={
+                              activeEffect === effect ? "success" : undefined
+                            }
+                            shape="rounded"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => applyEffect(effect)}
+                          >
+                            <TextEffect effect={effect}>
+                              {t(`markdown.effects.${effect}`)}
+                            </TextEffect>
+                          </Button>
+                        ))}
+                      </Stack>
+                    </Popover>
+                    <Popover
+                      isOpen={openPicker === "anim"}
+                      closeOnClickOutside={false}
+                      closeOnInteract={false}
+                      placement="top"
+                      elevation={app.settings?.preferEmbossed ? 3 : 2}
+                      p={2}
+                      trigger={
+                        <Button
+                          title={t("markdown.animation")}
+                          shape="rounded"
+                          color={
+                            openPicker === "anim" || activeAnimation
+                              ? "success"
+                              : undefined
+                          }
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            togglePicker("anim");
+                          }}
+                        >
+                          <WaveSineIcon weight="bold" />
+                        </Button>
+                      }
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        flexWrap="wrap"
+                        maxWidth={240}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onPointerEnter={() => setInteracting(true)}
+                        onPointerLeave={() => setInteracting(false)}
+                      >
+                        {MARKDOWN_TEXT_ANIMATIONS.map((animation) => (
+                          <Button
+                            key={animation}
+                            variant="plain"
+                            color={
+                              activeAnimation === animation
+                                ? "success"
+                                : undefined
+                            }
+                            shape="rounded"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => applyAnimation(animation)}
+                          >
+                            <TextAnimation animation={animation}>
+                              {t(`markdown.animations.${animation}`)}
+                            </TextAnimation>
+                          </Button>
+                        ))}
+                      </Stack>
+                    </Popover>
+                  </>
+                )}
+              </ButtonGroup>
+            </>
+          )}
         </Stack>
       </Paper>
     </Portal>

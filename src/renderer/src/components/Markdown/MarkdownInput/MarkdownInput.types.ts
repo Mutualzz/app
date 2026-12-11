@@ -23,6 +23,9 @@ export interface MarkdownInputProps {
   stickerPicker?: boolean;
   timestampPicker?: boolean;
   mentions?: boolean;
+  singleLine?: boolean;
+  labelFormatting?: boolean;
+  styleFormatting?: boolean;
 
   disabled?: boolean;
 

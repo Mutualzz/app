@@ -1,6 +1,10 @@
+import { TextAnimation } from "@components/Markdown/components/TextAnimation";
 import { TextEffect } from "@components/Markdown/components/TextEffect";
 import { useAppStore } from "@hooks/useStores";
-import { DISPLAY_NAME_EFFECTS } from "@mutualzz/types";
+import {
+  DISPLAY_NAME_EFFECTS,
+  MARKDOWN_TEXT_ANIMATIONS
+} from "@mutualzz/types";
 import { dynamicElevation } from "@mutualzz/ui-core";
 import { Box, Paper, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { MARKDOWN_COLOR_PRESETS } from "@mutualzz/validators";
@@ -80,6 +84,21 @@ export const TagPicker = observer(
         }));
       }
 
+      if (query.tagName === "anim") {
+        return MARKDOWN_TEXT_ANIMATIONS.filter((animation) =>
+          animation.startsWith(query.query)
+        ).map((animation) => ({
+          id: animation,
+          label: (
+            <TextAnimation animation={animation}>
+              {t(`markdown.animations.${animation}`)}
+            </TextAnimation>
+          ),
+          description: animation,
+          pick: () => onSelectValue("anim", animation)
+        }));
+      }
+
       return DISPLAY_NAME_EFFECTS.filter((effect) =>
         effect.startsWith(query.query)
       ).map((effect) => ({
@@ -99,7 +118,9 @@ export const TagPicker = observer(
         ? t("markdown.tagSuggestions.tags")
         : query.tagName === "color"
           ? t("markdown.tagSuggestions.colors")
-          : t("markdown.tagSuggestions.effects");
+          : query.tagName === "anim"
+            ? t("markdown.tagSuggestions.animations")
+            : t("markdown.tagSuggestions.effects");
 
     useEffect(() => {
       const domSelection = window.getSelection();

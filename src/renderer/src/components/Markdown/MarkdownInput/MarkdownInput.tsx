@@ -52,7 +52,8 @@ import {
   parseColorRanges,
   parseSpoilerRanges,
   resolveMarkdownStyles,
-  parseEffectRanges
+  parseEffectRanges,
+  parseAnimRanges
 } from "./MarkdownInput.helpers";
 import type { MarkdownInputProps } from "./MarkdownInput.types";
 import { withEmojis } from "./plugins/withEmojis";
@@ -110,6 +111,9 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       stickerPicker = true,
       timestampPicker = true,
       mentions = true,
+      singleLine = false,
+      labelFormatting = false,
+      styleFormatting = true,
 
       onChange,
       onKeyDown: onKeyDownProp,
@@ -257,7 +261,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
             ...parseEscapeMarkerRanges(node.text, path),
             ...parseMarkdownToRanges(node.text, path),
             ...parseColorRanges(node.text, path),
-            ...parseEffectRanges(node.text, path)
+            ...parseEffectRanges(node.text, path),
+            ...parseAnimRanges(node.text, path)
           ];
         }
 
@@ -365,6 +370,10 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       {
         hotkey: "Shift+Enter",
         callback: (e) => {
+          if (singleLine) {
+            e.preventDefault();
+            return;
+          }
           handleShiftEnter(e);
         }
       },
@@ -414,6 +423,13 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
 
     const onKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
+        if (singleLine && e.key === "Enter") {
+          e.preventDefault();
+          onSendMessage?.();
+          onKeyDownProp?.(e, editor);
+          return;
+        }
+
         if (
           e.key === "Enter" &&
           !e.shiftKey &&
@@ -431,7 +447,7 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
 
         onKeyDownProp?.(e, editor);
       },
-      [editor, onKeyDownProp]
+      [editor, onKeyDownProp, singleLine, onSendMessage]
     );
 
     const onPaste = useCallback(
@@ -545,10 +561,15 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
 
     const handleChange = useCallback(
       (newValue: Descendant[]) => {
-        if (onChange) {
-          const markdown = slateToMarkdown(newValue);
-          onChange(markdown, editor);
+        const markdown = slateToMarkdown(newValue);
+        if (singleLine && markdown.includes("\n")) {
+          const joined = markdown.replace(/\s*\n\s*/g, " ");
+          setMarkdown(joined, { focus: true });
+          onChange?.(joined, editor);
+          return;
         }
+
+        onChange?.(markdown, editor);
 
         const { selection } = editor;
         if (mentions && selection && Range.isCollapsed(selection)) {
@@ -618,7 +639,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
           setChannelQuery(nextChannelQuery);
         }
 
-        const nextTagQuery = hoverToolbar ? findTagQuery() : null;
+        const nextTagQuery =
+          hoverToolbar && styleFormatting ? findTagQuery() : null;
         if (dismissedTagQueryRef.current) {
           if (isSameTagQuery(dismissedTagQueryRef.current, nextTagQuery)) {
             setTagQuery(null);
@@ -628,7 +650,17 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
         }
         setTagQuery(nextTagQuery);
       },
-      [editor, mentions, hoverToolbar, onChange, findTagQuery, findChannelQuery]
+      [
+        editor,
+        mentions,
+        hoverToolbar,
+        styleFormatting,
+        onChange,
+        findTagQuery,
+        findChannelQuery,
+        singleLine,
+        setMarkdown
+      ]
     );
 
     useEffect(() => {
@@ -644,6 +676,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
           enableEmoticons: emoticons,
           enableHoverToolbar: hoverToolbar,
           enableEmojis: emojiPicker,
+          labelFormatting,
+          styleFormatting,
           onSendMessage,
           onSelectSticker
         }}

@@ -91,3 +91,30 @@ export function wrapSelectionWithTag(
     focus: { path, offset: selectionStart + openTag.length + selected.length }
   });
 }
+
+export function getActiveTagValue(editor: Editor, tagName: string) {
+  const { selection } = editor;
+  if (!selection) return null;
+
+  const [start, end] = Range.edges(selection);
+  if (!Path.equals(start.path, end.path)) return null;
+
+  const text = editor.string(start.path);
+  const tagPattern = new RegExp(
+    `\\[${tagName}=([^\\]]+)\\]([\\s\\S]*?)\\[\\/${tagName}\\]`,
+    "gi"
+  );
+
+  let activeValue: string | null = null;
+  let match: RegExpExecArray | null;
+
+  while ((match = tagPattern.exec(text))) {
+    const contentStart = match.index + match[0].length - match[2].length - `[/${tagName}]`.length;
+    const contentEnd = contentStart + match[2].length;
+
+    if (start.offset >= contentStart && end.offset <= contentEnd)
+      activeValue = match[1];
+  }
+
+  return activeValue;
+}

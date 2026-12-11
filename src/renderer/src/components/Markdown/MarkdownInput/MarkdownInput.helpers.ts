@@ -1,7 +1,10 @@
 import type { CSSObject, Theme } from "@emotion/react";
 import {
+  ANIM_CLOSE,
+  ANIM_RE,
   EFFECT_CLOSE,
   EFFECT_RE,
+  resolveMarkdownTextAnimation,
   resolveMarkdownTextEffect
 } from "@mutualzz/client";
 import {
@@ -251,6 +254,38 @@ export const parseEffectRanges = (
       isMarker: true,
       anchor: { path, offset: contentEnd },
       focus: { path, offset: end }
+    });
+  }
+
+  return ranges;
+};
+
+export const parseAnimRanges = (
+  rawText: string,
+  path: number[]
+): DecoratedRange[] => {
+  const text = maskMarkdownEscapes(rawText);
+  const ranges: DecoratedRange[] = [];
+  const animRegex = new RegExp(ANIM_RE.source, "gi");
+  let match: RegExpExecArray | null;
+
+  while ((match = animRegex.exec(text))) {
+    if (!resolveMarkdownTextAnimation(match[1])) continue;
+
+    const start = match.index;
+    const openLength = match[0].length - match[2].length - ANIM_CLOSE.length;
+    const contentEnd = start + openLength + match[2].length;
+
+    ranges.push({
+      isMarker: true,
+      anchor: { path, offset: start },
+      focus: { path, offset: start + openLength }
+    });
+
+    ranges.push({
+      isMarker: true,
+      anchor: { path, offset: contentEnd },
+      focus: { path, offset: contentEnd + ANIM_CLOSE.length }
     });
   }
 

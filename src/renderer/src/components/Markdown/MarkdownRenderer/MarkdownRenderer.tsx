@@ -11,6 +11,27 @@ import { CustomEmoji } from "../components/emoji/CustomEmoji";
 import { Spoiler } from "../components/Spoiler";
 import { CodeBlock } from "../components/CodeBlock";
 
+import type { MarkdownRendererProps } from "./MarkdownRenderer.types";
+import {
+  type DisplayNameEffect,
+  type MarkdownTextAnimation,
+  type MentionType
+} from "@mutualzz/types";
+import { UserMention } from "@components/Markdown/components/mention/UserMention";
+import { RoleMention } from "@components/Markdown/components/mention/RoleMention";
+import { DefaultMention } from "@components/Markdown/components/mention/DefaultMention";
+import { isEmojiOnlyMessage } from "@utils/emojis/isEmojiOnlyMessage";
+import { TextEffect } from "../components/TextEffect";
+import { TextAnimation } from "../components/TextAnimation";
+import { Timestamp } from "../components/Timestamp";
+import { ChannelLink } from "../components/mention/ChannelLink";
+import { AppLink } from "../components/mention/AppLink";
+import { MarkdownSpaceContext } from "./MarkdownSpace.context";
+import { MarkdownColorText } from "./MarkdownColorText";
+import { parseAppUrl } from "@utils/appUrl";
+import { ESCAPED_LINK_ATTRIBUTE } from "@mutualzz/client";
+import { getMarkdown } from "./markdownParser";
+
 const collectNodeText = (nodes: any[]): string =>
   nodes
     .map((node) =>
@@ -19,81 +40,6 @@ const collectNodeText = (nodes: any[]): string =>
         : collectNodeText(node.children ?? [])
     )
     .join("");
-import type { MarkdownRendererProps } from "./MarkdownRenderer.types";
-import { emphasisPlugin } from "./plugins/emphasis";
-import { spoilerPlugin } from "./plugins/spoiler";
-import { colorPlugin } from "./plugins/color";
-import { strikethroughPlugin } from "./plugins/strikethrough";
-import { underlinePlugin } from "./plugins/underline";
-import { brOnEmpty } from "./plugins/brOnEmpty";
-import { linkPlugin } from "./plugins/links";
-import { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
-import { customEmojiPlugin } from "@components/Markdown/MarkdownRenderer/plugins/customEmoji";
-import { escapedTextPlugin } from "@components/Markdown/MarkdownRenderer/plugins/escapedText";
-import { emojiPlugin } from "@components/Markdown/MarkdownRenderer/plugins/emoji";
-import { mentionPlugin } from "@components/Markdown/MarkdownRenderer/plugins/mention";
-import { type DisplayNameEffect, type MentionType } from "@mutualzz/types";
-import { UserMention } from "@components/Markdown/components/mention/UserMention";
-import { RoleMention } from "@components/Markdown/components/mention/RoleMention";
-import { DefaultMention } from "@components/Markdown/components/mention/DefaultMention";
-import { isEmojiOnlyMessage } from "@utils/emojis/isEmojiOnlyMessage";
-import { effectPlugin } from "./plugins/effect";
-import { TextEffect } from "../components/TextEffect";
-import { channelLinkPlugin } from "./plugins/channelLink";
-import { timestampPlugin } from "./plugins/timestamp";
-import { Timestamp } from "../components/Timestamp";
-import { ChannelLink } from "../components/mention/ChannelLink";
-import { AppLink } from "../components/mention/AppLink";
-import { smallTextPlugin } from "./plugins/smallText";
-import { MarkdownSpaceContext } from "./MarkdownSpace.context";
-import { MarkdownColorContext } from "./MarkdownColor.context";
-import { parseAppUrl } from "@utils/appUrl";
-import { ESCAPED_LINK_ATTRIBUTE } from "@mutualzz/client";
-
-const createMarkdown = () => {
-  const instance = new MarkdownItAsync("default", {
-    html: false,
-    linkify: false,
-    typographer: true,
-    breaks: true
-  });
-
-  instance.linkify.set({
-    fuzzyLink: false
-  });
-
-  instance.disable("emphasis");
-  instance.disable("strikethrough");
-  instance.disable("table");
-  instance.disable("hr");
-  instance.disable("image");
-
-  instance.renderer.rules.hardbreak = () => "<br>";
-  instance.renderer.rules.softbreak = () =>
-    instance.options.breaks ? "<br>" : "\n";
-
-  instance.use(brOnEmpty);
-  instance.use(smallTextPlugin);
-  instance.use(spoilerPlugin);
-  instance.use(colorPlugin);
-  instance.use(effectPlugin);
-  instance.use(mentionPlugin);
-  instance.use(channelLinkPlugin);
-  instance.use(timestampPlugin);
-  instance.use(strikethroughPlugin);
-  instance.use(emphasisPlugin);
-  instance.use(underlinePlugin);
-  instance.use(linkPlugin);
-  instance.use(emojiPlugin);
-  instance.use(customEmojiPlugin);
-  instance.use(escapedTextPlugin);
-
-  return instance;
-};
-
-let sharedMarkdown: MarkdownItAsync | null = null;
-
-const getMarkdown = () => (sharedMarkdown ??= createMarkdown());
 
 export const MarkdownRenderer = ({
   textColor = "primary",
@@ -101,6 +47,7 @@ export const MarkdownRenderer = ({
   level,
   value,
   spaceId,
+  role = "chat",
   ...props
 }: MarkdownRendererProps) => {
   const [resolved, setResolved] = useState<{
@@ -110,14 +57,14 @@ export const MarkdownRenderer = ({
 
   const rendered = useMemo(() => {
     const env: { hasPendingEmoji?: boolean } = {};
-    return { html: getMarkdown().render(value, env), env };
-  }, [value]);
+    return { html: getMarkdown(role).render(value, env), env };
+  }, [value, role]);
 
   useEffect(() => {
     if (!rendered.env.hasPendingEmoji) return;
 
     let cancelled = false;
-    void getMarkdown()
+    void getMarkdown(role)
       .renderAsync(value)
       .then((html) => {
         if (!cancelled) setResolved({ value, html });
@@ -125,12 +72,14 @@ export const MarkdownRenderer = ({
     return () => {
       cancelled = true;
     };
-  }, [rendered, value]);
+  }, [rendered, value, role]);
 
   const html = resolved?.value === value ? resolved.html : rendered.html;
+  const isInline = role !== "chat" && role !== "profile";
+  const whiteSpace = isInline ? "inherit" : "pre-wrap";
 
   const content = useMemo(() => {
-    const emojiOnly = isEmojiOnlyMessage(value, enlargeEmojiOnly);
+    const emojiOnly = !isInline && isEmojiOnlyMessage(value, enlargeEmojiOnly);
 
     const options: HTMLReactParserOptions = {
       replace: (domNode) => {
@@ -148,6 +97,7 @@ export const MarkdownRenderer = ({
                 fontWeight="bold"
                 display="block"
                 textColor={textColor}
+                {...props}
               >
                 {children}
               </Typography>
@@ -164,6 +114,7 @@ export const MarkdownRenderer = ({
                 fontWeight="bold"
                 display="block"
                 textColor={textColor}
+                {...props}
               >
                 {children}
               </Typography>
@@ -174,13 +125,15 @@ export const MarkdownRenderer = ({
               (domNode.children ?? []) as any,
               options
             );
+            if (isInline) return <>{children} </>;
             return (
               <Typography
-                whiteSpace="pre-wrap"
+                whiteSpace={whiteSpace}
                 fontSize={level ? undefined : "inherit"}
                 display="block"
                 level={level}
                 textColor={textColor}
+                {...props}
               >
                 {children}
               </Typography>
@@ -197,6 +150,7 @@ export const MarkdownRenderer = ({
                 fontWeight="bold"
                 display="block"
                 textColor={textColor}
+                {...props}
               >
                 {children}
               </Typography>
@@ -209,8 +163,9 @@ export const MarkdownRenderer = ({
             );
             return (
               <Typography
-                whiteSpace="pre-wrap"
+                whiteSpace={whiteSpace}
                 display="block"
+                {...props}
                 fontSize="0.8em"
                 textColor="muted"
               >
@@ -232,11 +187,12 @@ export const MarkdownRenderer = ({
             );
             return (
               <Typography
-                whiteSpace="pre-wrap"
+                whiteSpace={whiteSpace}
                 fontSize={level ? undefined : "inherit"}
-                fontWeight="bold"
                 level={level}
                 textColor={textColor}
+                {...props}
+                fontWeight="bold"
               >
                 {children}
               </Typography>
@@ -249,11 +205,12 @@ export const MarkdownRenderer = ({
             );
             return (
               <Typography
-                whiteSpace="pre-wrap"
-                fontSize={level ? undefined : "inherit"}
-                fontStyle="italic"
+                whiteSpace={whiteSpace}
                 level={level}
                 textColor={textColor}
+                {...props}
+                fontStyle="italic"
+                fontSize={level ? undefined : "inherit"}
               >
                 {children}
               </Typography>
@@ -267,11 +224,12 @@ export const MarkdownRenderer = ({
             );
             return (
               <Typography
-                whiteSpace="pre-wrap"
-                fontSize={level ? undefined : "inherit"}
-                textDecoration="line-through"
+                whiteSpace={whiteSpace}
                 level={level}
                 textColor={textColor}
+                {...props}
+                fontSize={level ? undefined : "inherit"}
+                textDecoration="line-through"
               >
                 {children}
               </Typography>
@@ -284,11 +242,12 @@ export const MarkdownRenderer = ({
             );
             return (
               <Typography
-                whiteSpace="pre-wrap"
-                fontSize={level ? undefined : "inherit"}
-                textDecoration="underline"
+                whiteSpace={whiteSpace}
                 level={level}
                 textColor={textColor}
+                fontSize={level ? undefined : "inherit"}
+                {...props}
+                textDecoration="underline"
               >
                 {children}
               </Typography>
@@ -302,6 +261,19 @@ export const MarkdownRenderer = ({
             return <Spoiler>{children}</Spoiler>;
           }
           case "span": {
+            const animation = domNode.attribs?.["data-markdown-anim"];
+            if (animation) {
+              const animationChildren = domToReact(
+                (domNode.children ?? []) as any,
+                options
+              );
+              return (
+                <TextAnimation animation={animation as MarkdownTextAnimation}>
+                  {animationChildren}
+                </TextAnimation>
+              );
+            }
+
             const effect = domNode.attribs?.["data-markdown-effect"];
             if (effect) {
               const effectChildren = domToReact(
@@ -324,17 +296,14 @@ export const MarkdownRenderer = ({
             );
 
             return (
-              <Typography
-                whiteSpace="pre-wrap"
-                fontSize={level ? undefined : "inherit"}
+              <MarkdownColorText
+                hex={hex}
+                whiteSpace={whiteSpace}
                 level={level}
-                textColor={hex as any}
-                css={{ color: hex }}
+                typographyProps={props}
               >
-                <MarkdownColorContext value={hex}>
-                  {children}
-                </MarkdownColorContext>
-              </Typography>
+                {children}
+              </MarkdownColorText>
             );
           }
           case "emoji": {
@@ -393,6 +362,9 @@ export const MarkdownRenderer = ({
               domNode.attribs ?? {};
             const type = mType as MentionType | undefined;
             const id = mId ?? "";
+
+            if (role === "channel" && (type === "here" || type === "everyone"))
+              return <>{`@${type}`}</>;
 
             switch (type) {
               case "user":
@@ -475,7 +447,7 @@ export const MarkdownRenderer = ({
             return (
               <li style={{ marginBottom: "0.35em" }}>
                 <Typography
-                  whiteSpace="pre-wrap"
+                  whiteSpace={whiteSpace}
                   fontSize={level ? undefined : "inherit"}
                   level={level}
                   textColor={textColor}
@@ -507,16 +479,41 @@ export const MarkdownRenderer = ({
     };
 
     return parse(html, options);
-  }, [html, value, enlargeEmojiOnly, textColor, level]);
+  }, [
+    value,
+    enlargeEmojiOnly,
+    html,
+    textColor,
+    props,
+    level,
+    isInline,
+    whiteSpace,
+    role
+  ]);
+
+  if (isInline)
+    return (
+      <MarkdownSpaceContext value={spaceId}>
+        <Typography
+          whiteSpace="inherit"
+          fontSize={level ? undefined : "inherit"}
+          level={level}
+          textColor={textColor}
+          {...props}
+        >
+          {content}
+        </Typography>
+      </MarkdownSpaceContext>
+    );
 
   return (
     <MarkdownSpaceContext value={spaceId}>
       <Box
         display="block"
         height="100%"
+        overflowX="hidden"
         overflowY="auto"
         fontSize="inherit"
-        {...props}
       >
         {content}
       </Box>

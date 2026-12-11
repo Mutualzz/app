@@ -1,6 +1,6 @@
 import type { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
 
-export const brOnEmpty = (md: MarkdownItAsync) => {
+export const brOnEmptyPlugin = (md: MarkdownItAsync) => {
   md.renderer.rules.blank_line = () => "<br>";
 
   md.core.ruler.after("inline", "br-on-empty-lines", (state) => {

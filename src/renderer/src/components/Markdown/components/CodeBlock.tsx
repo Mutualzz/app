@@ -83,8 +83,8 @@ export const CodeBlock = ({ code, language }: Props) => {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 8,
-          padding: "2px 4px 2px 10px",
+          gap: theme.spacing(2),
+          padding: `${theme.spacing(0.5)} ${theme.spacing(1)} ${theme.spacing(0.5)} ${theme.spacing(2.5)}`,
           borderBottom: `1px solid ${formatColor(theme.colors.neutral, {
             alpha: 20,
             format: "hexa"

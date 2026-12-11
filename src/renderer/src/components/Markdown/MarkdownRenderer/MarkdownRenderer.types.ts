@@ -5,8 +5,11 @@ import type {
   TypographyColor,
   TypographyLevel
 } from "@mutualzz/ui-core";
+import { type TypographyProps } from "@mutualzz/ui-web";
 
-export interface MarkdownRendererProps {
+export type RendererRole = "chat" | "channel" | "profile" | "preview" | "label";
+
+export interface MarkdownRendererProps extends TypographyProps {
   value: string;
 
   textColor?: Responsive<TypographyColor | ColorLike | "inherit">;
@@ -16,6 +19,8 @@ export interface MarkdownRendererProps {
   css?: CSSObject;
 
   enlargeEmojiOnly?: boolean;
+
+  role?: RendererRole;
 
   spaceId?: string | null;
 }

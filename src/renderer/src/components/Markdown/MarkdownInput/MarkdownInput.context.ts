@@ -6,6 +6,8 @@ interface MarkdownInputContext {
   enableEmoticons?: boolean;
   enableHoverToolbar?: boolean;
   enableEmojis?: boolean;
+  labelFormatting?: boolean;
+  styleFormatting?: boolean;
   onSendMessage?: (message?: string) => void;
   onSelectSticker?: (sticker: Expression) => void;
 }
