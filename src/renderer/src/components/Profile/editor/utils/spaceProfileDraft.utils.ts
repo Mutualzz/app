@@ -23,7 +23,7 @@ export const SPACE_PROFILE_SETTINGS = [
   { id: "nameStyle", draftKeys: ["displayNameStyle"] },
   {
     id: "typingEmojis",
-    draftKeys: ["typingEmojis", "typingEmojiAnimation"]
+    draftKeys: ["typingEmojis", "typingEmojiAnimation", "typingText"]
   },
   { id: "theme", draftKeys: ["theme"] },
   {
@@ -148,6 +148,7 @@ export const buildSpaceProfileSavePayload = (
     typingEmojiAnimation: overridden("typingEmojis")
       ? draft.typingEmojiAnimation
       : null,
+    typingText: overridden("typingEmojis") ? draft.typingText : null,
     theme: overridden("theme") ? draft.theme : null,
     backgroundColor: useBackground ? draft.backgroundColor : null,
     backgroundImage: useBackground ? draft.backgroundImage : null,

@@ -26,6 +26,7 @@ export interface ProfileDraftState {
   displayNameStyle: APIDisplayNameStyle | null;
   typingEmojis: APITypingEmojis | null;
   typingEmojiAnimation: TypingEmojiAnimation | null;
+  typingText: string | null;
   badgeSettings: APIBadgeSettings | null;
   profileMusicUrl: string | null;
   profileMusicTrackId: string | null;
@@ -78,6 +79,7 @@ export const createDraftFromProfile = (
     displayNameStyle: profile.displayNameStyle ?? null,
     typingEmojis: profile.typingEmojis ?? null,
     typingEmojiAnimation: profile.typingEmojiAnimation ?? null,
+    typingText: profile.typingText ?? null,
     badgeSettings: profile.badgeSettings ?? null,
     profileMusicTrackId: musicTrackId,
     profileMusicTrackSource: musicTrackId
@@ -130,6 +132,7 @@ export const createEmptyDraft = (): ProfileDraftState => ({
   displayNameStyle: null,
   typingEmojis: null,
   typingEmojiAnimation: null,
+  typingText: null,
   badgeSettings: null,
   profileMusicUrl: null,
   profileMusicTrackId: null,
@@ -172,6 +175,7 @@ export const EMPTY_PROFILE_SAVE_PAYLOAD = {
   displayNameStyle: null,
   typingEmojis: null,
   typingEmojiAnimation: null,
+  typingText: null,
   profileMusicUrl: null,
   profileMusicTrackId: null,
   profileMusicTrackSource: null,

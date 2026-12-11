@@ -5,15 +5,17 @@ import {
 } from "@components/User/UserDisplayName";
 import { observer } from "mobx-react-lite";
 import { useAppStore } from "@hooks/useStores";
-import { Typography } from "@mutualzz/ui-web";
+import { Typography, useTheme } from "@mutualzz/ui-web";
 import { Paper } from "@components/Paper";
 import { useTranslation } from "react-i18next";
 import { UserTypingTrio } from "@components/UserTypingTrio";
+import { resolveTypingText } from "@utils/typingEmojis";
 
 export const TypingIndicator = observer(
   ({ channelId }: { channelId: string }) => {
     const app = useAppStore();
     const { t } = useTranslation("chat");
+    const { theme } = useTheme();
 
     if (app.settings?.showTypingIndicators === false) {
       return null;
@@ -27,7 +29,21 @@ export const TypingIndicator = observer(
 
     if (users.length === 0) return null;
 
-    const styledNames = users.slice(0, 2).map((user) => {
+    const showCustom = app.settings?.showCustomTypingEmojis !== false;
+    const namedUsers = users.slice(0, 2);
+    const customTexts = namedUsers.map((user) =>
+      resolveTypingText(user, typingSpace?.members.get(user.id), showCustom)
+    );
+    const textToken = (index: number) => nameToken(namedUsers.length + index);
+    const segment = (index: number) =>
+      customTexts[index]
+        ? t("typing.segmentCustom", {
+            name: nameToken(index),
+            text: textToken(index)
+          })
+        : t("typing.segment", { name: nameToken(index) });
+
+    const styledNames = namedUsers.map((user) => {
       const member = typingSpace?.members.get(user.id);
       return (
         <span
@@ -35,7 +51,7 @@ export const TypingIndicator = observer(
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 6,
+            gap: theme.spacing(1.5),
             verticalAlign: "bottom"
           }}
         >
@@ -57,12 +73,16 @@ export const TypingIndicator = observer(
 
     const template =
       users.length === 1
-        ? t("typing.one", { name: nameToken(0) })
+        ? customTexts[0]
+          ? t("typing.oneCustom", { name: nameToken(0), text: textToken(0) })
+          : t("typing.one", { name: nameToken(0) })
         : users.length === 2
-          ? t("typing.two", { name1: nameToken(0), name2: nameToken(1) })
+          ? customTexts.some(Boolean)
+            ? t("typing.twoCustom", { first: segment(0), second: segment(1) })
+            : t("typing.two", { name1: nameToken(0), name2: nameToken(1) })
           : t("typing.many", { name1: nameToken(0), name2: nameToken(1) });
 
-    const text = interpolateNodes(template, styledNames);
+    const text = interpolateNodes(template, [...styledNames, ...customTexts]);
 
     return (
       <Paper

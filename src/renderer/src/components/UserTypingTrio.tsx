@@ -1,6 +1,6 @@
 import { TypingTrio } from "@components/TypingTrio";
 import { useAppStore } from "@hooks/useStores";
-import { Typography } from "@mutualzz/ui-web";
+import { Typography, useTheme } from "@mutualzz/ui-web";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import type { User } from "@stores/objects/User";
 import { resolveTypingEmojis } from "@utils/typingEmojis";
@@ -16,6 +16,7 @@ interface UserTypingTrioProps {
 export const UserTypingTrio = observer(
   ({ user, member, emojiSize = 14, dotSize = 4 }: UserTypingTrioProps) => {
     const app = useAppStore();
+    const { theme } = useTheme();
 
     const resolved = resolveTypingEmojis(
       user,
@@ -30,7 +31,7 @@ export const UserTypingTrio = observer(
         css={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 3,
+          gap: theme.spacing(0.75),
           flexShrink: 0,
           verticalAlign: "middle"
         }}
