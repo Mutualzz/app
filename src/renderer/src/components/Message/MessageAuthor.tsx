@@ -1,4 +1,8 @@
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import { RoleIcon } from "@components/Role/RoleIcon";
+import {
+  UserDisplayName,
+  withRoleNameStyle
+} from "@components/User/UserDisplayName";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import type { MessageLike } from "@stores/objects/Message";
 import type { Space } from "@stores/objects/Space";
@@ -56,16 +60,21 @@ export const MessageAuthor = observer(({ message, space }: Props) => {
         >
           <UserDisplayName
             userId={author.id}
-            nameStyle={
+            nameStyle={withRoleNameStyle(
+              app.settings?.showRoleColorsInMessages
+                ? member?.highestRole?.nameStyle
+                : null,
               member?.displayNameStyle ??
-              app.users.get(author.id)?.displayNameStyle ??
-              author.displayNameStyle
-            }
+                app.users.get(author.id)?.displayNameStyle ??
+                author.displayNameStyle,
+              !!member?.highestRole?.overridesMemberStyle
+            )}
             fallbackColor={String(nameColor)}
           >
             {displayName}
           </UserDisplayName>
         </Typography>
+        <RoleIcon role={member?.iconRole} />
         {pronouns ? (
           <>
             <Typography level="body-sm" textColor="muted">

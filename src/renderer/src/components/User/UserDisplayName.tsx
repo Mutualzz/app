@@ -14,6 +14,27 @@ export const resolveNameStyle = (
   user: NameStyleSource | null | undefined
 ) => member?.displayNameStyle ?? user?.displayNameStyle ?? null;
 
+export const withRoleNameStyle = (
+  roleStyle: APIDisplayNameStyle | null | undefined,
+  userStyle: APIDisplayNameStyle | null | undefined,
+  overrideMemberStyle = false
+): APIDisplayNameStyle | null => {
+  if (!roleStyle) return userStyle ?? null;
+  if (!userStyle) return roleStyle;
+
+  if (overrideMemberStyle)
+    return { ...roleStyle, font: userStyle.font ?? roleStyle.font };
+
+  return {
+    color: userStyle.color ?? roleStyle.color,
+    font: userStyle.font ?? roleStyle.font,
+    effect: userStyle.effect ?? roleStyle.effect,
+    effectColor: userStyle.effect
+      ? userStyle.effectColor
+      : roleStyle.effectColor
+  };
+};
+
 interface Props {
   userId?: string | null;
   nameStyle?: APIDisplayNameStyle | null;

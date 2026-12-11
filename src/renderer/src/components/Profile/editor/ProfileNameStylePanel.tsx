@@ -77,116 +77,130 @@ const EffectButton = ({
 interface Props {
   value: APIDisplayNameStyle | null;
   onChange: (style: APIDisplayNameStyle | null) => void;
+  showFont?: boolean;
+  disabled?: boolean;
 }
 
-export const ProfileNameStylePanel = observer(({ value, onChange }: Props) => {
-  const { t } = useTranslation("settings");
-  const app = useAppStore();
+export const ProfileNameStylePanel = observer(
+  ({ value, onChange, showFont = true, disabled = false }: Props) => {
+    const { t } = useTranslation("settings");
+    const app = useAppStore();
 
-  const update = (patch: Partial<APIDisplayNameStyle>) => {
-    const next = { ...value, ...patch };
-    onChange(Object.values(next).some(Boolean) ? next : null);
-  };
+    const update = (patch: Partial<APIDisplayNameStyle>) => {
+      const next = { ...value, ...patch };
+      onChange(Object.values(next).some(Boolean) ? next : null);
+    };
 
-  const effect = value?.effect ?? null;
-  const showEffectColor = !!effect && EFFECTS_WITH_COLOR.includes(effect);
+    const effect = value?.effect ?? null;
+    const showEffectColor = !!effect && EFFECTS_WITH_COLOR.includes(effect);
 
-  return (
-    <Stack direction="column" spacing={2}>
-      <Paper
-        variant="soft"
-        borderRadius={8}
-        p={1.5}
-        alignItems="center"
-        justifyContent="center"
+    return (
+      <Stack
+        direction="column"
+        spacing={2}
+        css={disabled ? { pointerEvents: "none", opacity: 0.6 } : undefined}
       >
-        <Typography level="title-md">
-          <ProfileDisplayName nameStyle={value} ownerUserId={app.account?.id}>
-            {app.account?.displayName}
-          </ProfileDisplayName>
-        </Typography>
-      </Paper>
-
-      <CompactFontPicker
-        label={t("profile.inspector.appearance.nameFont")}
-        description={t("profile.inspector.appearance.nameFontDescription")}
-        fontOwnerId={app.account?.id}
-        value={value?.font ?? null}
-        allowClear
-        onChange={(font) => update({ font })}
-      />
-
-      <ProfileInspectorField
-        label={t("profile.inspector.appearance.nameColor")}
-        hint={t("profile.inspector.appearance.nameColorDescription")}
-        onReset={value?.color ? () => update({ color: null }) : undefined}
-      >
-        <Input
-          type="color"
-          name="displayNameStyleColor"
-          textColor="primary"
-          size="sm"
-          value={(value?.color as ColorLike) ?? "#ffffff"}
-          allowGradient
-          onChange={(color: ColorLike) => {
-            if (typeof color !== "string" || !color) return;
-            update({ color });
-          }}
-          fullWidth
-        />
-      </ProfileInspectorField>
-
-      <ProfileInspectorField
-        label={t("profile.inspector.appearance.nameEffect")}
-        onReset={effect ? () => update({ effect: null }) : undefined}
-      >
-        <div
-          css={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gap: 4
-          }}
+        <Paper
+          variant="soft"
+          borderRadius={8}
+          p={1.5}
+          alignItems="center"
+          justifyContent="center"
         >
-          <EffectButton
-            label={t("profile.inspector.appearance.effects.none")}
-            selected={!effect}
-            previewStyle={{ ...value, effect: null }}
-            onClick={() => update({ effect: null })}
-          />
-          {DISPLAY_NAME_EFFECTS.map((effectOption) => (
-            <EffectButton
-              key={effectOption}
-              label={t(`profile.inspector.appearance.effects.${effectOption}`)}
-              selected={effect === effectOption}
-              previewStyle={{ ...value, effect: effectOption }}
-              onClick={() => update({ effect: effectOption })}
-            />
-          ))}
-        </div>
-      </ProfileInspectorField>
+          <Typography level="title-md">
+            <ProfileDisplayName nameStyle={value} ownerUserId={app.account?.id}>
+              {app.account?.displayName}
+            </ProfileDisplayName>
+          </Typography>
+        </Paper>
 
-      {showEffectColor && (
+        {showFont && (
+          <CompactFontPicker
+            label={t("profile.inspector.appearance.nameFont")}
+            description={t("profile.inspector.appearance.nameFontDescription")}
+            fontOwnerId={app.account?.id}
+            value={value?.font ?? null}
+            allowClear
+            onChange={(font) => update({ font })}
+          />
+        )}
+
         <ProfileInspectorField
-          label={t("profile.inspector.appearance.effectColor")}
-          hint={t("profile.inspector.appearance.effectColorDescription")}
-          onReset={
-            value?.effectColor ? () => update({ effectColor: null }) : undefined
-          }
+          label={t("profile.inspector.appearance.nameColor")}
+          hint={t("profile.inspector.appearance.nameColorDescription")}
+          onReset={value?.color ? () => update({ color: null }) : undefined}
         >
           <Input
             type="color"
-            name="displayNameEffectColor"
+            name="displayNameStyleColor"
             textColor="primary"
             size="sm"
-            value={(value?.effectColor as ColorLike) ?? "#ffffff"}
-            onChange={(effectColor: ColorLike) => {
-              if (typeof effectColor !== "string" || !effectColor) return;
-              update({ effectColor });
+            value={(value?.color as ColorLike) ?? "#ffffff"}
+            allowGradient
+            onChange={(color: ColorLike) => {
+              if (typeof color !== "string" || !color) return;
+              update({ color });
             }}
             fullWidth
           />
         </ProfileInspectorField>
-      )}
-    </Stack>
-  );
-});
+
+        <ProfileInspectorField
+          label={t("profile.inspector.appearance.nameEffect")}
+          onReset={effect ? () => update({ effect: null }) : undefined}
+        >
+          <div
+            css={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+              gap: 4
+            }}
+          >
+            <EffectButton
+              label={t("profile.inspector.appearance.effects.none")}
+              selected={!effect}
+              previewStyle={{ ...value, effect: null }}
+              onClick={() => update({ effect: null })}
+            />
+            {DISPLAY_NAME_EFFECTS.map((effectOption) => (
+              <EffectButton
+                key={effectOption}
+                label={t(
+                  `profile.inspector.appearance.effects.${effectOption}`
+                )}
+                selected={effect === effectOption}
+                previewStyle={{ ...value, effect: effectOption }}
+                onClick={() => update({ effect: effectOption })}
+              />
+            ))}
+          </div>
+        </ProfileInspectorField>
+
+        {showEffectColor && (
+          <ProfileInspectorField
+            label={t("profile.inspector.appearance.effectColor")}
+            hint={t("profile.inspector.appearance.effectColorDescription")}
+            onReset={
+              value?.effectColor
+                ? () => update({ effectColor: null })
+                : undefined
+            }
+          >
+            <Input
+              type="color"
+              name="displayNameEffectColor"
+              textColor="primary"
+              size="sm"
+              value={(value?.effectColor as ColorLike) ?? "#ffffff"}
+              onChange={(effectColor: ColorLike) => {
+                if (typeof effectColor !== "string" || !effectColor) return;
+                update({ effectColor });
+              }}
+              fullWidth
+            />
+          </ProfileInspectorField>
+        )}
+      </Stack>
+    );
+  }
+);

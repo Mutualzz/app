@@ -75,14 +75,13 @@ export const getDisplayNameCss = (
   return options.animateOnHover ? animateOnHoverOnly(styles) : styles;
 };
 
-const getEffectCss = (
+const resolveEffectColors = (
   nameStyle: APIDisplayNameStyle | null | undefined,
   theme: MzTheme,
   fallbackColor: string | null
-): CSSObject => {
+) => {
   const color = nameStyle?.color ?? null;
   const isGradient = !!color && isValidGradient(color);
-  const fill = getFillCss(color);
   const effectColor =
     nameStyle?.effectColor ??
     (color && !isGradient ? color : String(theme.colors.primary));
@@ -91,6 +90,76 @@ const getEffectCss = (
     isGradient && color
       ? color
       : `linear-gradient(${color ?? textColor}, ${color ?? textColor})`;
+  const shineColor =
+    isGradient || isSameColor(effectColor, color ?? textColor)
+      ? WHITE_SHINE
+      : effectColor;
+
+  return { color, effectColor, baseLayer, shineColor };
+};
+
+const glyphRainbowSlide = keyframes({
+  from: { backgroundPosition: "var(--fill-x) 0" },
+  to: {
+    backgroundPosition: "calc(var(--fill-x) - var(--fill-width) * 2) 0"
+  }
+});
+
+const glyphShimmerSweep = keyframes({
+  from: {
+    backgroundPosition:
+      "calc(var(--fill-x) - var(--fill-width) * 2) 0, var(--fill-x) 0"
+  },
+  to: {
+    backgroundPosition:
+      "calc(var(--fill-x) + var(--fill-width)) 0, var(--fill-x) 0"
+  }
+});
+
+export const getGlyphFillCss = (
+  nameStyle: APIDisplayNameStyle | null | undefined,
+  theme: MzTheme
+): { rest: CSSObject; animation: string } | null => {
+  const { baseLayer, shineColor } = resolveEffectColors(nameStyle, theme, null);
+
+  switch (nameStyle?.effect) {
+    case "rainbow":
+      return {
+        rest: {
+          ...clipToText(RAINBOW_GRADIENT),
+          backgroundSize: "calc(var(--fill-width) * 2) 100%",
+          backgroundPosition: "var(--fill-x) 0"
+        },
+        animation: `${glyphRainbowSlide} 4s linear infinite`
+      };
+    case "shimmer":
+      return {
+        rest: {
+          ...clipToText(`${shineGradient(shineColor)}, ${baseLayer}`),
+          backgroundSize:
+            "calc(var(--fill-width) * 2) 100%, var(--fill-width) 100%",
+          backgroundRepeat: "no-repeat",
+          backgroundPosition:
+            "calc(var(--fill-x) - var(--fill-width) * 2) 0, var(--fill-x) 0"
+        },
+        animation: `${glyphShimmerSweep} 2.8s linear infinite`
+      };
+    default:
+      return null;
+  }
+};
+
+const getEffectCss = (
+  nameStyle: APIDisplayNameStyle | null | undefined,
+  theme: MzTheme,
+  fallbackColor: string | null
+): CSSObject => {
+  const { color, effectColor, baseLayer, shineColor } = resolveEffectColors(
+    nameStyle,
+    theme,
+    fallbackColor
+  );
+  const fill = getFillCss(color);
 
   switch (nameStyle?.effect) {
     case "glow":
@@ -115,10 +184,6 @@ const getEffectCss = (
     case "outline":
       return { ...fill, WebkitTextStroke: `1px ${effectColor}` };
     case "shimmer": {
-      const shineColor =
-        isGradient || isSameColor(effectColor, color ?? textColor)
-          ? WHITE_SHINE
-          : effectColor;
       return {
         ...clipToText(`${shineGradient(shineColor)}, ${baseLayer}`),
         backgroundSize: "200% 100%, 100% 100%",

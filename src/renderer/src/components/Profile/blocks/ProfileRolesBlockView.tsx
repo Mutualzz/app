@@ -1,3 +1,5 @@
+import { RoleIcon } from "@components/Role/RoleIcon";
+import { RoleName } from "@components/Role/RoleName";
 import {
   findMemberForUser,
   getMemberRoles
@@ -9,8 +11,11 @@ import {
 import { useAppStore } from "@hooks/useStores";
 import type { ProfileRolesBlock } from "@mutualzz/types";
 import type { Snowflake } from "@mutualzz/types";
-import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
-import { Box, Stack, Typography } from "@mutualzz/ui-web";
+import {
+  resolveProfileBlockCornerRadius,
+  type ColorLike
+} from "@mutualzz/ui-core";
+import { Box, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { Paper } from "@renderer/components/Paper";
 import { observer } from "mobx-react-lite";
@@ -24,6 +29,7 @@ interface Props {
 export const ProfileRolesBlockView = observer(({ block, userId }: Props) => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
+  const { theme } = useTheme();
   const member = findMemberForUser(app, userId);
   const roles = getMemberRoles(member, block.maxRoles ?? 6);
   const cornerRadius = resolveProfileBlockCornerRadius(block, "desktop");
@@ -72,15 +78,23 @@ export const ProfileRolesBlockView = observer(({ block, userId }: Props) => {
               css={{
                 background: "rgba(255,255,255,0.08)",
                 border: `1px solid ${role.color ?? "rgba(255,255,255,0.14)"}`,
-                color: role.color ?? "inherit"
+                color: role.color ?? "inherit",
+                display: "flex",
+                alignItems: "center",
+                gap: theme.spacing(0.5)
               }}
             >
+              <RoleIcon role={role} respectSetting={false} size="1.2em" />
               <Typography
                 level="body-xs"
                 fontWeight={600}
                 css={{ fontSize: "var(--pcf-xs)" }}
               >
-                {role.name}
+                <RoleName
+                  name={role.name}
+                  spaceId={role.spaceId}
+                  textColor={role.color as ColorLike}
+                />
               </Typography>
             </Box>
           ))}

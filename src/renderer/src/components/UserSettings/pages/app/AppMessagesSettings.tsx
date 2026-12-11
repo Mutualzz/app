@@ -113,6 +113,13 @@ export const AppMessagesSettings = observer(({ section }: Props) => {
           />
 
           <SettingsToggleRow
+            title={t("textAndChat.showRoleIcons")}
+            description={t("textAndChat.showRoleIconsDescription")}
+            checked={settings.showRoleIcons}
+            onChange={(checked) => patch({ showRoleIcons: checked })}
+          />
+
+          <SettingsToggleRow
             title={t("textAndChat.showTypingIndicators")}
             description={t("textAndChat.showTypingIndicatorsDescription")}
             checked={settings.showTypingIndicators}

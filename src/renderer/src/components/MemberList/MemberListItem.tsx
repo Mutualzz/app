@@ -1,9 +1,11 @@
 import { UserTypingTrio } from "@components/UserTypingTrio";
 import {
   resolveNameStyle,
-  UserDisplayName
+  UserDisplayName,
+  withRoleNameStyle
 } from "@components/User/UserDisplayName";
 import { Paper } from "@components/Paper";
+import { RoleIcon } from "@components/Role/RoleIcon";
 import { UserProfilePopoutTrigger } from "@components/Profile/popout/UserProfilePopoutTrigger";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { IconSlot, Stack, Typography, useTheme } from "@mutualzz/ui-web";
@@ -17,6 +19,10 @@ import { SmallActivityStatus } from "@components/SmallActivityStatus";
 import { CrownSimpleIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@components/Tooltip";
 import { useTranslation } from "react-i18next";
+import {
+  CosmeticNameplate,
+  nameplateRowCss
+} from "@components/Cosmetics/CosmeticNameplate";
 
 interface Props {
   member: SpaceMember;
@@ -65,6 +71,7 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
           })
         }
         css={{
+          ...nameplateRowCss,
           cursor: "pointer",
           ...(presence &&
             presence.status === "offline" &&
@@ -73,6 +80,11 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
             })
         }}
       >
+        <CosmeticNameplate
+          userId={member.userId}
+          member={member}
+          hovered={hovered}
+        />
         <UserAvatar user={member.user} member={member} badge />
         <Stack direction="column" minWidth={0} flex={1} spacing={0.35}>
           <Stack
@@ -99,12 +111,17 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
               >
                 <UserDisplayName
                   userId={member.userId}
-                  nameStyle={resolveNameStyle(member, member.user)}
+                  nameStyle={withRoleNameStyle(
+                    member.highestRole?.nameStyle,
+                    resolveNameStyle(member, member.user),
+                    !!member.highestRole?.overridesMemberStyle
+                  )}
                   fallbackColor={String(nameColor)}
                 >
                   {member.displayName}
                 </UserDisplayName>
               </Typography>
+              <RoleIcon role={member.iconRole} size="1.1em" />
               {channelId &&
                 member.userId &&
                 app.typing.isUserTyping(channelId, member.userId) && (

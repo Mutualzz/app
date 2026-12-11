@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { observer } from "mobx-react-lite";
 import { type Role } from "@stores/objects/Role";
 import { Paper } from "@components/Paper";
@@ -82,7 +83,7 @@ export const SpaceRoleEditAddMembers = observer(({ role }: Props) => {
       toast.success(
         t("roles.members.addSuccess", {
           count: userIds.length,
-          roleName: role.name
+          roleName: markdownToPlainText(role.name)
         })
       );
       closeModal();
@@ -110,7 +111,7 @@ export const SpaceRoleEditAddMembers = observer(({ role }: Props) => {
           <Typography level="body-sm" textColor="secondary">
             {t("roles.members.addDescription", {
               max: MAX_BULK_MEMBERS,
-              roleName: role.name
+              roleName: markdownToPlainText(role.name)
             })}
           </Typography>
           {userIds.length > 0 && (

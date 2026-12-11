@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import type { Space } from "@stores/objects/Space";
 import type { Role } from "@stores/objects/Role";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
@@ -59,7 +60,10 @@ export function splitRolesByHierarchy(
   };
 }
 
-export function getPositionCeiling(fixedRoles: Role[], reorderableCount: number) {
+export function getPositionCeiling(
+  fixedRoles: Role[],
+  reorderableCount: number
+) {
   if (fixedRoles.length === 0) return reorderableCount;
 
   return Math.min(...fixedRoles.map((r) => r.position)) - 1;
@@ -71,7 +75,7 @@ export function filterRoles(roles: Role[], search: string) {
 
   return roles.filter(
     (r) =>
-      r.name.toLowerCase().includes(query) ||
+      markdownToPlainText(r.name).toLowerCase().includes(query) ||
       r.id.toLowerCase().includes(query)
   );
 }

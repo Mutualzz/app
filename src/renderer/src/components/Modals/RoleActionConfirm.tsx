@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { observer } from "mobx-react-lite";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -37,7 +38,7 @@ export const RoleActionConfirm = observer(({ role }: Props) => {
         {t("roles.delete.title")}
       </Typography>
       <Typography mb={2.5}>
-        {t("roles.delete.confirm", { name: role.name })}
+        {t("roles.delete.confirm", { name: markdownToPlainText(role.name) })}
       </Typography>
       <Stack spacing={1.25}>
         <Button expand color="neutral" size="lg" onClick={() => closeModal()}>

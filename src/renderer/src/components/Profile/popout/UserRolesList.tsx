@@ -1,3 +1,6 @@
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
+import { RoleIcon } from "@components/Role/RoleIcon";
+import { RoleName } from "@components/Role/RoleName";
 import { ProfileScrim } from "@components/Profile/shared/ProfileScrim";
 import { getMemberRoles } from "@components/Profile/shared/profileBlockData.utils";
 import {
@@ -6,7 +9,7 @@ import {
   getHierarchyContext
 } from "@components/SpaceSettings/pages/people/roles/roleHierarchy.utils";
 import type { CSSObject } from "@emotion/react";
-import { formatColor } from "@mutualzz/ui-core";
+import { formatColor, type ColorLike } from "@mutualzz/ui-core";
 import {
   Box,
   InputDefault,
@@ -78,7 +81,7 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
     alignItems: "center",
     justifyContent: "center",
     minWidth: 24,
-    padding: "3px 8px",
+    padding: `${theme.spacing(0.75)} ${theme.spacing(2)}`,
     margin: 0,
     border: "none",
     borderRadius: 6,
@@ -130,7 +133,7 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
         level="body-xs"
         fontWeight={700}
         textColor="muted"
-        css={{ marginBottom: 6 }}
+        css={{ marginBottom: theme.spacing(1.5) }}
       >
         {t("contextMenu.roles")}
       </Typography>
@@ -140,7 +143,7 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
         flexWrap="wrap"
         role="list"
         aria-label={t("contextMenu.roles")}
-        css={{ gap: 6 }}
+        gap={1.5}
       >
         {visibleRoles.map((role) => {
           const removable = canEditRole(role);
@@ -155,8 +158,8 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
               px={0.75}
               py={0.25}
               borderRadius={6}
+              border={`1px solid ${roleColor(role)}`}
               css={{
-                border: `1px solid ${roleColor(role)}`,
                 "&:hover .roleDot, &:focus-within .roleDot": {
                   opacity: removable ? 0 : 1
                 },
@@ -169,7 +172,7 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                 <button
                   type="button"
                   aria-label={t("profilePopout.removeRole", {
-                    role: role.name
+                    role: markdownToPlainText(role.name)
                   })}
                   disabled={updatingRole}
                   onClick={(event) => {
@@ -197,8 +200,8 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                   <Box
                     className="roleDot"
                     position="absolute"
-                    top={1}
-                    left={1}
+                    top={0.5}
+                    left={0.5}
                     width={10}
                     height={10}
                     borderRadius={999}
@@ -228,8 +231,13 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                   css={{ background: roleColor(role) }}
                 />
               )}
+              <RoleIcon role={role} respectSetting={false} size="1.2em" />
               <Typography level="body-xs" fontWeight={600}>
-                {role.name}
+                <RoleName
+                  name={role.name}
+                  spaceId={role.spaceId}
+                  textColor={role.color as ColorLike}
+                />
               </Typography>
             </Stack>
           );
@@ -273,7 +281,10 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                 <button
                   type="button"
                   aria-label={t("profilePopout.addRole")}
-                  css={{ ...chipButtonCss, padding: "3px 6px" }}
+                  css={{
+                    ...chipButtonCss,
+                    padding: `${theme.spacing(0.75)} ${theme.spacing(1.5)}`
+                  }}
                 >
                   <PlusIcon size={12} weight="bold" />
                 </button>
@@ -295,7 +306,9 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                     <Typography
                       level="body-sm"
                       textColor="muted"
-                      css={{ padding: "6px 8px" }}
+                      css={{
+                        padding: `${theme.spacing(1.5)} ${theme.spacing(2)}`
+                      }}
                     >
                       {t("contextMenu.noRolesToAssign")}
                     </Typography>
@@ -313,9 +326,9 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                         css={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 8,
+                          gap: theme.spacing(2),
                           width: "100%",
-                          padding: "6px 8px",
+                          padding: `${theme.spacing(1.5)} ${theme.spacing(2)}`,
                           margin: 0,
                           border: "none",
                           borderRadius: 6,
@@ -339,6 +352,12 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                           borderRadius={999}
                           css={{ background: roleColor(role) }}
                         />
+                        <RoleIcon
+                          role={role}
+                          respectSetting={false}
+                          withTooltip={false}
+                          size="1.2em"
+                        />
                         <span
                           css={{
                             overflow: "hidden",
@@ -346,7 +365,11 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
                             whiteSpace: "nowrap"
                           }}
                         >
-                          {role.name}
+                          <RoleName
+                            name={role.name}
+                            spaceId={role.spaceId}
+                            textColor={role.color as ColorLike}
+                          />
                         </span>
                       </button>
                     ))

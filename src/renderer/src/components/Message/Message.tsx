@@ -1,3 +1,4 @@
+import { RoleIcon } from "@components/Role/RoleIcon";
 import {
   resolveNameStyle,
   UserDisplayName
@@ -141,7 +142,7 @@ const PendingAttachments = observer(
                   css={{
                     borderRadius: 8,
                     border: `1px solid ${theme.colors.surface}`,
-                    padding: "7px 10px",
+                    padding: `${theme.spacing(1.75)} ${theme.spacing(2.5)}`,
                     minWidth: 180,
                     maxWidth: 300,
                     background: "transparent",
@@ -184,7 +185,7 @@ const PendingAttachments = observer(
                   </Stack>
                   <div
                     css={{
-                      marginTop: 6,
+                      marginTop: theme.spacing(1.5),
                       height: 3,
                       borderRadius: 2,
                       background: `${theme.colors.surface}`,
@@ -359,9 +360,14 @@ export const Message = observer(
                         </UserDisplayName>
                       )}
                     </Typography>
+                    <RoleIcon
+                      role={repliedMessage.member?.iconRole}
+                      size="1.1em"
+                    />
                   </ReplyAuthorName>
                   <ReplyContentText>
                     <MarkdownRenderer
+                      role="preview"
                       textColor="muted"
                       level="body-xs"
                       value={repliedMessage.content ?? ""}
@@ -426,6 +432,7 @@ export const Message = observer(
             )}
 
             <MessageContentText
+              data-message-text
               sending={
                 "status" in message &&
                 message.status === QueuedMessageStatus.Sending

@@ -1,4 +1,14 @@
-import { type APIRole, type Snowflake } from "@mutualzz/types";
+import { REST } from "@stores/REST.store";
+import {
+  type APIDisplayNameStyle,
+  type APIRole,
+  type APIRoleStyle,
+  CDNRoutes,
+  type ChannelIconFormat,
+  ImageFormat,
+  type Sizes,
+  type Snowflake
+} from "@mutualzz/types";
 import type { AppStore } from "@stores/App.store";
 import type { Space } from "./Space";
 import {
@@ -15,6 +25,9 @@ export class Role {
   name: string;
   spaceId: Snowflake;
   color: string;
+  icon: string | null;
+  unicodeEmoji: string | null;
+  style: APIRoleStyle | null;
   allow: BitField<PermissionFlags>;
   deny: BitField<PermissionFlags>;
   position: number;
@@ -35,6 +48,9 @@ export class Role {
     if (data.space) this._space = this.app.spaces.add(data.space);
 
     this.color = data.color;
+    this.icon = data.icon ?? null;
+    this.unicodeEmoji = data.unicodeEmoji ?? null;
+    this.style = data.style ?? null;
 
     // Support both old "permissions" field and new "allow" field
     const allowVal = data.allow ?? 0n;
@@ -67,6 +83,38 @@ export class Role {
     return this.flags.has("Everyone");
   }
 
+  get nameStyle(): APIDisplayNameStyle {
+    return {
+      color: this.style?.gradient ?? this.color,
+      effect: this.style?.effect ?? null,
+      effectColor: this.style?.effectColor ?? null
+    };
+  }
+
+  get overridesMemberStyle() {
+    return !!this.style?.override;
+  }
+
+  get iconUrl() {
+    return Role.constructIconUrl(this.id, this.icon);
+  }
+
+  get hasIcon() {
+    return !!this.icon || !!this.unicodeEmoji;
+  }
+
+  static constructIconUrl(
+    roleId: Snowflake,
+    hash?: string | null,
+    size: Sizes = 64,
+    format: ChannelIconFormat = ImageFormat.WebP
+  ) {
+    if (!hash) return null;
+    return REST.makeCDNUrl(
+      CDNRoutes.roleIcon(roleId, hash, format, size, hash.startsWith("a_"))
+    );
+  }
+
   get members() {
     return this.space?.members.all.filter((member) =>
       member.roles.has(this.id)
@@ -86,6 +134,9 @@ export class Role {
 
     this.name = data.name;
     this.color = data.color;
+    this.icon = data.icon ?? null;
+    this.unicodeEmoji = data.unicodeEmoji ?? null;
+    this.style = data.style ?? null;
     this.position = data.position;
     this.hoist = data.hoist;
     this.mentionable = data.mentionable;

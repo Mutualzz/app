@@ -1,3 +1,6 @@
+import type { ColorLike } from "@mutualzz/ui-core";
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
+import { RoleName } from "@components/Role/RoleName";
 import { IconButton } from "@components/IconButton";
 import { RoleActionConfirm } from "@components/Modals/RoleActionConfirm";
 import { useSettings } from "@components/Settings/Settings.context";
@@ -22,10 +25,15 @@ import type { Role } from "@stores/objects/Role";
 import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { pickEditable, type RoleEditable } from "./roleEditable";
+import {
+  pickEditable,
+  type RoleEditable,
+  toRoleUpdateBody
+} from "./roleEditable";
+import type { RoleIconChange } from "./RoleIconPicker";
 import { SpaceRoleEditDisplay } from "./SpaceRoleEditDisplay";
 import { SpaceRoleEditManageMembers } from "./SpaceRoleEditManageMembers";
 import { SpaceRoleEditPermissions } from "./SpaceRoleEditPermissions";
@@ -52,29 +60,67 @@ export const SpaceRoleEdit = observer(
       isEveryone ? "permissions" : "display"
     );
 
-    const { draft, dirty, reset, setDraft, diff, commitBase } =
+    const { draft, dirty, reset, setDraft, diff, commitBase, draftRef } =
       useDraft<RoleEditable>(() => pickEditable(role), [role.id]);
+    const [iconChange, setIconChange] = useState<RoleIconChange | null>(null);
+
+    useEffect(() => {
+      setIconChange(null);
+    }, [role.id]);
+
+    useEffect(() => {
+      if (!iconChange || iconChange.type !== "upload") return;
+      const previewUrl = iconChange.previewUrl;
+      return () => URL.revokeObjectURL(previewUrl);
+    }, [iconChange]);
+
+    const saveIcon = (change: RoleIconChange) => {
+      const iconPath = `/spaces/${space.id}/roles/${role.id}/icon`;
+
+      if (change.type === "remove") return app.rest.delete<APIRole>(iconPath);
+
+      if (change.type === "upload") {
+        const formData = new FormData();
+        formData.append("icon", change.file);
+        return app.rest.putFormData<APIRole>(iconPath, formData);
+      }
+
+      if (change.type === "unicode")
+        return app.rest.put<APIRole>(iconPath, { unicodeEmoji: change.emoji });
+
+      return app.rest.put<APIRole>(iconPath, { emojiId: change.emojiId });
+    };
 
     const { mutate: updateRole, isPending: updatingRole } = useMutation({
       mutationKey: ["update-role", role.id],
-      mutationFn: async () =>
-        app.rest.patch<APIRole>(
-          `/spaces/${space.id}/roles/${role.id}`,
-          normalizeJSON(diff())
-        ),
-      onSuccess: (data) => {
-        space.roles.update(data);
+      mutationFn: async () => {
+        const changes = diff();
+        if (Object.keys(changes).length > 0) {
+          const updated = await app.rest.patch<APIRole>(
+            `/spaces/${space.id}/roles/${role.id}`,
+            normalizeJSON(toRoleUpdateBody(changes, draftRef.current))
+          );
+          space.roles.update(updated);
+        }
+
+        if (iconChange) space.roles.update(await saveIcon(iconChange));
+      },
+      onSuccess: () => {
         commitBase(pickEditable(role));
+        setIconChange(null);
       },
       onError: () => toast.error(t("roles.saveFailed"))
     });
 
     useSettingsDraft({
-      dirty,
+      dirty: dirty || iconChange !== null,
       saving: updatingRole,
       canSave: draft.name.trim() !== "",
       onSave: updateRole,
-      onReset: reset
+      onReset: () => {
+        reset();
+        setIconChange(null);
+      }
     });
 
     const change = (changes: Partial<RoleEditable>) =>
@@ -145,9 +191,15 @@ export const SpaceRoleEdit = observer(
                         whiteSpace: "nowrap"
                       }}
                     >
-                      {option.id === space.id
-                        ? t("roles.defaultPermissions")
-                        : option.name}
+                      {option.id === space.id ? (
+                        t("roles.defaultPermissions")
+                      ) : (
+                        <RoleName
+                          name={option.name}
+                          spaceId={space.id}
+                          textColor={option.color as ColorLike}
+                        />
+                      )}
                     </span>
                   </Stack>
                 </Option>
@@ -182,7 +234,7 @@ export const SpaceRoleEdit = observer(
 
         {!isEveryone && (
           <SettingsTabs
-            label={role.name}
+            label={markdownToPlainText(role.name)}
             tabs={tabs}
             current={tab}
             onChange={setTab}
@@ -191,9 +243,12 @@ export const SpaceRoleEdit = observer(
 
         {tab === "display" && (
           <SpaceRoleEditDisplay
+            role={role}
             changes={draft}
+            iconChange={iconChange}
             disabled={!canEdit}
             onChange={change}
+            onIconChange={setIconChange}
           />
         )}
         {tab === "permissions" && (

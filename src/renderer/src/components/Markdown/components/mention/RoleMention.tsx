@@ -1,3 +1,4 @@
+import { RoleName } from "@components/Role/RoleName";
 import { observer } from "mobx-react-lite";
 import { type ReactNode } from "react";
 import { type Snowflake } from "@mutualzz/types";
@@ -55,7 +56,7 @@ export const RoleMention = observer(
       >
         {children}
         <Typography lineHeight={1} textColor={role.color as ColorLike}>
-          @{role.name}
+          <RoleName prefix="@" name={role.name} spaceId={role.spaceId} />
         </Typography>
       </Stack>
     );

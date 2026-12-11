@@ -1,3 +1,4 @@
+import { RoleName } from "@components/Role/RoleName";
 import { ListSectionHeader } from "@components/ListSection";
 import { MemberListItem } from "@components/MemberList/MemberListItem";
 import { Paper } from "@components/Paper";
@@ -217,7 +218,16 @@ export const MemberList = observer(() => {
             return (
               <Box p="24px 8px 0 8px">
                 <ListSectionHeader
-                  name={`${store?.groupName(group) ?? group.name} - ${group.count}`}
+                  name={
+                    group.id === "online" || group.id === "offline" ? (
+                      `${store?.groupName(group) ?? group.name} - ${group.count}`
+                    ) : (
+                      <>
+                        <RoleName name={group.name} spaceId={spaceId} />
+                        {` - ${group.count}`}
+                      </>
+                    )
+                  }
                   open={open}
                   onToggle={() => toggleGroup(group.id)}
                 />

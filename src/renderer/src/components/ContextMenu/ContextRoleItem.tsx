@@ -1,3 +1,6 @@
+import type { ColorLike } from "@mutualzz/ui-core";
+import { RoleIcon } from "@components/Role/RoleIcon";
+import { RoleName } from "@components/Role/RoleName";
 import { observer } from "mobx-react-lite";
 import { ContextItem } from "@components/ContextItem";
 import { Checkbox, Stack, Typography } from "@mutualzz/ui-web";
@@ -50,7 +53,14 @@ export const ContextRoleItem = observer(
         <Stack justifyContent="space-between" flex={1} alignItems="center">
           <Stack alignItems="center" spacing={1.25}>
             <RoleColorBlob color={role.color} />
-            <Typography level="body-sm">{role.name}</Typography>
+            <RoleIcon role={role} respectSetting={false} withTooltip={false} />
+            <Typography level="body-sm">
+              <RoleName
+                name={role.name}
+                spaceId={role.spaceId}
+                textColor={role.color as ColorLike}
+              />
+            </Typography>
           </Stack>
 
           {locked ? (

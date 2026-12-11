@@ -3,16 +3,22 @@ import { Paper, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { UserAvatar } from "@components/User/UserAvatar";
-import { dynamicElevation } from "@mutualzz/ui-core";
+import { dynamicElevation, type ColorLike } from "@mutualzz/ui-core";
 import { ReactEditor, useSlate } from "slate-react";
 import { type MentionType } from "@mutualzz/types";
 import { useTranslation } from "react-i18next";
+import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
+import { RoleIcon } from "@components/Role/RoleIcon";
+import { RoleName } from "@components/Role/RoleName";
+import type { Role } from "@stores/objects/Role";
 
 interface Candidate {
   id: string;
   displayName?: string;
   type: MentionType;
   user?: any;
+  role?: Role;
+  iconRole?: Role | null;
 }
 
 interface Props {
@@ -51,7 +57,8 @@ export const MentionPicker = observer(
           displayName: m.user?.displayName,
           username: m.user?.username,
           type: "user",
-          user: m.user
+          user: m.user,
+          iconRole: m.iconRole
         }))
       : (channel?.dmRecipients ?? []).map((u) => ({
           id: u.id,
@@ -67,8 +74,9 @@ export const MentionPicker = observer(
             .filter((r) => r.mentionable || canMentionEveryone)
             .map((r) => ({
               id: r.id,
-              displayName: `@${r.name}`,
-              type: "role" as const
+              displayName: `@${markdownToPlainText(r.name)}`,
+              type: "role" as const,
+              role: r
             }))
             .filter((r) => r.id !== space.id)
         : [];
@@ -213,8 +221,28 @@ export const MentionPicker = observer(
             <Stack spacing={1.25} alignItems="center">
               {c.type === "user" && <UserAvatar user={c.user} />}
               <Typography level="body-sm" fontWeight={600}>
-                {c.displayName}
+                {c.role ? (
+                  <>
+                    <RoleName
+                      prefix="@"
+                      name={c.role.name}
+                      spaceId={c.role.spaceId}
+                      textColor={c.role.color as ColorLike}
+                    />
+                  </>
+                ) : (
+                  c.displayName
+                )}
               </Typography>
+              {c.role ? (
+                <RoleIcon
+                  role={c.role}
+                  respectSetting={false}
+                  withTooltip={false}
+                />
+              ) : (
+                <RoleIcon role={c.iconRole} withTooltip={false} />
+              )}
             </Stack>
             <Typography level="body-xs" textColor="secondary">
               {c.type === "role"

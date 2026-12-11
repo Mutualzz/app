@@ -1,3 +1,5 @@
+import { RoleIcon } from "@components/Role/RoleIcon";
+import { RoleName } from "@components/Role/RoleName";
 import { Tooltip } from "@components/Tooltip";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { useSortable } from "@dnd-kit/sortable";
@@ -97,17 +99,47 @@ export const RoleRow = observer(
             />
           )}
           <Stack direction="column" flex={1} minWidth={0}>
-            <Typography
-              level="body-md"
-              fontWeight="bold"
-              css={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap"
-              }}
-            >
-              {isEveryone ? t("roles.defaultPermissions") : role.name}
-            </Typography>
+            {isEveryone ? (
+              <Typography
+                level="body-md"
+                fontWeight="bold"
+                css={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap"
+                }}
+              >
+                {t("roles.defaultPermissions")}
+              </Typography>
+            ) : (
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={1}
+                minWidth={0}
+              >
+                <RoleIcon
+                  role={role}
+                  respectSetting={false}
+                  withTooltip={false}
+                />
+                <Typography
+                  level="body-md"
+                  fontWeight="bold"
+                  css={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap"
+                  }}
+                >
+                  <RoleName
+                    name={role.name}
+                    spaceId={role.spaceId}
+                    nameStyle={role.nameStyle}
+                  />
+                </Typography>
+              </Stack>
+            )}
             {isEveryone && (
               <Typography level="body-xs" textColor="muted">
                 {t("roles.everyoneSubtitle")}
