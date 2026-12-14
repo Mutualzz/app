@@ -2,8 +2,11 @@ import type { SettingsCategoryDefinition } from "@components/Settings/Settings.t
 import { getVisibleSettingsCategories } from "@components/Settings/Settings.utils";
 import type { PermissionFlag } from "@mutualzz/bitfield";
 import {
+  CompassIcon,
   CubeIcon,
   GavelIcon,
+  HandshakeIcon,
+  InfoIcon,
   PaintBrushIcon,
   PaletteIcon,
   PaperPlaneTiltIcon,
@@ -14,6 +17,7 @@ import type { Space } from "@stores/objects/Space";
 
 interface SpaceSettingsContext {
   space: Space;
+  accountId: string | null;
 }
 
 const hasAny =
@@ -27,6 +31,12 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
     titleKey: "space:nav.categories.space",
     pages: [
       {
+        id: "overview",
+        titleKey: "space:nav.pages.overview",
+        icon: <InfoIcon weight="fill" />,
+        isVisible: hasAny("ManageSpace")
+      },
+      {
         id: "profile",
         titleKey: "space:nav.pages.profile",
         icon: <PaintBrushIcon weight="fill" />,
@@ -38,6 +48,20 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
         descriptionKey: "space:theme.description",
         icon: <PaletteIcon weight="fill" />,
         isVisible: hasAny("ManageSpace")
+      },
+      {
+        id: "partner",
+        titleKey: "space:nav.pages.partner",
+        icon: <HandshakeIcon weight="fill" />,
+        isVisible: ({ space, accountId }) =>
+          !!accountId && space.ownerId === accountId
+      },
+      {
+        id: "explore",
+        titleKey: "space:nav.pages.explore",
+        icon: <CompassIcon weight="fill" />,
+        isVisible: ({ space, accountId }) =>
+          !!accountId && space.ownerId === accountId
       }
     ]
   },
@@ -112,5 +136,7 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
   }
 ];
 
-export const getSpaceSettingsCategories = (space: Space) =>
-  getVisibleSettingsCategories(definitions, { space });
+export const getSpaceSettingsCategories = (
+  space: Space,
+  accountId: string | null = null
+) => getVisibleSettingsCategories(definitions, { space, accountId });

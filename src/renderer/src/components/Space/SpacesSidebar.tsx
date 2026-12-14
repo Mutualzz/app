@@ -30,14 +30,14 @@ import { useAppStore } from "@hooks/useStores";
 import { formatColor } from "@mutualzz/ui-core";
 import { Portal, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import type { Space } from "@stores/objects/Space";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SpaceContextMenu } from "@components/ContextMenu/SpaceContextMenu";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { IconButton } from "@components/IconButton";
-import { PlusCircleIcon } from "@phosphor-icons/react";
+import { CompassIcon, PlusCircleIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@components/Tooltip";
 import { useBridgeListSync } from "@hooks/useBridgeListSync";
 import { navigateToMode, navigateToSpace } from "@utils/index";
@@ -167,6 +167,9 @@ export const SpacesSidebar = observer(() => {
     }
   };
 
+  const onExplore = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/explore")
+  });
   const onDms = app.mode === "@me";
   const showUnreadDMsPill = !onDms && app.channels.hasUnreadDMs;
   const dmMentionCount = !onDms ? app.channels.dmMentionCount : 0;
@@ -245,14 +248,31 @@ export const SpacesSidebar = observer(() => {
       <Tooltip content={t("sidebar.createSpace")} placement="right">
         <SidebarRailSlot>
           <IconButton
+            shape="circle"
             size={36}
-            css={{
-              borderRadius: 9999
-            }}
             variant="soft"
             onClick={() => openModal("space-invite", <SpaceInviteModal />)}
           >
             <PlusCircleIcon weight="fill" />
+          </IconButton>
+        </SidebarRailSlot>
+      </Tooltip>
+
+      <Tooltip content={t("sidebar.explore")} placement="right">
+        <SidebarRailSlot
+          pill={<SidebarPill type={onExplore ? "active" : "none"} />}
+        >
+          <IconButton
+            shape="circle"
+            size={36}
+            variant={onExplore ? "solid" : "soft"}
+            aria-label={t("sidebar.explore")}
+            onClick={() => {
+              if (onExplore) return;
+              navigate({ to: "/explore" });
+            }}
+          >
+            <CompassIcon weight="fill" />
           </IconButton>
         </SidebarRailSlot>
       </Tooltip>

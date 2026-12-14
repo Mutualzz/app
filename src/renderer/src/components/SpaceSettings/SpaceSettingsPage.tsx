@@ -1,13 +1,14 @@
 import type { SettingsLocation } from "@components/Settings/Settings.types";
-import { Stack } from "@mutualzz/ui-web";
 import type { Space } from "@stores/objects/Space";
 import type { ReactNode } from "react";
 import type {
   BridgeTab,
   PluginConfig
 } from "./pages/general/minecraftBridge/types";
+import { SpaceOverviewSettings } from "./pages/general/SpaceOverviewSettings";
 import { SpaceMinecraftBridgeSettings } from "./pages/general/SpaceMinecraftBridgeSettings";
 import { SpacePartnerSettings } from "./pages/general/SpacePartnerSettings";
+import { SpaceDiscoverySettings } from "./pages/general/SpaceDiscoverySettings";
 import { SpaceProfileSettings } from "./pages/general/SpaceProfileSettings";
 import { SpaceThemeSettings } from "./pages/general/SpaceThemeSettings";
 import { SpaceBansSettings } from "./pages/moderation/bans/SpaceBansSettings";
@@ -41,12 +42,10 @@ export const SpaceSettingsPage = ({
   );
 
   const pages: Record<string, () => ReactNode> = {
-    profile: () => (
-      <Stack direction="column" spacing={4}>
-        <SpaceProfileSettings space={space} />
-        {isOwner && <SpacePartnerSettings space={space} />}
-      </Stack>
-    ),
+    overview: () => <SpaceOverviewSettings space={space} />,
+    profile: () => <SpaceProfileSettings space={space} />,
+    partner: () => (isOwner ? <SpacePartnerSettings space={space} /> : null),
+    explore: () => (isOwner ? <SpaceDiscoverySettings space={space} /> : null),
     theme: () => <SpaceThemeSettings space={space} />,
     "expressions/emojis": () => <SpaceEmojisTab space={space} />,
     "expressions/stickers": () => <SpaceStickersTab space={space} />,
