@@ -17,11 +17,14 @@ import {
   CaretDownIcon,
   CubeIcon,
   DiscordLogoIcon,
+  MedalIcon,
   SignInIcon,
   SignOutIcon,
   SkullIcon,
   SpeakerHighIcon,
+  SparkleIcon,
   SpeakerSlashIcon,
+  StarIcon,
   TrophyIcon,
   UsersThreeIcon
 } from "@phosphor-icons/react";
@@ -96,8 +99,24 @@ const EVENT_STYLE = {
   voice_join: { Icon: SpeakerHighIcon, color: themeColorVar("success") },
   voice_leave: { Icon: SpeakerSlashIcon, color: typographyColorVar("muted") },
   death: { Icon: SkullIcon, color: themeColorVar("danger") },
-  advancement: { Icon: TrophyIcon, color: themeColorVar("warning") }
+  advancement: { Icon: TrophyIcon, color: themeColorVar("warning") },
+  prison: { Icon: StarIcon, color: themeColorVar("warning") }
 } satisfies Record<BridgeEventKind, { Icon: typeof CubeIcon; color: string }>;
+
+const PRISON_STYLE = {
+  prestige: { Icon: StarIcon, color: themeColorVar("warning") },
+  rank: { Icon: MedalIcon, color: themeColorVar("success") },
+  enchant: { Icon: SparkleIcon, color: themeColorVar("primary") }
+} satisfies Record<
+  NonNullable<BridgeFeedEntry["prison"]>["type"],
+  { Icon: typeof CubeIcon; color: string }
+>;
+
+const eventStyle = (
+  kind: BridgeEventKind,
+  prison: BridgeFeedEntry["prison"]
+) =>
+  kind === "prison" && prison ? PRISON_STYLE[prison.type] : EVENT_STYLE[kind];
 
 export const bridgeAuthorKey = (entry: BridgeFeedEntry) =>
   entry.uuid ??
@@ -345,6 +364,7 @@ export const BridgeMessage = observer(({ entry, header }: Props) => {
     switch (entry.kind) {
       case "death":
       case "advancement":
+      case "prison":
         return entry.content ?? entry.name;
       case "join":
         return t("minecraftBridge.liveJoined", { name: entry.name });
@@ -370,7 +390,7 @@ export const BridgeMessage = observer(({ entry, header }: Props) => {
   }
 
   if (entry.kind !== "chat") {
-    const { Icon, color } = EVENT_STYLE[entry.kind];
+    const { Icon, color } = eventStyle(entry.kind, entry.prison);
 
     return (
       <MessageBase
