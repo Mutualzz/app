@@ -2,6 +2,7 @@ import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { ListSkeleton } from "@components/Skeletons";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
+import { describeStaffAction } from "@components/Staff/staffActionLabels";
 import { useAppStore } from "@hooks/useStores";
 import type { APIStaffAction } from "@mutualzz/types";
 import { Option, Select, Stack, Typography } from "@mutualzz/ui-web";
@@ -44,6 +45,11 @@ const globalActionKeys: Record<string, string> = {
   "space.lockdown_lift": "auditActions.global.liftedSpaceLockdown",
   "space.vanity_update": "auditActions.global.changedSpaceVanity",
   "space.application_reject": "auditActions.global.rejectedApplication",
+  "child_safety.purge": "auditActions.global.purgedQuarantine",
+  "child_safety.legal_hold": "auditActions.global.placedLegalHold",
+  "child_safety.legal_hold_clear": "auditActions.global.clearedLegalHold",
+  "child_safety.retry": "auditActions.global.retriedReport",
+  "child_safety.link_signal_review": "auditActions.global.reviewedLinkSignal",
   "changelog.publish": "auditActions.global.publishedChangelog",
   "changelog.delete": "auditActions.global.deletedChangelog",
   "status.maintenance_start": "auditActions.global.startedMaintenance",
@@ -94,6 +100,9 @@ const describeGlobalAction = (entry: APIStaffAction, t: TFunction<"staff">) => {
       ? t("auditActions.global.grantedSpaceFlag", { actor, flag })
       : t("auditActions.global.revokedSpaceFlag", { actor, flag });
   }
+
+  if (/^(nsfw\.|content\.remove_media\.)/.test(entry.action))
+    return `${actor} ${describeStaffAction(entry.action, t)}`;
 
   const takedownMatch = entry.action.match(/^content\.takedown\.(.+)$/);
   if (takedownMatch) {

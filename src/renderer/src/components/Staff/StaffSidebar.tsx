@@ -6,15 +6,19 @@ import { Button, Divider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   ArrowLeftIcon,
   ClockCounterClockwiseIcon,
+  CompassIcon,
   FlaskIcon,
   GavelIcon,
   HandshakeIcon,
   HeartbeatIcon,
   type Icon,
   LifebuoyIcon,
+  LinkBreakIcon,
   MagnifyingGlassIcon,
   NewspaperIcon,
+  ShieldCheckIcon,
   ShieldIcon,
+  ShieldWarningIcon,
   WarningIcon
 } from "@phosphor-icons/react";
 import { useMediaQuery } from "@react-hookz/web";
@@ -27,9 +31,13 @@ import { STAFF_QUEUE_COUNTS_KEY, type StaffQueue } from "./staffQueues";
 type StaffNavPath =
   | "/staff"
   | "/staff/reports"
+  | "/staff/child-safety"
+  | "/staff/safety-review"
+  | "/staff/link-signals"
   | "/staff/appeals"
   | "/staff/support"
   | "/staff/applications"
+  | "/staff/discovery"
   | "/staff/activity"
   | "/staff/changelogs"
   | "/staff/status"
@@ -40,9 +48,13 @@ interface StaffNavItem {
   labelKey:
     | "nav.lookup"
     | "nav.reports"
+    | "nav.childSafety"
+    | "nav.safetyReview"
+    | "nav.linkSignals"
     | "nav.appeals"
     | "nav.support"
     | "nav.applications"
+    | "nav.discovery"
     | "nav.activity"
     | "nav.changelogs"
     | "nav.status"
@@ -73,6 +85,24 @@ const navGroups: StaffNavGroup[] = [
         queue: "reports"
       },
       {
+        path: "/staff/child-safety",
+        labelKey: "nav.childSafety",
+        icon: ShieldWarningIcon,
+        queue: "childSafety"
+      },
+      {
+        path: "/staff/safety-review",
+        labelKey: "nav.safetyReview",
+        icon: ShieldCheckIcon,
+        queue: "safetyReview"
+      },
+      {
+        path: "/staff/link-signals",
+        labelKey: "nav.linkSignals",
+        icon: LinkBreakIcon,
+        queue: "linkSignals"
+      },
+      {
         path: "/staff/appeals",
         labelKey: "nav.appeals",
         icon: GavelIcon,
@@ -89,6 +119,12 @@ const navGroups: StaffNavGroup[] = [
         labelKey: "nav.applications",
         icon: HandshakeIcon,
         queue: "applications"
+      },
+      {
+        path: "/staff/discovery",
+        labelKey: "nav.discovery",
+        icon: CompassIcon,
+        queue: "discovery"
       }
     ]
   },

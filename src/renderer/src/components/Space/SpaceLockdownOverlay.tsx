@@ -72,9 +72,7 @@ export const SpaceLockdownOverlay = observer(
               {t("lockdown.title")}
             </Typography>
             <Typography level="body-sm">
-              {t(
-                isOwner ? "lockdown.ownerMessage" : "lockdown.memberMessage"
-              )}
+              {t(isOwner ? "lockdown.ownerMessage" : "lockdown.memberMessage")}
             </Typography>
           </Paper>
         )}

@@ -6,6 +6,7 @@ import { StaffUserActionsSection } from "@components/Staff/sections/StaffUserAct
 import { StaffUserAuditSection } from "@components/Staff/sections/StaffUserAuditSection";
 import { StaffUserFlagsSection } from "@components/Staff/sections/StaffUserFlagsSection";
 import { StaffUserInfoSection } from "@components/Staff/sections/StaffUserInfoSection";
+import { StaffLinkSignalSection } from "@components/Staff/linkSignals/StaffLinkSignalSection";
 import { StaffUserNotesSection } from "@components/Staff/sections/StaffUserNotesSection";
 import { StaffUserSessionsSection } from "@components/Staff/sections/StaffUserSessionsSection";
 import { StaffSectionTabs } from "@components/Staff/StaffSectionTabs";
@@ -138,7 +139,13 @@ function StaffUserRoute() {
               onSectionChange={setSection}
             />
             {section === "info" && (
-              <StaffUserInfoSection user={user} onUpdated={handleUpdated} />
+              <>
+                <StaffLinkSignalSection
+                  subjectType="user"
+                  subjectId={user.id}
+                />
+                <StaffUserInfoSection user={user} onUpdated={handleUpdated} />
+              </>
             )}
             {section === "flags" && (
               <StaffUserFlagsSection user={user} onUpdated={handleUpdated} />

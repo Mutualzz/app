@@ -4,6 +4,7 @@ import { SpaceBadge } from "@components/Space/SpaceBadge";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
 import { StaffSectionTabs } from "@components/Staff/StaffSectionTabs";
+import { StaffLinkSignalSection } from "@components/Staff/linkSignals/StaffLinkSignalSection";
 import { StaffReportsSection } from "@components/Staff/sections/StaffReportsSection";
 import { StaffSpaceActionsSection } from "@components/Staff/sections/StaffSpaceActionsSection";
 import { StaffSpaceAuditSection } from "@components/Staff/sections/StaffSpaceAuditSection";
@@ -124,7 +125,15 @@ function StaffSpaceRoute() {
               section={section}
               onSectionChange={setSection}
             />
-            {section === "info" && <StaffSpaceInfoSection space={space} />}
+            {section === "info" && (
+              <>
+                <StaffLinkSignalSection
+                  subjectType="space"
+                  subjectId={space.id}
+                />
+                <StaffSpaceInfoSection space={space} />
+              </>
+            )}
             {section === "flags" && (
               <StaffSpaceFlagsSection space={space} onUpdated={handleUpdated} />
             )}

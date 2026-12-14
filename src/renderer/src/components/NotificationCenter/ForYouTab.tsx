@@ -10,8 +10,10 @@ import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   AlarmIcon,
   BellIcon,
+  CompassIcon,
   PaperPlaneTiltIcon,
   PlanetIcon,
+  ShieldWarningIcon,
   SparkleIcon,
   TextAaIcon,
   WarningCircleIcon,
@@ -31,16 +33,18 @@ import {
   useJumpToMessage
 } from "./InboxParts";
 import {
-  spaceNotificationText,
+  childSafetyAlertText,
+  safetyNotificationText,
   cosmeticRemovedText,
+  spaceNotificationText,
   themeFontRemovedText
 } from "./spaceNotificationText";
 
 const EntryRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  gap: 12,
-  padding: "10px 12px",
+  gap: theme.spacing(3),
+  padding: `${theme.spacing(2.5)} ${theme.spacing(3)}`,
   borderRadius: 8,
   transition: "background 120ms ease",
 
@@ -79,7 +83,8 @@ const SectionLabel = ({ children }: { children: ReactNode }) => (
     level="label-xs"
     textColor="muted"
     weight="bold"
-    css={{ textTransform: "uppercase", letterSpacing: 0.4, padding: "0 12px" }}
+    px={3}
+    css={{ textTransform: "uppercase", letterSpacing: 0.4 }}
   >
     {children}
   </Typography>
@@ -168,7 +173,10 @@ const NotificationEntry = observer(
         case "space_flag_granted":
         case "space_flag_revoked":
         case "space_vanity_changed":
-        case "space_partner_rejected": {
+        case "space_partner_rejected":
+        case "space_discovery_approved":
+        case "space_discovery_rejected":
+        case "space_discovery_delisted": {
           const spaceId = notification.data.spaceId;
           return {
             leading: (
@@ -184,6 +192,16 @@ const NotificationEntry = observer(
                 : undefined
           };
         }
+        case "space_discovery_application":
+          return {
+            leading: (
+              <IconBubble>
+                <CompassIcon weight="fill" />
+              </IconBubble>
+            ),
+            text: spaceNotificationText(notification, i18n.t),
+            onOpen: () => navigate({ to: "/staff/discovery" })
+          };
         case "theme_font_removed":
           return {
             leading: (
@@ -201,6 +219,61 @@ const NotificationEntry = observer(
               </IconBubble>
             ),
             text: cosmeticRemovedText(notification, i18n.t)
+          };
+        case "child_safety_alert": {
+          const { incidentId, kind, spaceId, userId } = notification.data;
+          const openAlert = () => {
+            if (kind === "link_signal" && spaceId)
+              return navigate({
+                to: "/staff/spaces/$spaceId",
+                params: { spaceId }
+              });
+            if (kind === "link_signal" && userId)
+              return navigate({
+                to: "/staff/users/$userId",
+                params: { userId }
+              });
+            if (kind === "link_signal")
+              return navigate({ to: "/staff/link-signals" });
+            if (incidentId)
+              return navigate({
+                to: "/staff/child-safety/$incidentId",
+                params: { incidentId }
+              });
+            return navigate({ to: "/staff/child-safety" });
+          };
+          return {
+            leading: (
+              <IconBubble>
+                <ShieldWarningIcon weight="fill" />
+              </IconBubble>
+            ),
+            text: childSafetyAlertText(notification, i18n.t),
+            onOpen: openAlert
+          };
+        }
+        case "safety_media_removed":
+        case "safety_post_marked_nsfw":
+        case "safety_media_review":
+        case "safety_media_cleared":
+        case "safety_staff_alert":
+          return {
+            leading: (
+              <IconBubble>
+                <ShieldWarningIcon weight="fill" />
+              </IconBubble>
+            ),
+            text: safetyNotificationText(notification, i18n.t),
+            onOpen:
+              notification.type === "safety_staff_alert"
+                ? () => navigate({ to: "/staff/safety-review" })
+                : notification.channelId
+                  ? () =>
+                      jumpTo(
+                        notification.channelId!,
+                        notification.messageId ?? undefined
+                      )
+                  : undefined
           };
       }
     })();

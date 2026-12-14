@@ -15,7 +15,12 @@ const actionLabelKeys: Record<string, string> = {
   "space.lockdown": "auditActions.lockedDownSpace",
   "space.lockdown_lift": "auditActions.liftedSpaceLockdown",
   "space.vanity_update": "auditActions.changedSpaceVanity",
-  "space.application_reject": "auditActions.rejectedApplication"
+  "space.application_reject": "auditActions.rejectedApplication",
+  "child_safety.purge": "auditActions.purgedQuarantine",
+  "child_safety.legal_hold": "auditActions.placedLegalHold",
+  "child_safety.legal_hold_clear": "auditActions.clearedLegalHold",
+  "child_safety.retry": "auditActions.retriedReport",
+  "child_safety.link_signal_review": "auditActions.reviewedLinkSignal"
 };
 
 export const describeStaffAction = (
@@ -39,6 +44,18 @@ export const describeStaffAction = (
       ? t("auditActions.grantedSpaceFlag", { flag })
       : t("auditActions.revokedSpaceFlag", { flag });
   }
+
+  const nsfwMatch = action.match(/^nsfw\.(.+)\.(mark|unmark)$/);
+  if (nsfwMatch) {
+    const [, type, verb] = nsfwMatch;
+    return verb === "mark"
+      ? t("auditActions.markedNsfw", { type })
+      : t("auditActions.unmarkedNsfw", { type });
+  }
+
+  const removedMediaMatch = action.match(/^content\.remove_media\.(.+)$/);
+  if (removedMediaMatch)
+    return t("auditActions.removedMedia", { type: removedMediaMatch[1] });
 
   const takedownMatch = action.match(/^content\.takedown\.(.+)$/);
   if (takedownMatch)
