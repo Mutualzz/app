@@ -4,7 +4,7 @@ import { useAppStore } from "@hooks/useStores";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { formatColor, resolveWallpaperDivider } from "@mutualzz/ui-core";
 import { IconSlot, Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import { ChatsCircleIcon } from "@phosphor-icons/react";
+import { ChatsCircleIcon, ChatTeardropTextIcon } from "@phosphor-icons/react";
 import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
 import { useNavigate } from "@tanstack/react-router";
@@ -72,6 +72,9 @@ const ThreadRow = observer(
     const openInPanel =
       app.openThreadId === thread.id && app.channels.activeId === parent.id;
     const highlighted = active || openInPanel;
+    const ThreadIcon = thread.isForumPost
+      ? ChatTeardropTextIcon
+      : ChatsCircleIcon;
 
     return (
       <Paper
@@ -106,7 +109,7 @@ const ThreadRow = observer(
         }}
       >
         <IconSlot size={14}>
-          <ChatsCircleIcon
+          <ThreadIcon
             weight={highlighted ? "fill" : "regular"}
             color={
               highlighted || isUnread

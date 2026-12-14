@@ -25,6 +25,7 @@ import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
 import {
   ArrowDownIcon,
   ChatsCircleIcon,
+  ChatTeardropTextIcon,
   HashIcon
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -77,6 +78,7 @@ const SpaceEndMessage = ({
 }) => {
   const { t } = useTranslation("chat");
   const isThread = channel?.isThread ?? false;
+  const isForumPost = channel?.isForumPost ?? false;
 
   return (
     <Stack direction="column" spacing={1} mt={4} mx={4}>
@@ -91,7 +93,9 @@ const SpaceEndMessage = ({
         display="flex"
         boxShadow="none"
       >
-        {isThread ? (
+        {isForumPost ? (
+          <ChatTeardropTextIcon size={48} weight="fill" />
+        ) : isThread ? (
           <ChatsCircleIcon size={48} weight="fill" />
         ) : (
           <HashIcon size={48} />
@@ -113,7 +117,9 @@ const SpaceEndMessage = ({
       )}
 
       {canReadHistory && isThread ? (
-        <Typography textColor="secondary">{t("empty.thread.start")}</Typography>
+        <Typography textColor="secondary">
+          {t(isForumPost ? "forum.topic.start" : "empty.thread.start")}
+        </Typography>
       ) : canReadHistory ? (
         <Typography textColor="secondary">
           <ChannelNameInText

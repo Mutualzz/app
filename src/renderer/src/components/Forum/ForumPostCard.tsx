@@ -12,7 +12,7 @@ import { formatColor, styled, type ColorLike } from "@mutualzz/ui-core";
 import { Box, IconSlot, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   ChatCircleIcon,
-  ChatsTeardropIcon,
+  ChatTeardropTextIcon,
   LockSimpleIcon,
   PushPinIcon
 } from "@phosphor-icons/react";
@@ -290,7 +290,7 @@ export const ForumPostCard = observer(({ post, forum, layout }: Props) => {
               <ThumbnailImage src={thumbnail.url} alt="" loading="lazy" />
             ) : (
               <IconSlot size={40} css={{ opacity: 0.35 }}>
-                <ChatsTeardropIcon weight="fill" />
+                <ChatTeardropTextIcon weight="fill" />
               </IconSlot>
             )}
           </Box>

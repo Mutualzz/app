@@ -18,6 +18,7 @@ import { IconButton } from "../IconButton";
 import {
   CaretRightIcon,
   ChatsCircleIcon,
+  ChatTeardropTextIcon,
   ChatsTeardropIcon,
   HashIcon,
   LockKeyIcon,
@@ -133,6 +134,8 @@ export const TextChannelHeader = observer(
             <IconSlot size={16}>
               {channel?.isPrivateThread ? (
                 <LockKeyIcon weight="fill" />
+              ) : channel?.isForumPost ? (
+                <ChatTeardropTextIcon weight="fill" />
               ) : channel?.isThread ? (
                 <ChatsCircleIcon weight="fill" />
               ) : channel?.isForum ? (

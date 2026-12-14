@@ -18,6 +18,7 @@ import {
   ArchiveIcon,
   ArrowsOutSimpleIcon,
   ChatsCircleIcon,
+  ChatTeardropTextIcon,
   DotsThreeIcon,
   LockKeyIcon,
   LockSimpleIcon,
@@ -105,6 +106,8 @@ export const ThreadPanel = observer(({ thread }: Props) => {
             <LockKeyIcon weight="fill" />
           ) : thread.isPinnedPost ? (
             <PushPinIcon weight="fill" />
+          ) : thread.isForumPost ? (
+            <ChatTeardropTextIcon weight="fill" />
           ) : (
             <ChatsCircleIcon weight="fill" />
           )}
