@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { DeleteApplicationConfirm } from "@components/Modals/DeleteApplicationConfirm";
@@ -92,8 +93,10 @@ const ApplicationCard = observer(
         );
       },
       onSuccess: replaceInCache,
-      onError: (error) =>
-        toast.error(formatRestError(error, t("applications.error")))
+      onError: (error) => {
+        if (isSafetyFilterError(error)) return;
+        toast.error(formatRestError(error, t("applications.error")));
+      }
     });
 
     const { mutate: removeIcon, isPending: removingIcon } = useMutation({

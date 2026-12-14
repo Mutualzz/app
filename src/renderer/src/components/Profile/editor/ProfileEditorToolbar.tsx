@@ -303,7 +303,8 @@ export const ProfileEditorToolbar = observer(
           direction="row"
           alignItems="center"
           spacing={1}
-          css={{ marginLeft: "auto", paddingLeft: 8, flexShrink: 0 }}
+          pl={2}
+          css={{ marginLeft: "auto", flexShrink: 0 }}
         >
           {spaceOptions && spaceOptions.length > 0 && onSelectedSpaceChange && (
             <Select

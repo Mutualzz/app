@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import type { ColorLike } from "@mutualzz/ui-core";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { RoleName } from "@components/Role/RoleName";
@@ -109,7 +110,10 @@ export const SpaceRoleEdit = observer(
         commitBase(pickEditable(role));
         setIconChange(null);
       },
-      onError: () => toast.error(t("roles.saveFailed"))
+      onError: (error) => {
+        if (isSafetyFilterError(error)) return;
+        toast.error(t("roles.saveFailed"));
+      }
     });
 
     useSettingsDraft({

@@ -10,7 +10,7 @@ import { StaffPanelHeader } from "@components/Staff/StaffPanelHeader";
 import { TicketSplitView } from "@components/Support/TicketSplitView";
 import { useAppStore } from "@hooks/useStores";
 import type { APIChangelog, Snowflake } from "@mutualzz/types";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { NewspaperIcon, PlusIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
@@ -30,6 +30,7 @@ function StaffChangelogsRoute() {
   const app = useAppStore();
   const queryClient = useQueryClient();
   const { t } = useTranslation("staff");
+  const { theme } = useTheme();
   const isDeveloper = !!app.account?.isDeveloper;
   const draftState = useChangelogDraft();
   const [selectedId, setSelectedId] = useState<Snowflake | null>(COMPOSE);
@@ -69,14 +70,15 @@ function StaffChangelogsRoute() {
       flex={1}
       minHeight={0}
       overflow="auto"
-      css={{ padding: 10, gap: 2 }}
+      p={2.5}
+      gap={0.5}
     >
       <Button
         variant={isComposing ? "solid" : "soft"}
         color="primary"
         startDecorator={<PlusIcon weight="bold" />}
         onClick={() => setSelectedId(COMPOSE)}
-        css={{ flexShrink: 0, marginBottom: 8 }}
+        css={{ flexShrink: 0, marginBottom: theme.spacing(2) }}
       >
         {t("changelogs.new")}
       </Button>
@@ -95,7 +97,7 @@ function StaffChangelogsRoute() {
           level="body-sm"
           textColor="muted"
           textAlign="center"
-          css={{ padding: "24px 12px" }}
+          css={{ padding: `${theme.spacing(6)} ${theme.spacing(3)}` }}
         >
           {t("changelogs.empty")}
         </Typography>
@@ -118,7 +120,11 @@ function StaffChangelogsRoute() {
           color="neutral"
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
-          css={{ alignSelf: "center", marginTop: 8, flexShrink: 0 }}
+          css={{
+            alignSelf: "center",
+            marginTop: theme.spacing(2),
+            flexShrink: 0
+          }}
         >
           {isFetchingNextPage ? t("working") : t("home.loadMore")}
         </Button>

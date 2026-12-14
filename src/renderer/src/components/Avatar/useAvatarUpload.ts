@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { useAppStore } from "@hooks/useStores";
 import type { HttpException } from "@mutualzz/types";
 import { useMutation } from "@tanstack/react-query";
@@ -40,6 +41,7 @@ export const useAvatarUpload = (onSaved?: () => void) => {
       onSaved?.();
     },
     onError: (error: HttpException) => {
+      if (isSafetyFilterError(error)) return;
       setErrorMessage(error.message ?? t("profile.avatar.upload.genericError"));
     }
   });

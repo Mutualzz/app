@@ -81,9 +81,9 @@ export const ProfileStickerBlockView = observer(
         alignItems="center"
         justifyContent="center"
         spacing={0.75}
+        p={3}
         css={{
           opacity: 0.45,
-          padding: 12,
           textAlign: "center",
           position: "relative"
         }}

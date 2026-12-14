@@ -118,11 +118,11 @@ export const ProfileBlockPalette = observer(({ onDoubleClickAdd }: Props) => {
 
   return (
     <div
-      css={{
+      css={(theme) => ({
         display: "grid",
         gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-        gap: 6
-      }}
+        gap: theme.spacing(1.5)
+      })}
     >
       {PROFILE_BLOCK_ITEMS.map((item) => (
         <PaletteItem

@@ -12,9 +12,9 @@ const MenuRow = styled("button")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  gap: 16,
+  gap: theme.spacing(4),
   width: "100%",
-  padding: "10px 12px",
+  padding: `${theme.spacing(2.5)} ${theme.spacing(3)}`,
   border: "none",
   borderRadius: 6,
   background: "transparent",
@@ -117,7 +117,7 @@ export const MentionFilterMenu = observer(
           elevation={8}
           direction="column"
           borderRadius={8}
-          css={{ padding: 6 }}
+          p={1.5}
         >
           {rows.map((row) => (
             <MenuRow key={row.key} type="button" onClick={row.toggle}>

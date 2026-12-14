@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { ProfileInspectorFieldLabel } from "@components/Profile/editor/ProfileInspectorField";
@@ -66,6 +67,7 @@ export const ProfileSpaceFieldsPanel = observer(
         if (!result?.hash) throw new Error();
         onDraftChange({ avatar: result.hash });
       } catch (error) {
+        if (isSafetyFilterError(error)) return;
         toast.error(
           getApiErrorMessage(error, t("profile.spaceProfile.uploadFailed"))
         );

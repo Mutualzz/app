@@ -21,6 +21,8 @@ export interface MarkdownInputProps {
   emojiPicker?: boolean;
   gifPicker?: boolean;
   stickerPicker?: boolean;
+  gifTab?: boolean;
+  stickerTab?: boolean;
   timestampPicker?: boolean;
   mentions?: boolean;
   singleLine?: boolean;

@@ -29,11 +29,11 @@ export const ProfileEmbedInspector = observer(
       <Stack direction="column" spacing={2}>
         <ProfileInspectorField label={t("profile.inspector.embed.kind")}>
           <div
-            css={{
+            css={(theme) => ({
               display: "grid",
               gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 6
-            }}
+              gap: theme.spacing(1.5)
+            })}
           >
             {PROFILE_EMBED_IFRAME_KINDS.map((kind) => {
               const selected = block.kind === kind;

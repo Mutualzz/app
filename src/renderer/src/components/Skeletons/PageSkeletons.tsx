@@ -8,7 +8,7 @@ export const TileGridSkeleton = ({
   label,
   count = 8,
   columns = 2,
-  gap = 4
+  gap = 1
 }: {
   label: string;
   count?: number;
@@ -19,12 +19,12 @@ export const TileGridSkeleton = ({
     role="status"
     aria-busy="true"
     aria-label={label}
-    css={{
+    css={(theme) => ({
       display: "grid",
       gridTemplateColumns: `repeat(${columns}, 1fr)`,
-      gap,
-      padding: "4px 0 8px"
-    }}
+      gap: theme.spacing(gap),
+      padding: `${theme.spacing(1)} 0 ${theme.spacing(2)}`
+    })}
   >
     {Array.from({ length: count }, (_tile, index) => (
       <Skeleton
@@ -103,12 +103,12 @@ export const ProfilePageSkeleton = ({ label }: { label: string }) => (
         </Stack>
       </Stack>
       <div
-        css={{
+        css={(theme) => ({
           display: "grid",
           gridTemplateColumns: "repeat(2, 1fr)",
-          gap: 16,
-          marginTop: 32
-        }}
+          gap: theme.spacing(4),
+          marginTop: theme.spacing(8)
+        })}
       >
         <Skeleton variant="rounded" height={160} />
         <Skeleton variant="rounded" height={160} />

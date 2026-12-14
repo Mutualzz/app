@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { AvatarDraw } from "@components/Avatar/AvatarEditor/AvatarDraw";
 import { Avatars } from "@components/Avatar/AvatarEditor/Avatars";
 import { AvatarUpload } from "@components/Avatar/AvatarEditor/AvatarUpload";
@@ -55,6 +56,7 @@ const ProfileStepForm = observer(
         setDraft((previous) => ({ ...previous, banner: asset.hash }));
       },
       onError: (uploadError) =>
+        !isSafetyFilterError(uploadError) &&
         setError(
           getApiErrorMessage(
             uploadError,
@@ -87,6 +89,7 @@ const ProfileStepForm = observer(
         });
         return !!savedProfile;
       } catch (saveError) {
+        if (isSafetyFilterError(saveError)) return false;
         setError(
           getApiErrorMessage(saveError, t("profile.editor.failedSaveProfile"))
         );

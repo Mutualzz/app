@@ -13,7 +13,7 @@ import {
 import { Tooltip } from "@components/Tooltip";
 import { useAppStore } from "@hooks/useStores";
 import type { APIChangelog, Snowflake } from "@mutualzz/types";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useChangelog } from "@components/Changelog/useChangelog";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ export const AppWhatsNewSettings = observer(() => {
   const app = useAppStore();
   const linkedChangelogId = use(WhatsNewTargetContext);
   const { t } = useTranslation(["settings", "common"]);
+  const { theme } = useTheme();
   const narrow = useIsTicketViewNarrow();
   const version = app.versions.app;
 
@@ -76,7 +77,8 @@ export const AppWhatsNewSettings = observer(() => {
       flex={1}
       minHeight={0}
       overflow="auto"
-      css={{ padding: 10, gap: 2 }}
+      p={2.5}
+      gap={0.5}
     >
       {isLoading && (
         <ListSkeleton
@@ -92,7 +94,7 @@ export const AppWhatsNewSettings = observer(() => {
           level="body-sm"
           textColor="muted"
           textAlign="center"
-          css={{ padding: "24px 12px" }}
+          css={{ padding: `${theme.spacing(6)} ${theme.spacing(3)}` }}
         >
           {t("whatsNew.empty")}
         </Typography>
@@ -115,7 +117,11 @@ export const AppWhatsNewSettings = observer(() => {
           color="neutral"
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
-          css={{ alignSelf: "center", marginTop: 8, flexShrink: 0 }}
+          css={{
+            alignSelf: "center",
+            marginTop: theme.spacing(2),
+            flexShrink: 0
+          }}
         >
           {isFetchingNextPage ? t("whatsNew.loading") : t("whatsNew.loadMore")}
         </Button>
@@ -130,7 +136,8 @@ export const AppWhatsNewSettings = observer(() => {
       minHeight={0}
       overflow="auto"
       alignItems="center"
-      css={{ padding: 20, gap: 12 }}
+      p={5}
+      gap={3}
     >
       <Stack
         direction="row"

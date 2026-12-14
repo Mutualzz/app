@@ -71,18 +71,12 @@ export const StaffChangelogComposer = observer(
     ] as const;
 
     return (
-      <Stack
-        direction="column"
-        flex={1}
-        minHeight={0}
-        overflow="auto"
-        css={{ padding: 20 }}
-      >
+      <Stack direction="column" flex={1} minHeight={0} overflow="auto" p={5}>
         <div
           css={{
             display: "grid",
             gridTemplateColumns: "minmax(0, 1fr)",
-            gap: 24,
+            gap: theme.spacing(6),
             alignItems: "start",
             [theme.breakpoints.up("lg")]: {
               gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)"

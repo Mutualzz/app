@@ -53,15 +53,15 @@ export const ThemeRow = ({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      css={{
+      css={(appTheme) => ({
         appearance: "none",
         position: "relative",
         display: "flex",
         alignItems: "center",
-        gap: 8,
+        gap: appTheme.spacing(2),
         width: "100%",
         height: 40,
-        padding: `0 ${onDelete ? 40 : 12}px 0 16px`,
+        padding: `0 ${onDelete ? "40px" : appTheme.spacing(3)} 0 ${appTheme.spacing(4)}`,
         overflow: "hidden",
         border: `1px solid ${mixTransparent(typographyColorVar("primary"), 16)}`,
         borderRadius: 6,
@@ -83,7 +83,7 @@ export const ThemeRow = ({
           outline: `2px solid ${themeColorVar("primary")}`,
           outlineOffset: 2
         }
-      }}
+      })}
     >
       {theme && (
         <span
@@ -233,11 +233,11 @@ export const ThemeList = observer(
 
     const grid = (children: ReactNode) => (
       <div
-        css={{
+        css={(theme) => ({
           display: "grid",
           gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
-          gap: 10
-        }}
+          gap: theme.spacing(2.5)
+        })}
       >
         {children}
       </div>
@@ -301,8 +301,8 @@ export const ThemeList = observer(
         <Stack
           direction="column"
           spacing={5}
+          p={1}
           css={{
-            padding: 4,
             ...(height ? { maxHeight: height, overflowY: "auto" } : {})
           }}
         >

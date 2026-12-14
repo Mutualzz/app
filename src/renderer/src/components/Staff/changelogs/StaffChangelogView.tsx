@@ -79,7 +79,7 @@ export const StaffChangelogView = observer(
           minHeight={0}
           overflow="auto"
           alignItems="center"
-          css={{ padding: 20 }}
+          p={5}
         >
           <Paper
             p={0}

@@ -11,14 +11,14 @@ interface Props {
 export const SpaceSettingsIdentity = observer(({ space }: Props) => {
   const { categories, navigate } = useSettings();
   const canOpenProfile = categories.some((category) =>
-    category.pages.some((page) => page.id === "profile")
+    category.pages.some((page) => page.id === "overview")
   );
 
   return (
     <SettingsIdentityCard
       icon={<SpaceIcon space={space} size={44} />}
       title={space.name}
-      onClick={canOpenProfile ? () => navigate("profile") : undefined}
+      onClick={canOpenProfile ? () => navigate("overview") : undefined}
     />
   );
 });

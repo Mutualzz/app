@@ -4,7 +4,7 @@ import {
   resolveProfileBackgroundFill,
   resolveProfileBlockCornerRadius
 } from "@mutualzz/ui-core";
-import { Typography } from "@mutualzz/ui-web";
+import { Typography, useTheme } from "@mutualzz/ui-web";
 import { PlayCircleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,7 @@ export const ProfileEmbedBlockView = observer(
     interactive: boolean;
   }) => {
     const { t } = useTranslation("settings");
+    const { theme } = useTheme();
     const cornerRadius = resolveProfileBlockCornerRadius(block, "desktop");
     const customBackground = block.backgroundColor?.trim() || null;
 
@@ -40,7 +41,7 @@ export const ProfileEmbedBlockView = observer(
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          gap: 6
+          gap: theme.spacing(1.5)
         }}
       >
         {embedUrl ? (

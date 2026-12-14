@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
@@ -38,6 +39,7 @@ export const ThemeCreatorLibraryActions = observer(({ ownedByUser }: Props) => {
     try {
       await task();
     } catch (error) {
+      if (isSafetyFilterError(error)) return;
       toast.error(
         error instanceof Error
           ? error.message

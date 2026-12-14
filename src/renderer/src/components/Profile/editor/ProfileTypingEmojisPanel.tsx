@@ -52,14 +52,25 @@ const toExpressionSlot = (expression: Expression): APITypingEmoji => ({
   spaceId: expression.spaceId ?? null
 });
 
-interface SlotButtonProps {
+interface EmojiSlotButtonProps {
   slot: APITypingEmoji | null;
   label: string;
   emojiFilter: (expression: Expression) => boolean;
   onPick: (slot: APITypingEmoji) => void;
+  variant?: "outlined" | "plain";
+  buttonSize?: string;
+  placement?: "left" | "right" | "top" | "bottom";
 }
 
-const SlotButton = ({ slot, label, emojiFilter, onPick }: SlotButtonProps) => {
+export const EmojiSlotButton = ({
+  slot,
+  label,
+  emojiFilter,
+  onPick,
+  variant = "outlined",
+  buttonSize = "2.5rem",
+  placement = "left"
+}: EmojiSlotButtonProps) => {
   const [activeTab, setActiveTab] = useState<"emoji" | "gifs" | "stickers">(
     "emoji"
   );
@@ -70,10 +81,10 @@ const SlotButton = ({ slot, label, emojiFilter, onPick }: SlotButtonProps) => {
       trigger={
         <Tooltip content={label}>
           <IconButton
-            variant="outlined"
+            variant={variant}
             color="neutral"
             aria-label={label}
-            css={{ width: "2.5rem", height: "2.5rem", flexShrink: 0 }}
+            css={{ width: buttonSize, height: buttonSize, flexShrink: 0 }}
           >
             {source ? (
               <img
@@ -90,7 +101,7 @@ const SlotButton = ({ slot, label, emojiFilter, onPick }: SlotButtonProps) => {
           </IconButton>
         </Tooltip>
       }
-      placement="left"
+      placement={placement}
     >
       <EmojiPicker
         onSelectEmoji={(pickerEmoji, skinTone) => {
@@ -153,8 +164,8 @@ export const ProfileTypingEmojisPanel = observer(
             borderRadius={9999}
             css={{
               backgroundColor: theme.colors.success,
-              padding: "6px 10px",
-              gap: value ? 4 : 5,
+              padding: `${theme.spacing(1.5)} ${theme.spacing(2.5)}`,
+              gap: theme.spacing(value ? 1 : 1.25),
               minHeight: 30
             }}
           >
@@ -181,7 +192,7 @@ export const ProfileTypingEmojisPanel = observer(
         </Stack>
         <Stack direction="row" spacing={0.75}>
           {[0, 1, 2].map((index) => (
-            <SlotButton
+            <EmojiSlotButton
               key={index}
               slot={value?.[index] ?? null}
               label={t("profile.inspector.appearance.typingEmojisSlot", {
@@ -193,7 +204,7 @@ export const ProfileTypingEmojisPanel = observer(
           ))}
         </Stack>
         {value && (
-          <Stack direction="row" flexWrap="wrap" css={{ gap: 6 }}>
+          <Stack direction="row" flexWrap="wrap" spacing={1.5}>
             {TYPING_EMOJI_ANIMATIONS.map((option) => {
               const selected = (animation ?? "bounce") === option;
               return (

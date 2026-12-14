@@ -102,8 +102,8 @@ const LayerRow = ({
       css={{
         display: "flex",
         alignItems: "center",
-        gap: 6,
-        padding: "4px 6px",
+        gap: theme.spacing(1.5),
+        padding: `${theme.spacing(1)} ${theme.spacing(1.5)}`,
         borderRadius: 8,
         cursor: "pointer",
         userSelect: "none",

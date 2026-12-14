@@ -80,15 +80,15 @@ export const SettingsSidebar = ({
       </Stack>
       <nav
         aria-label={label}
-        css={{
+        css={(theme) => ({
           flex: 1,
           minHeight: 0,
           overflowY: "auto",
-          padding: 12,
+          padding: theme.spacing(3),
           display: "flex",
           flexDirection: "column",
-          gap: 18
-        }}
+          gap: theme.spacing(4.5)
+        })}
       >
         {categories.map((category) => (
           <NavGroup

@@ -24,7 +24,7 @@ export const SpaceSettingsModal = observer(({ space, redirectTo }: Props) => {
   return (
     <SettingsModalFrame
       label={t("chrome.spaceSettings")}
-      categories={getSpaceSettingsCategories(space)}
+      categories={getSpaceSettingsCategories(space, app.account?.id ?? null)}
       initialAddress={redirectTo}
       identity={<SpaceSettingsIdentity space={space} />}
       footer={

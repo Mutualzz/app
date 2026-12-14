@@ -62,11 +62,7 @@ export const SpaceThemeSettings = observer(
 
     return (
       <SettingsCard spacing={2.5}>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="center"
-        >
+        <Stack spacing={1.25} alignItems="center">
           <Typography level="body-lg" fontWeight="bold">
             {tSettings("appearance.themes")}
           </Typography>

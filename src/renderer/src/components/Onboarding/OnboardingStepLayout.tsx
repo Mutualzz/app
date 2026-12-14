@@ -74,12 +74,12 @@ export const OnboardingStepLayout = ({
 
         {children && (
           <div
-            css={{
+            css={(theme) => ({
               minHeight: 0,
-              margin: "0 -12px",
-              padding: "4px 12px",
+              margin: `0 calc(${theme.spacing(3)} * -1)`,
+              padding: `${theme.spacing(1)} ${theme.spacing(3)}`,
               overflowY: "auto"
-            }}
+            })}
           >
             {children}
           </div>

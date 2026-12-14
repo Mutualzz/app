@@ -18,9 +18,9 @@ const ActionPill = styled("button")<{ active?: boolean }>(
   ({ theme, active }) => ({
     display: "inline-flex",
     alignItems: "center",
-    gap: 6,
+    gap: theme.spacing(1.5),
     height: 28,
-    padding: "0 8px",
+    padding: `0 ${theme.spacing(2)}`,
     borderRadius: 8,
     color: active ? theme.colors.primary : "inherit",
     border: `1px solid ${

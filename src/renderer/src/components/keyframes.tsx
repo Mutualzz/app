@@ -1,5 +1,11 @@
 import { keyframes } from "@emotion/react";
 
+export const shakeAnimation = keyframes`
+    0%, 100% { transform: translateX(0); }
+    15%, 55% { transform: translateX(-6px); }
+    35%, 75% { transform: translateX(6px); }
+`;
+
 export const typingDotAnimation = keyframes`
     0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
     30% { transform: translateY(-3px); opacity: 1; }

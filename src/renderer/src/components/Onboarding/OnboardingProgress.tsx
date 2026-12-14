@@ -27,15 +27,15 @@ export const OnboardingProgress = ({
         current: currentIndex + 1,
         total: steps.length
       })}
-      css={{
+      css={(theme) => ({
         display: "flex",
         justifyContent: "space-between",
-        gap: 16,
+        gap: theme.spacing(4),
         overflowX: "auto",
         scrollbarWidth: "none",
         whiteSpace: "nowrap",
         fontSize: 14
-      }}
+      })}
     >
       {steps.map((step, index) => {
         const isCurrent = index === currentIndex;
@@ -45,15 +45,15 @@ export const OnboardingProgress = ({
             key={step}
             role="listitem"
             aria-current={isCurrent ? "step" : undefined}
-            css={{
-              paddingBottom: 4,
+            css={(theme) => ({
+              paddingBottom: theme.spacing(1),
               borderBottom: `2px solid ${isCurrent ? themeColorVar("primary") : "transparent"}`,
               fontWeight: isCurrent ? 700 : 500,
               color:
                 index <= currentIndex
                   ? typographyColorVar("primary")
                   : mixTransparent(typographyColorVar("primary"), 45)
-            }}
+            })}
           >
             {t(`onboarding.steps.${step}.title`)}
           </div>

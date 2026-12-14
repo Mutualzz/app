@@ -109,6 +109,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       emojiPicker = true,
       gifPicker = true,
       stickerPicker = true,
+      gifTab = gifPicker,
+      stickerTab = stickerPicker,
       timestampPicker = true,
       mentions = true,
       singleLine = false,
@@ -772,6 +774,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
                 emojiPicker={emojiPicker}
                 gifPicker={gifPicker}
                 stickerPicker={stickerPicker}
+                gifTab={gifTab}
+                stickerTab={stickerTab}
                 timestampPicker={timestampPicker}
               />
             )}

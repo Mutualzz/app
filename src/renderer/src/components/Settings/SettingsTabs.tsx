@@ -4,7 +4,7 @@ import {
   themeColorVar,
   typographyColorVar
 } from "@mutualzz/ui-core";
-import { Stack } from "@mutualzz/ui-web";
+import { Stack, useTheme } from "@mutualzz/ui-web";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
 
 export interface SettingsTab<TId extends string> {
@@ -22,7 +22,6 @@ interface Props<TId extends string> {
 const tabStyles: CSSObject = {
   appearance: "none",
   border: "none",
-  padding: "7px 14px",
   borderRadius: 9,
   fontFamily: "inherit",
   fontSize: 14,
@@ -40,6 +39,7 @@ export const SettingsTabs = <TId extends string>({
   current,
   onChange
 }: Props<TId>) => {
+  const { theme } = useTheme();
   const listRef = useRef<HTMLDivElement>(null);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -79,6 +79,7 @@ export const SettingsTabs = <TId extends string>({
             onClick={() => onChange(tab.id)}
             css={{
               ...tabStyles,
+              padding: `${theme.spacing(1.75)} ${theme.spacing(3.5)}`,
               fontWeight: selected ? 700 : 500,
               color: typographyColorVar(selected ? "primary" : "secondary"),
               backgroundColor: selected

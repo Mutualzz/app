@@ -62,7 +62,9 @@ export const UserSettingsFooter = observer(() => {
         alignItems="center"
         pt={1}
         px={1}
-        css={{ flexWrap: "wrap", columnGap: 10, rowGap: 4 }}
+        columnGap={2.5}
+        rowGap={1}
+        css={{ flexWrap: "wrap" }}
       >
         {footerLinks.map((footerLink) => (
           <Link

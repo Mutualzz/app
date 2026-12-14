@@ -26,7 +26,7 @@ import {
   type UserFlags
 } from "@mutualzz/bitfield";
 import type { APIBadgeSettings } from "@mutualzz/types";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   DotsSixVerticalIcon,
   EyeIcon,
@@ -53,6 +53,7 @@ interface BadgeRowProps {
 
 const BadgeRow = ({ badge, hidden, onToggleHidden }: BadgeRowProps) => {
   const { t } = useTranslation(["settings", "common"]);
+  const { theme } = useTheme();
   const {
     attributes,
     listeners,
@@ -76,8 +77,8 @@ const BadgeRow = ({ badge, hidden, onToggleHidden }: BadgeRowProps) => {
       css={{
         display: "flex",
         alignItems: "center",
-        gap: 8,
-        padding: "4px 6px",
+        gap: theme.spacing(2),
+        padding: `${theme.spacing(1)} ${theme.spacing(1.5)}`,
         borderRadius: 6,
         cursor: "grab",
         zIndex: isDragging ? 1 : undefined,
@@ -110,7 +111,7 @@ const BadgeRow = ({ badge, hidden, onToggleHidden }: BadgeRowProps) => {
         <Tooltip content={t("profile.inspector.appearance.badges.alwaysShown")}>
           <span
             aria-label={t("profile.inspector.appearance.badges.alwaysShown")}
-            css={{ display: "flex", padding: 4, opacity: 0.5 }}
+            css={{ display: "flex", padding: theme.spacing(1), opacity: 0.5 }}
           >
             <LockSimpleIcon size={14} />
           </span>

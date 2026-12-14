@@ -4,7 +4,7 @@ import {
   themeColorVar,
   typographyColorVar
 } from "@mutualzz/ui-core";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -29,13 +29,14 @@ export const SettingsIdentityCard = ({
   accentColor,
   onClick
 }: Props) => {
+  const { theme } = useTheme();
   const cardStyles: CSSObject = {
     display: "flex",
     alignItems: "center",
-    gap: 12,
+    gap: theme.spacing(3),
     width: "100%",
     minWidth: 0,
-    padding: 12,
+    padding: theme.spacing(3),
     border: "none",
     borderRadius: 10,
     textAlign: "left",

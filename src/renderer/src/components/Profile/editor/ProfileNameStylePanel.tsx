@@ -47,8 +47,8 @@ const EffectButton = ({
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: 4,
-        padding: "8px 4px",
+        gap: theme.spacing(1),
+        padding: `${theme.spacing(2)} ${theme.spacing(1)}`,
         borderRadius: 8,
         cursor: "pointer",
         background: "transparent",
@@ -150,11 +150,11 @@ export const ProfileNameStylePanel = observer(
           onReset={effect ? () => update({ effect: null }) : undefined}
         >
           <div
-            css={{
+            css={(theme) => ({
               display: "grid",
               gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-              gap: 4
-            }}
+              gap: theme.spacing(1)
+            })}
           >
             <EffectButton
               label={t("profile.inspector.appearance.effects.none")}

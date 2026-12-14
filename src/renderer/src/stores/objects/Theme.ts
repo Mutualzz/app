@@ -75,7 +75,7 @@ export class Theme implements Partial<MzTheme> {
 
   constructor(
     private readonly app: AppStore,
-    theme: APITheme | MzTheme,
+    theme: APITheme | MzTheme
   ) {
     this.id = theme.id;
     this.name = theme.name;
@@ -105,7 +105,8 @@ export class Theme implements Partial<MzTheme> {
     this.authorId = "authorId" in theme ? theme.authorId : undefined;
     this.spaceId = "spaceId" in theme ? (theme.spaceId ?? null) : null;
     if ("visibility" in theme) this.applyLibraryFields(theme);
-    if ("author" in theme && theme.author) this._author = this.app.users.add(theme.author);
+    if ("author" in theme && theme.author)
+      this._author = this.app.users.add(theme.author);
 
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -134,8 +135,7 @@ export class Theme implements Partial<MzTheme> {
   static resolveBackgroundVideoUrl(
     theme: APITheme | MzTheme | Theme
   ): string | null {
-    const hash =
-      "backgroundImage" in theme ? theme.backgroundImage : null;
+    const hash = "backgroundImage" in theme ? theme.backgroundImage : null;
     if (!hash || !hash.startsWith("a_") || !theme.id) return null;
     return REST.makeCDNUrl(CDNRoutes.themeBackgroundVideo(theme.id, hash));
   }
@@ -146,8 +146,7 @@ export class Theme implements Partial<MzTheme> {
     if ("backgroundImageUrl" in theme && theme.backgroundImageUrl)
       return theme.backgroundImageUrl;
     if (theme instanceof Theme) return theme.backgroundImageUrl;
-    const hash =
-      "backgroundImage" in theme ? theme.backgroundImage : null;
+    const hash = "backgroundImage" in theme ? theme.backgroundImage : null;
     if (!hash) return null;
     const animated = hash.startsWith("a_");
     return REST.makeCDNUrl(
@@ -164,23 +163,21 @@ export class Theme implements Partial<MzTheme> {
   static toEmotion(theme: APITheme | MzTheme | Theme): MzTheme {
     const toMergeWith = theme.type === "dark" ? baseDarkTheme : baseLightTheme;
 
-    const themeToUse = toJS(theme);
+    const themeToUse = { ...toJS(theme) };
+    delete (themeToUse as { app?: AppStore }).app;
 
     return {
       ...toMergeWith,
       ...themeToUse,
       backgroundImage:
-        "backgroundImage" in themeToUse
-          ? themeToUse.backgroundImage
-          : null,
+        "backgroundImage" in themeToUse ? themeToUse.backgroundImage : null,
       backgroundImageUrl: Theme.resolveBackgroundImageUrl(theme),
       backgroundVideoUrl: Theme.resolveBackgroundVideoUrl(theme),
       wallpaper: resolveWallpaperSettings({
         ...toMergeWith,
         ...themeToUse,
         type: themeToUse.type ?? toMergeWith.type,
-        wallpaper:
-          "wallpaper" in themeToUse ? themeToUse.wallpaper : null,
+        wallpaper: "wallpaper" in themeToUse ? themeToUse.wallpaper : null
       } as MzTheme),
       colors: {
         ...toMergeWith.colors,
@@ -192,7 +189,7 @@ export class Theme implements Partial<MzTheme> {
         fontFamily: themeToUse.typography?.fontFamily
           ? resolveFontFamilyCss(
               extractPrimaryFontFamily(themeToUse.typography.fontFamily) ??
-                themeToUse.typography.fontFamily,
+                themeToUse.typography.fontFamily
             )
           : toMergeWith.typography.fontFamily,
         colors: {

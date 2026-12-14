@@ -61,12 +61,12 @@ const PostListFooter = ({ context }: { context: PostListContext }) => {
   if (context.isLoading || context.isFetchingMore)
     return (
       <div
-        css={{
+        css={(theme) => ({
           width: "100%",
           maxWidth: FEED_COLUMN_MAX_WIDTH,
           margin: "0 auto",
-          paddingBottom: 12
-        }}
+          paddingBottom: theme.spacing(3)
+        })}
       >
         <PostListSkeleton
           label={context.loadingLabel}
@@ -174,12 +174,12 @@ export const PostList = observer(({ variant, showComposer }: Props) => {
       components={{ Footer: PostListFooter, EmptyPlaceholder: PostListEmpty }}
       itemContent={(_, post) => (
         <div
-          css={{
+          css={(theme) => ({
             width: "100%",
             maxWidth: FEED_COLUMN_MAX_WIDTH,
             margin: "0 auto",
-            paddingBottom: 12
-          }}
+            paddingBottom: theme.spacing(3)
+          })}
         >
           {post.attachments.length > 0 ? (
             <MediaPostCard post={post} />

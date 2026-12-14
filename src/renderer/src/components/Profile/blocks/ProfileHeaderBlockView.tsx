@@ -219,10 +219,10 @@ export const ProfileHeaderBlockView = observer(
                   flex={1}
                   minHeight={0}
                   level="body-sm"
+                  mt={1}
                   css={{
                     overflowY: "auto",
-                    fontSize: "var(--pcf-sm)",
-                    marginTop: 4
+                    fontSize: "var(--pcf-sm)"
                   }}
                 >
                   <ProfileMarkdownContent value={bio} />

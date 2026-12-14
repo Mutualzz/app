@@ -6,7 +6,6 @@ import {
 import { observer } from "mobx-react-lite";
 import { useAppStore } from "@hooks/useStores";
 import { Typography, useTheme } from "@mutualzz/ui-web";
-import { Paper } from "@components/Paper";
 import { useTranslation } from "react-i18next";
 import { UserTypingTrio } from "@components/UserTypingTrio";
 import { resolveTypingText } from "@utils/typingEmojis";
@@ -85,21 +84,15 @@ export const TypingIndicator = observer(
     const text = interpolateNodes(template, [...styledNames, ...customTexts]);
 
     return (
-      <Paper
-        borderTopLeftRadius={6}
-        borderTopRightRadius={6}
-        elevation={app.settings?.preferEmbossed ? 5 : 1}
-        p={1.25}
-        alignItems="center"
-        spacing={0.75}
+      <Typography
+        textColor="secondary"
+        css={{
+          minWidth: 0,
+          fontSize: "calc(1em * var(--chat-font-scale, 1))"
+        }}
       >
-        <Typography
-          textColor="secondary"
-          css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}
-        >
-          {text}
-        </Typography>
-      </Paper>
+        {text}
+      </Typography>
     );
   }
 );

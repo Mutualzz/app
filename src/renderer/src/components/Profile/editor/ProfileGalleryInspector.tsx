@@ -202,11 +202,11 @@ export const ProfileGalleryInspector = observer(
       <Stack direction="column" spacing={2}>
         <ProfileInspectorField label={t("profile.inspector.gallery.layout")}>
           <div
-            css={{
+            css={(theme) => ({
               display: "grid",
               gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gap: 6
-            }}
+              gap: theme.spacing(1.5)
+            })}
           >
             {PROFILE_GALLERY_LAYOUTS.map((layout: ProfileGalleryLayout) => {
               const selected = (block.layout ?? "grid") === layout;
@@ -242,11 +242,11 @@ export const ProfileGalleryInspector = observer(
             >
               <SortableContext items={sortIds} strategy={rectSortingStrategy}>
                 <div
-                  css={{
+                  css={(theme) => ({
                     display: "grid",
                     gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                    gap: 6
-                  }}
+                    gap: theme.spacing(1.5)
+                  })}
                 >
                   {block.images.map((image, index) => (
                     <GalleryThumbnail

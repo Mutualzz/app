@@ -10,7 +10,7 @@ import {
 } from "@components/Profile/shared/profileLink.utils";
 import type { ProfileLinksBlock } from "@mutualzz/types";
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Paper } from "@renderer/components/Paper";
 import { useAppStore } from "@renderer/hooks/useStores";
@@ -22,6 +22,7 @@ interface Props {
 
 export const ProfileLinksBlockView = ({ block }: Props) => {
   const { t } = useTranslation("settings");
+  const { theme } = useTheme();
   const app = useAppStore();
   const links = block.links.filter(
     (link) => link.label.trim() && link.url.trim()
@@ -64,8 +65,8 @@ export const ProfileLinksBlockView = ({ block }: Props) => {
             css={{
               display: "flex",
               alignItems: "center",
-              gap: 10,
-              padding: "8px 10px",
+              gap: theme.spacing(2.5),
+              padding: `${theme.spacing(2)} ${theme.spacing(2.5)}`,
               borderRadius: 10,
               textDecoration: "none",
               color: "inherit",

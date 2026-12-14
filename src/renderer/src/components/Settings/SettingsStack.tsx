@@ -14,7 +14,7 @@ interface Props {
 }
 
 const ACTIVE_OFFSET = 96;
-const SECTION_DIVIDER_SPACE = 24;
+const SECTION_DIVIDER_SPACE = 6;
 const UNLOCK_EVENTS = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 const getSections = (scrollParent: HTMLElement) => [
@@ -101,16 +101,16 @@ export const SettingsStack = observer(({ location, renderPage }: Props) => {
             key={subcategory.id}
             data-settings-section={subcategory.id}
             aria-labelledby={titleId}
-            css={{
+            css={(theme) => ({
               display: "flex",
               flexDirection: "column",
-              gap: 12,
+              gap: theme.spacing(3),
               ...(index > 0 && {
-                marginTop: SECTION_DIVIDER_SPACE,
-                paddingTop: SECTION_DIVIDER_SPACE,
+                marginTop: theme.spacing(SECTION_DIVIDER_SPACE),
+                paddingTop: theme.spacing(SECTION_DIVIDER_SPACE),
                 borderTop: `1px solid ${mixTransparent(typographyColorVar("primary"), 12)}`
               })
-            }}
+            })}
           >
             <Stack direction="column" spacing={0.5}>
               <Typography id={titleId} level="title-md" fontWeight={700}>

@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
 import { DiscordImportLink } from "@components/Space/DiscordImportLink";
 import { Link } from "@components/Link";
@@ -88,6 +89,7 @@ export const SpaceCreate = observer(({ setCreating, stayOnPage }: Props) => {
       closeModal();
     },
     onError: (err: HttpException) => {
+      if (isSafetyFilterError(err)) return;
       setError(
         err.errors?.[0].message ?? err.message ?? tSpace("profile.genericError")
       );

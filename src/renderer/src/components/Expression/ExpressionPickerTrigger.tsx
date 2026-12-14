@@ -17,6 +17,8 @@ interface Props {
   emojiPicker?: boolean;
   gifPicker?: boolean;
   stickerPicker?: boolean;
+  gifTab?: boolean;
+  stickerTab?: boolean;
   timestampPicker?: boolean;
 }
 
@@ -24,6 +26,8 @@ export const ExpressionPickerTrigger = ({
   emojiPicker,
   gifPicker,
   stickerPicker,
+  gifTab = gifPicker,
+  stickerTab = stickerPicker,
   timestampPicker
 }: Props) => {
   const { t } = useTranslation("chat");
@@ -141,6 +145,8 @@ export const ExpressionPickerTrigger = ({
               onSelectSticker={handleSelectSticker}
               activeTab={activeTab}
               onTabChange={setActiveTab}
+              disableGif={!gifTab}
+              disableStickers={!stickerTab}
             />
           </div>
         </Portal>

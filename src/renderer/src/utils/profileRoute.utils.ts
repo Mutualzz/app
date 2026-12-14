@@ -10,7 +10,7 @@ async function fetchWithAuth(path: string) {
 
   if (typeof localStorage !== "undefined") {
     const token = localStorage.getItem("token");
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (token) headers.Authorization = token;
   }
 
   return fetch(REST.makeAPIUrl(path), { headers });

@@ -12,6 +12,7 @@ out
 *.tsbuildinfo
 
 resources/mediaremote
+resources/updater
 
 .tanstack
 

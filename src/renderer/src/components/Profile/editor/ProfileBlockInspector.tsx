@@ -1,3 +1,4 @@
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import {
@@ -248,6 +249,7 @@ export const ProfileBlockInspector = observer(
         onSuccess(hash);
         toast.success(t("profile.inspector.assetUploaded", { label }));
       } catch (error) {
+        if (isSafetyFilterError(error)) return;
         toast.error(
           getApiErrorMessage(
             error,

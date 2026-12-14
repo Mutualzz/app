@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import type { ToastContentProps } from "react-toastify";
 import { type Message } from "@stores/objects/Message";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useNavigate } from "@tanstack/react-router";
 import { ChannelType } from "@mutualzz/types";
@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 
 export const MessageToast = observer(
   ({ data: message, closeToast }: ToastContentProps<Message>) => {
+    const { theme } = useTheme();
     const { t } = useTranslation("chat");
     const navigate = useNavigate();
 
@@ -90,11 +91,11 @@ export const MessageToast = observer(
               <Typography
                 textColor="muted"
                 level="body-sm"
-                style={{ marginTop: 6 }}
+                style={{ marginTop: theme.spacing(1.5) }}
               >
                 {t("toast.onlyMentioned")}
               </Typography>
-              <Stack direction="row" spacing={0.5} style={{ marginTop: 8 }}>
+              <Stack direction="row" spacing={0.5} mt={2}>
                 <Link
                   textColor="accent"
                   onClick={navigateToChannel}
@@ -110,13 +111,13 @@ export const MessageToast = observer(
                 role="preview"
                 value={preview}
                 css={{
-                  marginTop: 6,
+                  marginTop: theme.spacing(1.5),
                   whiteSpace: "pre-wrap",
                   wordBreak: "break-word",
                   maxWidth: "100%"
                 }}
               />
-              <Stack direction="row" spacing={0.5} style={{ marginTop: 8 }}>
+              <Stack direction="row" spacing={0.5} mt={2}>
                 <Link
                   textColor="accent"
                   onClick={navigateToChannel}
@@ -127,12 +128,12 @@ export const MessageToast = observer(
               </Stack>
             </>
           ) : (
-            <Stack direction="column" style={{ marginTop: 6 }}>
+            <Stack direction="column" mt={1.5}>
               <MarkdownRenderer
                 role="preview"
                 value={contentWithoutMentions || ""}
               />
-              <Stack direction="row" spacing={0.5} style={{ marginTop: 8 }}>
+              <Stack direction="row" spacing={0.5} mt={2}>
                 <Link
                   textColor="accent"
                   onClick={navigateToChannel}

@@ -257,11 +257,11 @@ export const ProfileBlockAppearanceInspector = observer(
                 }
               >
                 <div
-                  css={{
+                  css={(theme) => ({
                     display: "grid",
                     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                    gap: 6
-                  }}
+                    gap: theme.spacing(1.5)
+                  })}
                 >
                   {[NO_TEXT_EFFECT, ...DISPLAY_NAME_EFFECTS].map(
                     (textEffect) => {
@@ -480,11 +480,11 @@ export const ProfileBlockAppearanceInspector = observer(
             }
           >
             <div
-              css={{
+              css={(theme) => ({
                 display: "grid",
                 gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                gap: 6
-              }}
+                gap: theme.spacing(1.5)
+              })}
             >
               {[NO_ENTRANCE, ...PROFILE_BLOCK_ENTRANCES].map((entrance) => {
                 const selected = (current.entrance ?? NO_ENTRANCE) === entrance;
