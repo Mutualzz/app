@@ -24,8 +24,8 @@ export function PermissionEditorControls({
   const { t } = useTranslation("space");
   const [jumpValue, setJumpValue] = useState("");
 
-  const handleSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") onSearchChange("");
+  const handleSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") onSearchChange("");
   };
 
   const handleCategoryJump = (value: string | number | (string | number)[]) => {
@@ -36,15 +36,22 @@ export function PermissionEditorControls({
   };
 
   return (
-    <Stack direction="row" spacing={10}>
+    <Stack
+      direction="row"
+      alignItems="center"
+      spacing={3}
+      flex={1}
+      minWidth={0}
+    >
       <InputDefault
         type="text"
         placeholder={t("roles.permissions.searchPlaceholder")}
         value={search}
-        onChange={(e) => onSearchChange(e.target.value)}
+        onChange={(event) => onSearchChange(event.target.value)}
         onKeyDown={handleSearchKey}
         startDecorator={<MagnifyingGlassIcon />}
         fullWidth
+        style={{ flex: 1, minWidth: 0 }}
       />
 
       {categories.length > 1 && (
@@ -52,7 +59,10 @@ export function PermissionEditorControls({
           placeholder={t("roles.permissions.jumpToCategory")}
           value={jumpValue}
           onValueChange={handleCategoryJump}
+          color="neutral"
+          variant="soft"
           size="sm"
+          style={{ width: "auto", flexShrink: 0 }}
         >
           {categories.map((category) => (
             <Option key={category.id} value={category.id}>
