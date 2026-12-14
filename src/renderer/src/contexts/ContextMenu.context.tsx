@@ -39,6 +39,7 @@ export type ContextMenuPayload =
   | { type: "channel-list"; space: Space; [key: string]: any }
   | { type: "channel"; space: Space; channel: Channel; [key: string]: any }
   | { type: "group-dm"; channel: Channel; [key: string]: any }
+  | { type: "thread"; thread: Channel; [key: string]: any }
   | {
       type: "user";
       user: User | AccountStore;
@@ -191,6 +192,8 @@ function getMenuId(menu: ContextMenuPayload): string {
       return `sticker-${menu.id}`;
     case "group-dm":
       return `group-dm-${menu.channel.id}`;
+    case "thread":
+      return `thread-${menu.thread.id}`;
     case "message":
       return generateMenuIDs.message(menu.message.channelId, menu.message.id);
     case "post":

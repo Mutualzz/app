@@ -22,7 +22,11 @@ import { useAppStore } from "@hooks/useStores";
 import { ChannelType } from "@mutualzz/types";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
-import { ArrowDownIcon, HashIcon } from "@phosphor-icons/react";
+import {
+  ArrowDownIcon,
+  ChatsCircleIcon,
+  HashIcon
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { jumpToChannelMessage } from "@utils/jumpToChannelMessage";
 import { IconButton } from "@components/IconButton";
@@ -72,6 +76,7 @@ const SpaceEndMessage = ({
   canReadHistory: boolean;
 }) => {
   const { t } = useTranslation("chat");
+  const isThread = channel?.isThread ?? false;
 
   return (
     <Stack direction="column" spacing={1} mt={4} mx={4}>
@@ -86,18 +91,30 @@ const SpaceEndMessage = ({
         display="flex"
         boxShadow="none"
       >
-        <HashIcon size={48} />
+        {isThread ? (
+          <ChatsCircleIcon size={48} weight="fill" />
+        ) : (
+          <HashIcon size={48} />
+        )}
       </Paper>
 
-      <Typography level="h1" fontWeight={700} my={2}>
-        <ChannelNameInText
-          name={channel?.name}
-          spaceId={channel?.spaceId}
-          format={(name) => t("empty.channel.welcome", { channel: name })}
-        />
-      </Typography>
+      {isThread ? (
+        <Typography level="h1" fontWeight={700} my={2}>
+          {channel?.name}
+        </Typography>
+      ) : (
+        <Typography level="h1" fontWeight={700} my={2}>
+          <ChannelNameInText
+            name={channel?.name}
+            spaceId={channel?.spaceId}
+            format={(name) => t("empty.channel.welcome", { channel: name })}
+          />
+        </Typography>
+      )}
 
-      {canReadHistory ? (
+      {canReadHistory && isThread ? (
+        <Typography textColor="secondary">{t("empty.thread.start")}</Typography>
+      ) : canReadHistory ? (
         <Typography textColor="secondary">
           <ChannelNameInText
             name={channel?.name}

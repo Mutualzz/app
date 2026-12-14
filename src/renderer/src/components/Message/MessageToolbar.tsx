@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { type QueuedMessage } from "@stores/objects/QueuedMessage";
 import {
   ArrowBendUpLeftIcon,
+  ChatsCircleIcon,
   PencilSimpleIcon,
   TrashIcon
 } from "@phosphor-icons/react";
@@ -26,6 +27,7 @@ import {
 import { Tooltip } from "../Tooltip";
 import { MessageReactionToolbar } from "./MessageReactionToolbar";
 import { useTranslation } from "react-i18next";
+import { useMessageThreadAction } from "@hooks/useMessageThreadAction";
 
 interface Props extends PropsWithChildren {
   message: Message | QueuedMessage;
@@ -40,6 +42,23 @@ interface ToolbarContentProps extends Props {
   toolbarRef: RefObject<HTMLDivElement | null>;
   onReplyClick: (message: Message) => void;
 }
+
+const ThreadToolbarButton = observer(({ message }: { message: Message }) => {
+  const threadAction = useMessageThreadAction(message);
+  if (!threadAction) return null;
+  return (
+    <Tooltip offset={16} content={threadAction.label}>
+      <IconButton
+        onClick={threadAction.run}
+        variant="plain"
+        size="sm"
+        aria-label={threadAction.label}
+      >
+        <ChatsCircleIcon weight="fill" />
+      </IconButton>
+    </Tooltip>
+  );
+});
 
 const ToolbarContent = observer(
   ({
@@ -112,6 +131,7 @@ const ToolbarContent = observer(
               </IconButton>
             </Tooltip>
           )}
+          {isSent && <ThreadToolbarButton message={message} />}
           {message.author?.id === app.account?.id && isSent && (
             <Tooltip offset={16} content={t("actions.edit")}>
               <IconButton
@@ -304,8 +324,8 @@ export const MessageToolbar = observer(
                 pickerRef={pickerRef as any}
                 onSelectEmoji={handleSelectEmoji}
                 onSelectCustomEmoji={handleSelectCustomEmoji}
-                onSelectGif={closePicker}
-                onSelectSticker={closePicker}
+                disableGif
+                disableStickers
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
               />

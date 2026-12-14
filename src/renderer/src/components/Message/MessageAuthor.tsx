@@ -1,4 +1,5 @@
 import { RoleIcon } from "@components/Role/RoleIcon";
+import { Tooltip } from "@components/Tooltip";
 import {
   UserDisplayName,
   withRoleNameStyle
@@ -12,10 +13,24 @@ import {
   isSystemUser
 } from "@mutualzz/client";
 import { observer } from "mobx-react-lite";
-import type { ColorLike } from "@mutualzz/ui-core";
+import { formatColor, styled, type ColorLike } from "@mutualzz/ui-core";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@hooks/useStores";
 import { UserProfilePopoutTrigger } from "../Profile/popout/UserProfilePopoutTrigger";
+
+const OriginalPosterBadge = styled("span")(({ theme }) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  height: 16,
+  padding: `0 ${theme.spacing(1)}`,
+  borderRadius: 4,
+  fontSize: "0.65rem",
+  fontWeight: 700,
+  letterSpacing: "0.02em",
+  color: theme.colors.primary,
+  background: formatColor(theme.colors.primary, { alpha: 18, format: "hexa" }),
+  flexShrink: 0
+}));
 
 interface Props {
   message: MessageLike;
@@ -45,6 +60,9 @@ export const MessageAuthor = observer(({ message, space }: Props) => {
   }) as ColorLike;
   const displayName = member ? member.displayName : author.displayName;
   const pronouns = author.pronouns;
+  const channel = message.channel;
+  const isOriginalPoster =
+    !!channel?.isForumPost && channel.thread?.ownerId === message.authorId;
 
   return (
     <UserProfilePopoutTrigger placement="right" user={author}>
@@ -75,6 +93,13 @@ export const MessageAuthor = observer(({ message, space }: Props) => {
           </UserDisplayName>
         </Typography>
         <RoleIcon role={member?.iconRole} />
+        {isOriginalPoster && (
+          <Tooltip content={t("forum.originalPoster")}>
+            <OriginalPosterBadge>
+              {t("forum.originalPosterShort")}
+            </OriginalPosterBadge>
+          </Tooltip>
+        )}
         {pronouns ? (
           <>
             <Typography level="body-sm" textColor="muted">

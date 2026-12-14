@@ -7,6 +7,7 @@ import { ChannelIcon } from "@components/Channel/ChannelIcon";
 import { VoiceChannelHeader } from "@components/Channel/VoiceChannelHeader";
 import { VoiceMinecraftBadge } from "@components/Channel/VoiceChannelMemberRow";
 import { Paper as AppPaper } from "@components/Paper";
+import { PanelResizeBar } from "@components/PanelResizeBar";
 import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
 import {
@@ -19,21 +20,13 @@ import { Tooltip } from "@components/Tooltip";
 import { useModal } from "@contexts/Modal.context";
 import { useCallPage } from "@hooks/useCallPage";
 import { useAppStore } from "@hooks/useStores";
-import { dynamicElevation } from "@mutualzz/ui-core";
-import { IconSlot, Paper, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { IconSlot, Paper, Stack, Typography } from "@mutualzz/ui-web";
 import { ChatCircleIcon, UserPlusIcon } from "@phosphor-icons/react";
 import type { Channel } from "@stores/objects/Channel";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
-import { motion } from "motion/react";
-import {
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useRef
-} from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-
-const ResizeBar = motion.create("div");
 
 interface Props {
   channel: Channel;
@@ -44,10 +37,10 @@ export const VoiceChannelView = observer(
   ({ channel, showChat = false }: Props) => {
     const app = useAppStore();
     const navigate = useNavigate();
-    const { theme } = useTheme();
     const { t } = useTranslation("chat");
     const { openModal } = useModal();
     const messageInputRef = useRef<MessageInputHandle>(null);
+    const chatPanelRef = useRef<HTMLDivElement>(null);
 
     useCallPage(channel.id);
 
@@ -79,26 +72,6 @@ export const VoiceChannelView = observer(
         "invite-to-space",
         <SpaceInviteToSpaceModal channel={channel} />
       );
-
-    const startChatResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-      const startX = event.clientX;
-      const startWidth = app.voiceChatWidth;
-
-      event.currentTarget.setPointerCapture(event.pointerId);
-
-      const onMove = (moveEvent: PointerEvent) =>
-        app.setVoiceChatWidth(startWidth - (moveEvent.clientX - startX));
-
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-      };
-
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-    };
 
     return (
       <Stack flex={1} minWidth={0} minHeight={0}>
@@ -204,39 +177,28 @@ export const VoiceChannelView = observer(
 
         {showChat && (
           <>
-            <ResizeBar
-              onPointerDown={startChatResize}
-              style={{
-                width: 2,
-                marginLeft: -1,
-                marginRight: -1,
-                cursor: "col-resize",
-                flexShrink: 0,
-                touchAction: "none",
-                userSelect: "none",
-                backgroundColor: embossed
-                  ? dynamicElevation(theme.colors.surface, 3)
-                  : "transparent"
-              }}
-              whileHover={{
-                backgroundColor: dynamicElevation(
-                  theme.colors.surface,
-                  embossed ? 6 : 2
-                )
-              }}
-            />
             <Paper
+              ref={chatPanelRef}
               elevation={embossed ? 3 : 0}
               direction="column"
               borderTop="0 !important"
               borderRight="0 !important"
               borderBottom="0 !important"
               width={app.voiceChatWidth}
+              position="relative"
               css={{
                 flexShrink: 0,
-                minWidth: 0
+                minWidth: 0,
+                maxWidth: "50%"
               }}
             >
+              <PanelResizeBar
+                edge="left"
+                width={app.voiceChatWidth}
+                onResize={(width) => app.setVoiceChatWidth(width)}
+                onReset={() => app.resetVoiceChatWidth()}
+                measureParent
+              />
               <VoiceChannelHeader channel={channel} />
               <ChannelFileDropZone
                 channel={channel}

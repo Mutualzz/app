@@ -2,6 +2,7 @@ import type {
   APIAttachment,
   APICodedLink,
   APIMessage,
+  APIMessageThreadSummary,
   APIMessageEmbed,
   APIMessageMention,
   APIMessageReaction,
@@ -46,6 +47,7 @@ export class Message extends MessageBase {
 
   edited: boolean;
   pinned: boolean;
+  threadSummary: APIMessageThreadSummary | null;
 
   // We store this value to allow users edit their messages
   editing = false;
@@ -63,6 +65,7 @@ export class Message extends MessageBase {
     this.nonce = data.nonce;
     this.edited = data.edited ?? false;
     this.pinned = data.pinned ?? false;
+    this.threadSummary = data.thread ?? null;
 
     this.mentions = data.mentions ?? [];
 
@@ -94,6 +97,7 @@ export class Message extends MessageBase {
       reactions: observable.shallow,
       edited: observable,
       pinned: observable,
+      threadSummary: observable.ref,
       editing: observable,
       update: action.bound,
       setEditing: action.bound,
@@ -135,6 +139,7 @@ export class Message extends MessageBase {
 
     this.edited = message.edited ?? this.edited;
     this.pinned = message.pinned ?? this.pinned;
+    this.threadSummary = message.thread ?? this.threadSummary;
     this.type = message.type ?? this.type;
   }
 

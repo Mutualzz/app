@@ -30,12 +30,14 @@ import {
   ChatCircleIcon,
   GearIcon,
   LockIcon,
+  LockSimpleIcon,
   PlusIcon,
   UserPlusIcon
 } from "@phosphor-icons/react";
 import { ChannelSettingsModal } from "@components/ChannelSettings/ChannelSettingsModal";
 import { HoverRevealActions } from "../HoverRevealActions";
 import { UnreadIndicator } from "@components/UnreadIndicator";
+import { ChannelThreadRows } from "@components/Thread/ChannelThreadRows";
 import { useTranslation } from "react-i18next";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer/MarkdownRenderer";
 
@@ -253,6 +255,14 @@ export const ChannelListItem = observer(
                 spaceId={space.id}
               />
             </Typography>
+            {channel.isNsfwLocked && (
+              <IconSlot size={12}>
+                <LockSimpleIcon
+                  weight="fill"
+                  color={theme.typography.colors.secondary}
+                />
+              </IconSlot>
+            )}
             {isCategory && (
               <IconSlot size={12}>
                 <CaretRightIcon
@@ -380,6 +390,9 @@ export const ChannelListItem = observer(
             )}
           </Stack>
         </Paper>
+        {(channel.isTextChannel || channel.isForum) && (
+          <ChannelThreadRows space={space} parent={channel} />
+        )}
         {channel.isVoiceChannel && voiceStates.length > 0 && (
           <Stack
             mt={1.25}

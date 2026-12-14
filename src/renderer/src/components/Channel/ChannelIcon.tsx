@@ -1,5 +1,6 @@
 import { ChannelType } from "@mutualzz/types";
 import {
+  ChatsTeardropIcon,
   HashIcon,
   type IconProps,
   SpeakerSimpleHighIcon,
@@ -21,6 +22,9 @@ export const ChannelIcon = ({ voiceActive, type, ...props }: Props) => {
       ) : (
         <SpeakerSimpleHighIcon weight="fill" size={16} {...props} />
       );
+
+    case ChannelType.Forum:
+      return <ChatsTeardropIcon weight="fill" size={16} {...props} />;
 
     default:
       return null;

@@ -15,6 +15,7 @@ import { MessageContextMenu } from "@components/ContextMenu/MessageContextMenu";
 import { CommentContextMenu } from "@components/ContextMenu/CommentContextMenu";
 import { PostContextMenu } from "@components/ContextMenu/PostContextMenu";
 import { EditableContextMenu } from "@components/ContextMenu/EditableContextMenu";
+import { ThreadContextMenu } from "@components/ContextMenu/ThreadContextMenu";
 
 export const ContextMenuRoot = observer(() => {
   const { menu } = useMenu();
@@ -77,6 +78,13 @@ export const ContextMenuRoot = observer(() => {
       return (
         <Portal>
           <GroupDMContextMenu {...menu} />
+        </Portal>
+      );
+
+    case "thread":
+      return (
+        <Portal>
+          <ThreadContextMenu thread={menu.thread} />
         </Portal>
       );
 

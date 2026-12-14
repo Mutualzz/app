@@ -1,3 +1,4 @@
+import { useMessageThreadAction } from "@hooks/useMessageThreadAction";
 import { ContextMenu } from "@components/ContextMenu";
 import { ContextItem } from "@components/ContextItem";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
@@ -17,6 +18,7 @@ import {
   ArrowBendUpLeftIcon,
   ArrowRightIcon,
   BookmarkSimpleIcon,
+  ChatsCircleIcon,
   CopyIcon,
   FlagIcon,
   LinkIcon,
@@ -79,6 +81,8 @@ export const MessageContextMenu = observer(({ message }: Props) => {
   const canReport = !message.isMine;
   const isBookmarked = app.bookmarks.has(message.id);
   const canPin = message.canPin;
+
+  const threadAction = useMessageThreadAction(message);
 
   const canReact = !message.space
     ? true
@@ -237,6 +241,18 @@ export const MessageContextMenu = observer(({ message }: Props) => {
       </ContextItem>
 
       <ReminderSubmenu messageId={message.id} />
+
+      {threadAction && (
+        <ContextItem
+          endDecorator={<ChatsCircleIcon weight="fill" />}
+          onClick={() => {
+            threadAction.run();
+            clearMenu();
+          }}
+        >
+          {threadAction.label}
+        </ContextItem>
+      )}
     </>
   );
 

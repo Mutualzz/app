@@ -127,6 +127,7 @@ export class AppStore {
   onboardingSpaceId: string | null = null;
   queryClient: QueryClient;
   memberListVisible = true;
+  openThreadId: string | null = null;
   voiceChatVisible = false;
   dontShowLinkWarning = false;
   confirmDeletes = true;
@@ -135,6 +136,7 @@ export class AppStore {
   dmChannelListWidth = 320;
   feedSidebarWidth = 320;
   voiceChatWidth = 500;
+  threadPanelWidth = 440;
   dmCallViewHeight = 260;
   dmCallVideoHeight = 480;
   callPlayerCorner: CallPlayerCorner = "bottomRight";
@@ -196,6 +198,7 @@ export class AppStore {
         "feedSidebarWidth",
         "badgeColor",
         "voiceChatWidth",
+        "threadPanelWidth",
         "dmCallViewHeight",
         "dmCallVideoHeight",
         "callPlayerCorner",
@@ -447,6 +450,18 @@ export class AppStore {
     this.voiceChatWidth = Math.min(1000, Math.max(380, width));
   }
 
+  setThreadPanelWidth(width: number) {
+    this.threadPanelWidth = Math.min(900, Math.max(340, width));
+  }
+
+  resetThreadPanelWidth() {
+    this.threadPanelWidth = 440;
+  }
+
+  resetVoiceChatWidth() {
+    this.voiceChatWidth = 500;
+  }
+
   setDmCallViewHeight(height: number) {
     this.dmCallViewHeight = Math.min(560, Math.max(200, height));
   }
@@ -482,6 +497,10 @@ export class AppStore {
 
   toggleMemberList() {
     this.memberListVisible = !this.memberListVisible;
+  }
+
+  setOpenThreadId(threadId: string | null) {
+    this.openThreadId = threadId;
   }
 
   setMemberListVisible(visible: boolean) {

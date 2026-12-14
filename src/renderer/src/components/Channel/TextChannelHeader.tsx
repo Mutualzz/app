@@ -12,9 +12,18 @@ import { resolveWallpaperDivider } from "@mutualzz/ui-core";
 import type { Channel } from "@stores/objects/Channel";
 import { observer } from "mobx-react-lite";
 import { ChannelPinnedPopover } from "@components/Channel/ChannelPinnedPopover";
+import { ThreadsPopover } from "@components/Thread/ThreadsPopover";
 import { ChannelSearchPanel } from "@components/Channel/ChannelSearchPanel";
 import { IconButton } from "../IconButton";
-import { HashIcon, UsersIcon } from "@phosphor-icons/react";
+import {
+  CaretRightIcon,
+  ChatsCircleIcon,
+  ChatsTeardropIcon,
+  HashIcon,
+  LockKeyIcon,
+  UsersIcon
+} from "@phosphor-icons/react";
+import { useNavigate } from "@tanstack/react-router";
 import { Tooltip } from "@components/Tooltip";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { useTranslation } from "react-i18next";
@@ -44,6 +53,8 @@ export const TextChannelHeader = observer(
     const app = useAppStore();
     const { theme } = useTheme();
     const { t } = useTranslation("chat");
+    const navigate = useNavigate();
+    const parent = channel?.isThread ? channel.parent : null;
 
     return (
       <Paper
@@ -74,9 +85,61 @@ export const TextChannelHeader = observer(
           spacing={2}
           minWidth={0}
         >
-          <Stack direction="row" alignItems="center" spacing={1}>
+          <Stack direction="row" alignItems="center" spacing={1} minWidth={0}>
+            {parent && channel?.spaceId && (
+              <>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  spacing={1}
+                  flexShrink={0}
+                  css={{ cursor: "pointer" }}
+                  onClick={() =>
+                    navigate({
+                      to: "/spaces/$spaceId/$channelId",
+                      params: {
+                        spaceId: channel.spaceId!,
+                        channelId: parent.id
+                      }
+                    })
+                  }
+                >
+                  <IconSlot size={16}>
+                    {parent.isForum ? (
+                      <ChatsTeardropIcon weight="fill" />
+                    ) : (
+                      <HashIcon />
+                    )}
+                  </IconSlot>
+                  <Typography
+                    level="label-sm"
+                    weight="bold"
+                    textColor="secondary"
+                    whiteSpace="nowrap"
+                  >
+                    <MarkdownRenderer
+                      role="label"
+                      textColor="inherit"
+                      value={parent.name ?? ""}
+                      spaceId={channel.spaceId}
+                    />
+                  </Typography>
+                </Stack>
+                <IconSlot size={12} css={{ opacity: 0.6 }}>
+                  <CaretRightIcon weight="bold" />
+                </IconSlot>
+              </>
+            )}
             <IconSlot size={16}>
-              <HashIcon />
+              {channel?.isPrivateThread ? (
+                <LockKeyIcon weight="fill" />
+              ) : channel?.isThread ? (
+                <ChatsCircleIcon weight="fill" />
+              ) : channel?.isForum ? (
+                <ChatsTeardropIcon weight="fill" />
+              ) : (
+                <HashIcon />
+              )}
             </IconSlot>
             <Typography
               level="label-sm"
@@ -134,9 +197,16 @@ export const TextChannelHeader = observer(
         >
           {channel && (
             <>
-              <Tooltip content={t("header.pins")}>
-                <ChannelPinnedPopover channel={channel} />
-              </Tooltip>
+              {channel.isTextChannel && channel.spaceId && (
+                <Tooltip content={t("threads.title")}>
+                  <ThreadsPopover channel={channel} />
+                </Tooltip>
+              )}
+              {!channel.isForum && (
+                <Tooltip content={t("header.pins")}>
+                  <ChannelPinnedPopover channel={channel} />
+                </Tooltip>
+              )}
               <Tooltip
                 content={
                   app.memberListVisible
@@ -152,18 +222,20 @@ export const TextChannelHeader = observer(
                   <UsersIcon weight="fill" />
                 </IconButton>
               </Tooltip>
-              <ChannelSearchPanel
-                spaceName={channel.space?.name ?? t("unknownSpace")}
-                expanded={searchExpanded}
-                draft={searchDraft}
-                submitted={searchSubmitted}
-                channel={channel}
-                space={channel.space}
-                onExpand={onSearchExpand}
-                onDraftChange={onSearchDraftChange}
-                onSubmit={onSearchSubmit}
-                onClose={onSearchClose}
-              />
+              {!channel.isForum && (
+                <ChannelSearchPanel
+                  spaceName={channel.space?.name ?? t("unknownSpace")}
+                  expanded={searchExpanded}
+                  draft={searchDraft}
+                  submitted={searchSubmitted}
+                  channel={channel}
+                  space={channel.space}
+                  onExpand={onSearchExpand}
+                  onDraftChange={onSearchDraftChange}
+                  onSubmit={onSearchSubmit}
+                  onClose={onSearchClose}
+                />
+              )}
             </>
           )}
         </Stack>

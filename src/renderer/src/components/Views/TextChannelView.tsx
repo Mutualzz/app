@@ -1,7 +1,7 @@
 import { commitSearchFilterChange } from "@components/Channel/messageSearch.utils";
 import type { Channel } from "@stores/objects/Channel";
 import { isMessageSearchQueryReady } from "@mutualzz/validators";
-import { Stack, useTheme } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { MessageList } from "@components/Message/MessageList";
 import {
   MessageInput,
@@ -12,13 +12,16 @@ import { MemberList } from "@components/MemberList/MemberList";
 import { TextChannelHeader } from "@components/Channel/TextChannelHeader";
 import {
   ChannelSearchResults,
-  SEARCH_PANEL_WIDTH_PX,
+  SEARCH_PANEL_WIDTH_PX
 } from "@components/Channel/ChannelSearchResults";
 import { ChannelFileDropZone } from "@components/Channel/ChannelFileDropZone";
 import { Paper } from "@components/Paper";
+import { ThreadPanel } from "@components/Thread/ThreadPanel";
+import { threadLabelKey } from "@utils/threads";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   channel: Channel;
@@ -34,6 +37,11 @@ export const TextChannelView = observer(({ channel }: Props) => {
   const [searchDraft, setSearchDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const space = channel.space;
+  const { t } = useTranslation("chat");
+  const threadLockedOut =
+    channel.isThread &&
+    channel.threadLocked &&
+    !space?.members.me?.canManageThreads(channel);
 
   const resetSearch = useCallback(() => {
     setSearchExpanded(false);
@@ -44,6 +52,23 @@ export const TextChannelView = observer(({ channel }: Props) => {
   useEffect(() => {
     resetSearch();
   }, [channel.id, resetSearch]);
+
+  const openThread = app.openThreadId
+    ? app.channels.get(app.openThreadId)
+    : undefined;
+  const threadForChannel =
+    openThread?.isThread &&
+    openThread.parentId === channel.id &&
+    (!space?.members.me || space.members.me.canViewChannel(openThread))
+      ? openThread
+      : null;
+
+  useEffect(() => {
+    const openId = app.openThreadId;
+    if (!openId) return;
+    const thread = app.channels.get(openId);
+    if (thread && thread.parentId !== channel.id) app.setOpenThreadId(null);
+  }, [app, channel.id]);
 
   const handleRequestEditLatest = useCallback(() => {
     if (!app.account) return;
@@ -65,8 +90,9 @@ export const TextChannelView = observer(({ channel }: Props) => {
   }, [searchDraft]);
 
   const handleSearchFilterChange = useCallback(
-    (value: string) => commitSearchFilterChange(value, setSearchDraft, setSearchQuery),
-    [],
+    (value: string) =>
+      commitSearchFilterChange(value, setSearchDraft, setSearchQuery),
+    []
   );
 
   const handleSearchDraftChange = useCallback((value: string) => {
@@ -81,11 +107,11 @@ export const TextChannelView = observer(({ channel }: Props) => {
       if (targetChannelId !== channel.id && space) {
         navigate({
           to: "/spaces/$spaceId/$channelId",
-          params: { spaceId: space.id, channelId: targetChannelId },
+          params: { spaceId: space.id, channelId: targetChannelId }
         });
       }
     },
-    [app, channel.id, navigate, resetSearch, space],
+    [app, channel.id, navigate, resetSearch, space]
   );
 
   const showSearchResults =
@@ -138,12 +164,22 @@ export const TextChannelView = observer(({ channel }: Props) => {
             onDropFiles={(files) => messageInputRef.current?.addFiles(files)}
           >
             <MessageList channel={channel} />
-            <MessageInput
-              key={channel.id}
-              ref={messageInputRef}
-              channel={channel}
-              onRequestEditLatest={handleRequestEditLatest}
-            />
+            {channel.isThread &&
+              (channel.threadArchived || channel.threadLocked) && (
+                <Typography level="body-xs" textColor="muted" px={2.5} pb={1}>
+                  {channel.threadLocked
+                    ? t(threadLabelKey(channel, "lockedNotice"))
+                    : t(threadLabelKey(channel, "archivedNotice"))}
+                </Typography>
+              )}
+            {!threadLockedOut && (
+              <MessageInput
+                key={channel.id}
+                ref={messageInputRef}
+                channel={channel}
+                onRequestEditLatest={handleRequestEditLatest}
+              />
+            )}
           </ChannelFileDropZone>
         </Paper>
         {showSearchResults && space ? (
@@ -165,6 +201,8 @@ export const TextChannelView = observer(({ channel }: Props) => {
               onQueryChange={handleSearchFilterChange}
             />
           </Paper>
+        ) : threadForChannel ? (
+          <ThreadPanel key={threadForChannel.id} thread={threadForChannel} />
         ) : (
           app.memberListVisible && <MemberList />
         )}

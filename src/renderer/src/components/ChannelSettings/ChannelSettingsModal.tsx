@@ -8,6 +8,7 @@ import { getChannelSettingsCategories } from "./channelSettingsCategories";
 import { ChannelSettingsIdentity } from "./ChannelSettingsIdentity";
 import { ChannelInvitesSettings } from "./pages/ChannelInvitesSettings";
 import { ChannelOverviewSettings } from "./pages/ChannelOverviewSettings";
+import { ChannelForumSettings } from "./pages/ChannelForumSettings";
 import { ChannelPermissionsSettings } from "./pages/ChannelPermissionsSettings";
 
 interface Props {
@@ -23,6 +24,8 @@ export const ChannelSettingsModal = observer(
     const renderPage = ({ page }: SettingsLocation) => {
       if (page.id === "overview")
         return <ChannelOverviewSettings space={space} channel={channel} />;
+      if (page.id === "forum")
+        return <ChannelForumSettings space={space} channel={channel} />;
       if (page.id === "permissions")
         return <ChannelPermissionsSettings space={space} channel={channel} />;
       return <ChannelInvitesSettings space={space} channel={channel} />;

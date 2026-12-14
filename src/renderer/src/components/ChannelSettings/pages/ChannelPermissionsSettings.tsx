@@ -74,10 +74,14 @@ interface Props {
 type DraftMap = Map<string, OverwriteDraft>;
 
 const CHANNEL_TYPE_KIND: Record<
-  ChannelType.Text | ChannelType.Voice | ChannelType.Category,
+  | ChannelType.Text
+  | ChannelType.Voice
+  | ChannelType.Category
+  | ChannelType.Forum,
   "text" | "voice" | "category"
 > = {
   [ChannelType.Text]: "text",
+  [ChannelType.Forum]: "text",
   [ChannelType.Voice]: "voice",
   [ChannelType.Category]: "category"
 };
@@ -642,6 +646,7 @@ export const ChannelPermissionsSettings = observer(
       CHANNEL_TYPE_KIND[
         channel.type as
           | ChannelType.Text
+          | ChannelType.Forum
           | ChannelType.Voice
           | ChannelType.Category
       ];

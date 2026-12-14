@@ -108,13 +108,14 @@ function chunksForRange(
 
 const MemberListPlaceholder = () => {
   const { t } = useTranslation("chat");
+  const { theme } = useTheme();
 
   return (
-    <Box p="24px 8px 0 8px">
+    <Box pt={6} px={2}>
       <Skeleton
         width={120}
         fontSize={12}
-        css={{ marginBottom: 8, marginLeft: 8 }}
+        css={{ marginBottom: theme.spacing(2), marginLeft: theme.spacing(2) }}
       />
       <SkeletonGroup
         label={t("loading")}
@@ -130,7 +131,10 @@ export const MemberList = observer(() => {
   const { theme } = useTheme();
   const app = useAppStore();
   const space = app.spaces.active;
-  const channel = app.channels.active;
+  const activeChannel = app.channels.active;
+  const channel = activeChannel?.isThread
+    ? (activeChannel.parent ?? activeChannel)
+    : activeChannel;
   const store = space?.memberListWindow ?? null;
 
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
@@ -216,7 +220,7 @@ export const MemberList = observer(() => {
           if (row.kind === "header") {
             const { group, open } = row.segment;
             return (
-              <Box p="24px 8px 0 8px">
+              <Box pt={6} px={2}>
                 <ListSectionHeader
                   name={
                     group.id === "online" || group.id === "offline" ? (
@@ -239,7 +243,7 @@ export const MemberList = observer(() => {
 
           return (
             <Box
-              p="0 8px"
+              px={2}
               css={{
                 paddingTop: row.isFirstInSection ? 0 : theme.spacing(1.25)
               }}

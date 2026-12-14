@@ -3,6 +3,7 @@ import { getVisibleSettingsCategories } from "@components/Settings/Settings.util
 import type { PermissionFlag } from "@mutualzz/bitfield";
 import { ChannelType } from "@mutualzz/types";
 import {
+  ChatsTeardropIcon,
   GearSixIcon,
   PaintBrushIcon,
   PaperPlaneTiltIcon
@@ -29,6 +30,13 @@ const definitions: SettingsCategoryDefinition<ChannelSettingsContext>[] = [
         titleKey: "space:channels.pages.overview",
         icon: <PaintBrushIcon weight="fill" />,
         isVisible: (context) => has(context, "ManageChannels")
+      },
+      {
+        id: "forum",
+        titleKey: "space:channels.pages.forum",
+        icon: <ChatsTeardropIcon weight="fill" />,
+        isVisible: (context) =>
+          context.channel.isForum && has(context, "ManageChannels")
       },
       {
         id: "permissions",
