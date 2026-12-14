@@ -25,6 +25,7 @@ import {
   CalendarIcon,
   CalendarPlusIcon,
   FileIcon,
+  WarningCircleIcon,
   ImageIcon,
   XIcon
 } from "@phosphor-icons/react";
@@ -84,6 +85,7 @@ export const PostComposer = observer(
     const [stickers, setStickers] = useState<Expression[]>([]);
     const [showScheduler, setShowScheduler] = useState(false);
     const [scheduledFor, setScheduledFor] = useState("");
+    const [markNsfw, setMarkNsfw] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<MarkdownInputHandle>(null);
 
@@ -116,13 +118,15 @@ export const PostComposer = observer(
         files: File[];
         scheduledFor?: Date;
         expressionIds?: string[];
+        nsfw: boolean;
         editor?: Editor | null;
       }) =>
         app.posts.createPost(
           opts.content,
           opts.files,
           opts.scheduledFor,
-          opts.expressionIds
+          opts.expressionIds,
+          opts.nsfw
         ),
       onSuccess: (_data, variables) => {
         setContent("");
@@ -130,6 +134,7 @@ export const PostComposer = observer(
         setStickers([]);
         setScheduledFor("");
         setShowScheduler(false);
+        setMarkNsfw(false);
 
         const editor = variables.editor;
         editor?.select({ anchor: editor.start([]), focus: editor.end([]) });
@@ -255,9 +260,9 @@ export const PostComposer = observer(
           <Stack
             direction="row"
             spacing={2.5}
+            pb={1}
             css={{
-              overflowX: "auto",
-              paddingBottom: 4
+              overflowX: "auto"
             }}
           >
             {files.map((file, index) => {
@@ -446,6 +451,26 @@ export const PostComposer = observer(
                 <CalendarIcon />
               </IconButton>
             </Tooltip>
+
+            {app.settings?.nsfwEnabled && (
+              <Tooltip
+                content={
+                  markNsfw
+                    ? t("feed.composer.markedNsfw")
+                    : t("feed.composer.markNsfw")
+                }
+                placement="bottom"
+              >
+                <IconButton
+                  color={markNsfw ? "danger" : undefined}
+                  onClick={() => setMarkNsfw((previous) => !previous)}
+                  aria-label={t("feed.composer.markNsfw")}
+                  aria-pressed={markNsfw}
+                >
+                  <WarningCircleIcon weight={markNsfw ? "fill" : "regular"} />
+                </IconButton>
+              </Tooltip>
+            )}
           </Stack>
 
           <Button
@@ -464,6 +489,7 @@ export const PostComposer = observer(
                 files,
                 scheduledFor: scheduledFor ? new Date(scheduledFor) : undefined,
                 expressionIds: stickers.map((s) => s.id),
+                nsfw: markNsfw && !!app.settings?.nsfwEnabled,
                 editor: inputRef.current?.editor ?? null
               })
             }

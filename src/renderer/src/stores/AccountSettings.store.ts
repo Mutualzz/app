@@ -1,4 +1,6 @@
 import type {
+  APIAgeVerificationCheck,
+  APIAgeVerificationStart,
   APIUserSettings,
   CosmeticAnimationMode,
   OnboardingStep,
@@ -58,6 +60,9 @@ export class AccountSettingsStore {
   whoCanDm: APIUserSettings["whoCanDm"] = "everyone";
   profileVisibility: APIUserSettings["profileVisibility"] = "everyone";
   onboardingStep: OnboardingStep | null = null;
+  nsfwEnabled = false;
+  ageVerificationPending = false;
+  ageVerificationChecking = false;
   lastSeenChangelogId: Snowflake | null = null;
   convertEmoticons = DEFAULT_CLIENT_PREFERENCES.convertEmoticons;
   uiDensity = DEFAULT_CLIENT_PREFERENCES.uiDensity;
@@ -120,6 +125,7 @@ export class AccountSettingsStore {
     );
     this.applySyncedSettings(settings);
     this.onboardingStep = settings.onboardingStep ?? null;
+    this.nsfwEnabled = settings.nsfwEnabled ?? false;
     this.lastSeenChangelogId = settings.lastSeenChangelogId ?? null;
     this.updatedAt = new Date(settings.updatedAt);
 
@@ -167,6 +173,7 @@ export class AccountSettingsStore {
 
     window.addEventListener("beforeunload", this.flush);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    window.addEventListener("focus", this.handleWindowFocus);
   }
 
   private applySyncedSettings(settings: APIUserSettings) {
@@ -219,10 +226,62 @@ export class AccountSettingsStore {
     if (document.visibilityState === "hidden") this.flush();
   }
 
+  private handleWindowFocus() {
+    if (this.ageVerificationPending) void this.checkAgeVerification();
+  }
+
   setShareMusicActivity(value: boolean) {
     if (this.shareMusicActivity === value) return;
     this.shareMusicActivity = value;
     this.app.gateway?.refreshPresenceActivities?.();
+  }
+
+  async setNsfwEnabled(value: boolean) {
+    const settings = await this.app.rest.patch<
+      APIUserSettings,
+      { nsfwEnabled: boolean }
+    >("/@me/settings", { nsfwEnabled: value });
+    this.update(settings);
+  }
+
+  setAgeVerificationPending(value: boolean) {
+    this.ageVerificationPending = value;
+  }
+
+  setAgeVerificationChecking(value: boolean) {
+    this.ageVerificationChecking = value;
+  }
+
+  async startAgeVerification() {
+    const result = await this.app.rest.post<APIAgeVerificationStart>(
+      "/@me/age-verification"
+    );
+    if (result.status === "pending") this.setAgeVerificationPending(true);
+    return result;
+  }
+
+  async checkAgeVerification() {
+    if (this.ageVerificationChecking) return;
+    this.setAgeVerificationChecking(true);
+    try {
+      const result = await this.app.rest.post<APIAgeVerificationCheck>(
+        "/@me/age-verification/check"
+      );
+      if (result.status === "pending") return;
+      this.setAgeVerificationPending(false);
+      if (result.status === "verified")
+        toast.success(i18n.t("settings:privacy.nsfwVerified"));
+      if (result.status === "failed")
+        toast.error(i18n.t("settings:privacy.nsfwFailed"));
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : i18n.t("settings:privacy.nsfwFailed")
+      );
+    } finally {
+      this.setAgeVerificationChecking(false);
+    }
   }
 
   setMusicAppEnabled(applicationId: string, enabled: boolean) {
@@ -251,6 +310,7 @@ export class AccountSettingsStore {
     this.stopSyncing();
     this.disposeReaction();
     window.removeEventListener("beforeunload", this.flush);
+    window.removeEventListener("focus", this.handleWindowFocus);
     document.removeEventListener(
       "visibilitychange",
       this.handleVisibilityChange
@@ -447,12 +507,17 @@ export class AccountSettingsStore {
     if (settings.onboardingStep !== undefined)
       this.setOnboardingStep(settings.onboardingStep);
 
+    if (settings.nsfwEnabled !== undefined)
+      this.nsfwEnabled = settings.nsfwEnabled;
+    if (settings.nsfwEnabled) this.ageVerificationPending = false;
+
     if (settings.lastSeenChangelogId)
       this.markChangelogSeen(settings.lastSeenChangelogId);
 
     const {
       spacePositions: _spacePositions,
       onboardingStep: _onboardingStep,
+      nsfwEnabled: _nsfwEnabled,
       lastSeenChangelogId: _lastSeenChangelogId,
       updatedAt,
       ...rest

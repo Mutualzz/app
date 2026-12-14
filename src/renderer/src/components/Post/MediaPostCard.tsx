@@ -2,6 +2,7 @@ import { IconButton } from "@components/IconButton";
 import { Tooltip } from "@components/Tooltip";
 import { Paper } from "@components/Paper";
 import { MessageSticker } from "@components/Message/MessageSticker";
+import { NsfwMediaBlur } from "@components/Message/NsfwMediaBlur";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { useFeedComments } from "@components/Post/FeedCommentsLayout";
 import { FEED_MEDIA_ASPECT_RATIO } from "@components/Post/feedLayout";
@@ -31,25 +32,28 @@ const DEFAULT_VOLUME = 0;
 
 const MediaSlide = ({
   attachment,
-  volume
+  volume,
+  nsfw
 }: {
   attachment: APIAttachment;
   volume: number;
+  nsfw: boolean;
 }) => {
   const isVideo = attachment.contentType.startsWith("video/");
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
+    null
+  );
   const [isVisible, setIsVisible] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
 
   useEffect(() => {
-    if (!isVideo || !videoRef.current) return;
-    videoRef.current.volume = volume;
-  }, [isVideo, volume]);
+    if (!isVideo || !videoElement) return;
+    videoElement.volume = volume;
+  }, [isVideo, videoElement, volume]);
 
   useEffect(() => {
-    if (!isVideo || !videoRef.current) return;
+    if (!isVideo || !videoElement) return;
 
-    const video = videoRef.current;
     const observer = new IntersectionObserver(
       ([entry]) => {
         const visible = entry.isIntersecting;
@@ -61,22 +65,21 @@ const MediaSlide = ({
       { threshold: 0.5 }
     );
 
-    observer.observe(video);
+    observer.observe(videoElement);
     return () => observer.disconnect();
-  }, [isVideo]);
+  }, [isVideo, videoElement]);
 
   useEffect(() => {
-    if (!isVideo || !videoRef.current) return;
+    if (!isVideo || !videoElement) return;
 
-    const video = videoRef.current;
     if (isVisible && !userPaused) {
-      video.play().catch(() => {
+      videoElement.play().catch(() => {
         return;
       });
     } else {
-      video.pause();
+      videoElement.pause();
     }
-  }, [isVideo, isVisible, userPaused]);
+  }, [isVideo, videoElement, isVisible, userPaused]);
 
   const togglePause = () => {
     if (!isVisible) return;
@@ -93,51 +96,53 @@ const MediaSlide = ({
         height: "100%"
       }}
     >
-      {isVideo ? (
-        <>
-          <video
-            ref={videoRef}
+      <NsfwMediaBlur active={nsfw} fill borderRadius={0}>
+        {isVideo ? (
+          <>
+            <video
+              ref={setVideoElement}
+              src={attachment.url}
+              muted={volume === 0}
+              loop
+              playsInline
+              onClick={togglePause}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                cursor: "pointer",
+                display: "block"
+              }}
+            />
+            {isVisible && userPaused && (
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "rgba(0,0,0,0.25)",
+                  pointerEvents: "none"
+                }}
+              >
+                <PlayIcon size={56} color="#fff" weight="fill" />
+              </div>
+            )}
+          </>
+        ) : (
+          <img
             src={attachment.url}
-            muted={volume === 0}
-            loop
-            playsInline
-            onClick={togglePause}
+            alt={attachment.filename}
             style={{
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              cursor: "pointer",
               display: "block"
             }}
           />
-          {isVisible && userPaused && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "rgba(0,0,0,0.25)",
-                pointerEvents: "none"
-              }}
-            >
-              <PlayIcon size={56} color="#fff" weight="fill" />
-            </div>
-          )}
-        </>
-      ) : (
-        <img
-          src={attachment.url}
-          alt={attachment.filename}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block"
-          }}
-        />
-      )}
+        )}
+      </NsfwMediaBlur>
     </div>
   );
 };
@@ -236,6 +241,7 @@ export const MediaPostCard = observer(({ post }: Props) => {
                 key={attachment.id}
                 attachment={attachment}
                 volume={volume}
+                nsfw={post.nsfw}
               />
             ))}
           </Stack>

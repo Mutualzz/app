@@ -1,3 +1,4 @@
+import { NsfwMediaBlur } from "@components/Message/NsfwMediaBlur";
 import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -108,7 +109,9 @@ export const ScheduledPostCard = observer(({ post }: Props) => {
       {post.attachments.length > 0 && (
         <Stack direction="row" spacing={1.5} flexWrap="wrap">
           {post.attachments.map((attachment) => (
-            <MessageAttachment key={attachment.id} attachment={attachment} />
+            <NsfwMediaBlur key={attachment.id} active={post.nsfw}>
+              <MessageAttachment attachment={attachment} />
+            </NsfwMediaBlur>
           ))}
         </Stack>
       )}

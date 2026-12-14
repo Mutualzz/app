@@ -37,6 +37,19 @@ export const usePostActions = (post: Post) => {
     });
   };
 
+  const canToggleNsfw =
+    isOwnPost &&
+    !post.nsfwDetected &&
+    (post.nsfw || !!app.settings?.nsfwEnabled);
+
+  const toggleNsfw = async () => {
+    try {
+      await post.setNsfw(!post.nsfw);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const report = () => {
     openModal(
       `report-post-${post.id}`,
@@ -53,6 +66,9 @@ export const usePostActions = (post: Post) => {
     canDelete: isOwnPost,
     canReport: !isOwnPost,
     canCopyContent: !!post.content,
+    canToggleNsfw,
+    isNsfw: post.nsfw,
+    toggleNsfw,
     copyLink,
     copyContent,
     confirmDelete,

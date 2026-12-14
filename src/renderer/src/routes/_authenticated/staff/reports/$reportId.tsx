@@ -2,6 +2,7 @@ import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { ListSkeleton } from "@components/Skeletons";
 import { StaffReportContent } from "@components/Staff/StaffReportContent";
+import { StaffReportSafetyActions } from "@components/Staff/StaffReportSafetyActions";
 import {
   getStaffReportLockdownKey,
   getStaffReportTakedownKey,
@@ -234,6 +235,11 @@ function StaffReportDetailRoute() {
                   }
                 />
               </Stack>
+
+              <StaffReportSafetyActions
+                reportId={reportId}
+                content={report.content}
+              />
 
               {report.targetType === "user" && (
                 <Button

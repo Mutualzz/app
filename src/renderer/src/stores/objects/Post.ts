@@ -90,6 +90,8 @@ export class Post {
   createdAt: Date;
   updatedAt?: Date | null;
   scheduledFor: Date | null;
+  nsfw: boolean;
+  nsfwDetected: boolean;
 
   comments: PostCommentStore;
 
@@ -125,6 +127,8 @@ export class Post {
     this.createdAt = new Date(data.createdAt);
     this.updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
     this.scheduledFor = data.scheduledFor ? new Date(data.scheduledFor) : null;
+    this.nsfw = data.nsfw ?? false;
+    this.nsfwDetected = data.nsfwDetected ?? false;
 
     this.comments = new PostCommentStore(this.app);
 
@@ -143,6 +147,8 @@ export class Post {
       shared: observable,
       updatedAt: observable,
       scheduledFor: observable,
+      nsfw: observable,
+      nsfwDetected: observable,
       _author: observable.ref,
       author: computed,
       isScheduled: computed,
@@ -198,6 +204,8 @@ export class Post {
 
     this.updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
     this.scheduledFor = data.scheduledFor ? new Date(data.scheduledFor) : null;
+    if (data.nsfw !== undefined) this.nsfw = data.nsfw;
+    if (data.nsfwDetected !== undefined) this.nsfwDetected = data.nsfwDetected;
   }
 
   async toggleLike() {
@@ -269,7 +277,7 @@ export class Post {
       : `?limit=${limit}`;
 
     const data = await this.app.rest.get<APIPostComment[]>(
-      `/posts/${this.id}/comments${query}`,
+      `/posts/${this.id}/comments${query}`
     );
 
     this.comments.addAll(data);
@@ -324,11 +332,21 @@ export class Post {
     return updated;
   }
 
+  async setNsfw(nsfw: boolean) {
+    const updated = await this.app.rest.patch<APIPost, { nsfw: boolean }>(
+      `/posts/${this.id}`,
+      { nsfw }
+    );
+
+    this.update(updated);
+    return updated;
+  }
+
   async publishNow() {
-    const updated = await this.app.rest.patch<
-      APIPost,
+    const updated = await this.app.rest.patch<APIPost, { scheduledFor: null }>(
+      `/posts/${this.id}`,
       { scheduledFor: null }
-    >(`/posts/${this.id}`, { scheduledFor: null });
+    );
 
     this.update(updated);
     return updated;

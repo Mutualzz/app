@@ -10,7 +10,8 @@ import {
   CopyIcon,
   FlagIcon,
   LinkIcon,
-  TrashIcon
+  TrashIcon,
+  WarningCircleIcon
 } from "@phosphor-icons/react";
 import type { Post } from "@stores/objects/Post";
 import { observer } from "mobx-react-lite";
@@ -25,6 +26,9 @@ export const PostContextMenu = observer(({ post }: { post: Post }) => {
     canDelete,
     canReport,
     canCopyContent,
+    canToggleNsfw,
+    isNsfw,
+    toggleNsfw,
     copyLink,
     copyContent,
     confirmDelete,
@@ -56,6 +60,15 @@ export const PostContextMenu = observer(({ post }: { post: Post }) => {
     </ContextSubmenu>
   );
 
+  const nsfwGroup = canToggleNsfw && (
+    <ContextItem
+      endDecorator={<WarningCircleIcon weight="fill" />}
+      onClick={() => runAndClose(toggleNsfw)}
+    >
+      {isNsfw ? t("feed.actions.unmarkNsfw") : t("feed.actions.markNsfw")}
+    </ContextItem>
+  );
+
   const dangerGroup = (canReport || canDelete) && (
     <>
       {canReport && (
@@ -83,7 +96,9 @@ export const PostContextMenu = observer(({ post }: { post: Post }) => {
     </>
   );
 
-  const menuGroups: ReactNode[] = [copyGroup, dangerGroup].filter(Boolean);
+  const menuGroups: ReactNode[] = [copyGroup, nsfwGroup, dangerGroup].filter(
+    Boolean
+  );
 
   return (
     <ContextMenu

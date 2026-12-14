@@ -16,8 +16,10 @@ import {
   DownloadSimpleIcon,
   FileIcon,
   HeadphonesIcon,
+  HourglassMediumIcon,
   PauseIcon,
   PlayIcon,
+  ShieldWarningIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon
 } from "@phosphor-icons/react";
@@ -25,6 +27,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "../Link";
 import { MessageEmbedSpoiler } from "@components/Message/MessageEmbedSpoiler";
+import { NsfwMediaBlur } from "@components/Message/NsfwMediaBlur";
 import { useAppStore } from "@renderer/hooks/useStores";
 import {
   computeContainedSize,
@@ -465,7 +468,98 @@ interface Props {
   attachment: APIAttachment;
 }
 
+const SafetyPlaceholder = ({ attachment }: Props) => {
+  const { t } = useTranslation("chat");
+  const { theme } = useTheme();
+  const app = useAppStore();
+  const removed = attachment.nsfwStatus === "removed";
+  const color = removed ? theme.colors.danger : theme.colors.neutral;
+
+  const title = removed
+    ? t("safetyFilter.removed")
+    : attachment.nsfwStatus === "review"
+      ? t("safetyFilter.underReview")
+      : t("safetyFilter.checking");
+  const subtitle =
+    attachment.nsfwStatus === "review"
+      ? t("safetyFilter.underReviewHidden")
+      : attachment.filename;
+
+  return (
+    <Paper
+      direction="row"
+      alignItems="center"
+      spacing={1.75}
+      p={1.25}
+      borderRadius={8}
+      maxWidth={360}
+      elevation={app.settings?.preferEmbossed ? 5 : 1}
+    >
+      <Stack
+        flexShrink={0}
+        alignItems="center"
+        justifyContent="center"
+        width={36}
+        height={36}
+        borderRadius={8}
+        css={{ background: `${color}50`, color }}
+      >
+        {removed ? (
+          <ShieldWarningIcon size={18} weight="fill" />
+        ) : (
+          <HourglassMediumIcon size={18} weight="fill" />
+        )}
+      </Stack>
+      <Stack spacing={0} flex={1} minWidth={0}>
+        <Typography level="body-sm" fontWeight="semiBold">
+          {title}
+        </Typography>
+        <Typography
+          level="body-xs"
+          textColor="muted"
+          overflow="hidden"
+          css={{ textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+        >
+          {subtitle}
+        </Typography>
+      </Stack>
+    </Paper>
+  );
+};
+
 export const MessageAttachment = ({ attachment }: Props) => {
+  const { t } = useTranslation("chat");
+
+  if (!attachment.nsfwStatus)
+    return <AttachmentContent attachment={attachment} />;
+  if (attachment.nsfwStatus === "removed" || !attachment.url)
+    return <SafetyPlaceholder attachment={attachment} />;
+
+  if (attachment.nsfwStatus === "review")
+    return (
+      <NsfwMediaBlur
+        active
+        label={t("safetyFilter.underReview")}
+        labelColor="warning"
+      >
+        <AttachmentContent attachment={attachment} />
+      </NsfwMediaBlur>
+    );
+
+  return (
+    <Stack direction="column" spacing={0.5} alignItems="flex-start">
+      <AttachmentContent attachment={attachment} />
+      <Stack direction="row" alignItems="center" spacing={0.5}>
+        <HourglassMediumIcon size={12} weight="fill" />
+        <Typography level="body-xs" textColor="muted">
+          {t("safetyFilter.checkingOwn")}
+        </Typography>
+      </Stack>
+    </Stack>
+  );
+};
+
+const AttachmentContent = ({ attachment }: Props) => {
   const { t } = useTranslation("common");
   const { theme } = useTheme();
   const app = useAppStore();

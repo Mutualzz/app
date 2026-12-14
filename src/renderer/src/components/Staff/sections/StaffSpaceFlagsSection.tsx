@@ -44,6 +44,24 @@ export const StaffSpaceFlagsSection = observer(
       onError: (error) => toast.error(error.message || t("spaces.updateError"))
     });
 
+    const nsfwLocked = flags.has("NsfwLocked");
+
+    const { mutate: setNsfw, isPending: settingNsfw } = useMutation({
+      mutationKey: ["staff-set-space-nsfw", space.id],
+      mutationFn: (change: { nsfw: boolean; locked: boolean }) =>
+        app.rest.put<{ spaceId: string; nsfw: boolean; flags: string }>(
+          `/staff/spaces/${space.id}/nsfw`,
+          change
+        ),
+      onSuccess: (result) =>
+        onUpdated({
+          ...space,
+          nsfw: result.nsfw,
+          flags: BigInt(result.flags)
+        }),
+      onError: (error) => toast.error(error.message || t("spaces.updateError"))
+    });
+
     return (
       <Stack direction="column" spacing={2} maxWidth={480}>
         <Stack direction="column" spacing={0.75}>
@@ -55,6 +73,33 @@ export const StaffSpaceFlagsSection = observer(
               ? flags.toArray().join(", ")
               : t("user.flags.none")}
           </Typography>
+        </Stack>
+
+        <Stack direction="column" spacing={0.75}>
+          <Typography level="title-sm" fontWeight={600}>
+            {t("spaces.nsfw.title")}
+          </Typography>
+          <Stack direction="column" spacing={0.75}>
+            <Checkbox
+              label={t("spaces.nsfw.marked")}
+              checked={space.nsfw}
+              disabled={settingNsfw}
+              onChange={(event) =>
+                setNsfw({
+                  nsfw: event.target.checked,
+                  locked: event.target.checked && nsfwLocked
+                })
+              }
+            />
+            <Checkbox
+              label={t("spaces.nsfw.locked")}
+              checked={space.nsfw && nsfwLocked}
+              disabled={settingNsfw || !space.nsfw}
+              onChange={(event) =>
+                setNsfw({ nsfw: true, locked: event.target.checked })
+              }
+            />
+          </Stack>
         </Stack>
 
         {app.account?.isFounder && (

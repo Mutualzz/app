@@ -120,12 +120,15 @@ export class PostStore {
     content: string,
     files?: File[],
     scheduledFor?: Date,
-    expressionIds?: string[]
+    expressionIds?: string[],
+    nsfw = false
   ) {
     if (files?.length) {
       const formData = new FormData();
       if (content) formData.append("content", content);
-      if (scheduledFor) formData.append("scheduledFor", scheduledFor.toISOString());
+      if (scheduledFor)
+        formData.append("scheduledFor", scheduledFor.toISOString());
+      if (nsfw) formData.append("nsfw", "true");
       files.forEach((file) => formData.append("attachments", file));
       expressionIds?.forEach((id) => formData.append("expressionIds[]", id));
 
@@ -139,9 +142,15 @@ export class PostStore {
 
     const data = await this.app.rest.post<
       APIPost,
-      { content: string; scheduledFor?: string; expressionIds?: string[] }
+      {
+        content: string;
+        scheduledFor?: string;
+        expressionIds?: string[];
+        nsfw?: boolean;
+      }
     >("/posts", {
       content,
+      ...(nsfw ? { nsfw } : {}),
       ...(scheduledFor ? { scheduledFor: scheduledFor.toISOString() } : {}),
       ...(expressionIds?.length ? { expressionIds } : {})
     });

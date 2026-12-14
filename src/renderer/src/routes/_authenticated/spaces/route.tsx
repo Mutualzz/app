@@ -5,30 +5,27 @@ import { SpacesSidebar } from "@components/Space/SpacesSidebar";
 import { UserBar } from "@components/User/UserBar";
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
-import { Stack, useTheme } from "@mutualzz/ui-web";
+import { Stack } from "@mutualzz/ui-web";
 import {
   createFileRoute,
   Outlet,
   useNavigate,
   useParams
 } from "@tanstack/react-router";
+import { PanelResizeBar } from "@components/PanelResizeBar";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
-import { dynamicElevation } from "@mutualzz/ui-core";
-import { motion } from "motion/react";
+import { NsfwLockedNotice } from "@renderer/components/NsfwLockedNotice";
 
 export const Route = createFileRoute("/_authenticated/spaces")({
   component: observer(RouteComponent)
 });
-
-const ResizeBar = motion.create("div");
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 480;
 
 function RouteComponent() {
   const app = useAppStore();
-  const { theme } = useTheme();
   const navigate = useNavigate();
   const params = useParams({
     from: "/_authenticated/spaces/$spaceId",
@@ -36,6 +33,7 @@ function RouteComponent() {
   });
   const activeSpace = app.spaces.active;
   const isSpaceLockedDown = activeSpace?.isInLockdown ?? false;
+  const isSpaceNsfwLocked = activeSpace?.isNsfwLocked ?? false;
 
   useEffect(() => {
     if (app.mode !== "spaces") app.setMode("spaces");
@@ -82,51 +80,13 @@ function RouteComponent() {
             height="100%"
             direction="row"
           >
-            <ChannelList />
-            <ResizeBar
-              onPointerDown={(e) => {
-                if (isSpaceLockedDown) return;
-
-                const startX = e.clientX;
-                const startWidth = app.channelListWidth;
-
-                e.currentTarget.setPointerCapture(e.pointerId);
-
-                const onMove = (moveEvent: PointerEvent) => {
-                  app.setChannelListWidth(
-                    startWidth + (moveEvent.clientX - startX)
-                  );
-                };
-
-                const onUp = () => {
-                  window.removeEventListener("pointermove", onMove);
-                  window.removeEventListener("pointerup", onUp);
-                };
-
-                window.addEventListener("pointermove", onMove);
-                window.addEventListener("pointerup", onUp);
-              }}
-              style={{
-                width: 2,
-                marginLeft: -1,
-                marginRight: -1,
-                cursor: isSpaceLockedDown ? "not-allowed" : "col-resize",
-                flexShrink: 0,
-                touchAction: "none",
-                userSelect: "none",
-                backgroundColor: app.settings?.preferEmbossed
-                  ? dynamicElevation(theme.colors.surface, 4)
-                  : "transparent"
-              }}
-              whileHover={
-                isSpaceLockedDown
-                  ? undefined
-                  : {
-                      backgroundColor: app.settings?.preferEmbossed
-                        ? dynamicElevation(theme.colors.surface, 6)
-                        : dynamicElevation(theme.colors.surface, 2)
-                    }
-              }
+            {isSpaceNsfwLocked ? <Stack flex={1} /> : <ChannelList />}
+            <PanelResizeBar
+              edge="right"
+              width={app.channelListWidth}
+              onResize={(width) => app.setChannelListWidth(width)}
+              onReset={() => app.resetChannelListWidth()}
+              disabled={isSpaceLockedDown}
             />
             {activeSpace && (
               <SpaceLockdownOverlay space={activeSpace} showMessage={false} />
@@ -137,8 +97,8 @@ function RouteComponent() {
         <UserBar />
       </Paper>
 
-      <Stack height="100%" width="100%" position="relative">
-        <Outlet />
+      <Stack height="100%" width="100%" minWidth={0} position="relative">
+        {isSpaceNsfwLocked ? <NsfwLockedNotice kind="space" /> : <Outlet />}
         {activeSpace && <SpaceLockdownOverlay space={activeSpace} />}
       </Stack>
       <SpaceLockdownGuard />

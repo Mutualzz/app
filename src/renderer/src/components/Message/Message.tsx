@@ -40,10 +40,12 @@ import { MessageToolbar } from "./MessageToolbar";
 import { MessageInput } from "./MessageInput";
 import { MessageSticker } from "./MessageSticker";
 import { MessageReactions } from "./MessageReactions";
+import { ThreadChip } from "@components/Thread/ThreadChip";
 import dayjs from "dayjs";
 import { Tooltip } from "@components/Tooltip";
 import { ExpressionType, MessageType } from "@mutualzz/types";
 import { MessageAttachment } from "./MessageAttachment";
+import { NsfwMediaBlur } from "./NsfwMediaBlur";
 import { FileIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 import type { PendingAttachmentPreview } from "@stores/objects/QueuedMessage";
@@ -232,10 +234,15 @@ export const Message = observer(
     const { theme } = useTheme();
     const { t } = useTranslation("chat");
     const { openContextMenu } = useMenu();
-    const channel = app.channels.active;
+    const channel =
+      (message.channelId ? app.channels.get(message.channelId) : undefined) ??
+      app.channels.active;
     const space = message.spaceId ? app.spaces.get(message.spaceId) : null;
     const me = space?.members.me;
     const showLinkEmbeds = app.settings?.showLinkEmbeds ?? true;
+    const isInNsfwChannel = message.channelId
+      ? !!app.channels.get(message.channelId)?.isNsfw
+      : false;
 
     const isSent = message instanceof MessageObject;
     const isEditing = isSent && message.editing;
@@ -525,10 +532,12 @@ export const Message = observer(
                 pb={0.25}
               >
                 {message.attachments.map((attachment) => (
-                  <MessageAttachment
+                  <NsfwMediaBlur
                     key={attachment.id}
-                    attachment={attachment}
-                  />
+                    active={!!attachment.nsfw && !isInNsfwChannel}
+                  >
+                    <MessageAttachment attachment={attachment} />
+                  </NsfwMediaBlur>
                 ))}
               </Stack>
             )}
@@ -546,7 +555,12 @@ export const Message = observer(
               message.embeds.length > 0 && (
                 <Stack pb={0.25}>
                   {message.embeds.map((embed, index) => (
-                    <MessageEmbed key={index} embed={embed} />
+                    <NsfwMediaBlur
+                      key={index}
+                      active={!!embed.nsfw && !isInNsfwChannel}
+                    >
+                      <MessageEmbed embed={embed} />
+                    </NsfwMediaBlur>
                   ))}
                 </Stack>
               )}
@@ -559,6 +573,7 @@ export const Message = observer(
               </Stack>
             )}
 
+            {isSent && <ThreadChip message={message} />}
             {isSent && <MessageReactions message={message} />}
           </MessageContent>
         </MessageRow>

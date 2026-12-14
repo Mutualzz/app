@@ -1,4 +1,9 @@
 import { Logger } from "@mutualzz/logger";
+import {
+  SafetyFilterError,
+  safetyFilterOutcome,
+  showSafetyFilterToast
+} from "@utils/safetyFilter";
 import { HttpException, HttpStatusCode } from "@mutualzz/types";
 import { detectBrowser } from "@utils/detect";
 import { formatRestError, parseXhrJson } from "@mutualzz/client";
@@ -66,6 +71,12 @@ function toHttpException(data: unknown, status: number): HttpException {
   const errors = Array.isArray(record?.errors)
     ? (record.errors as { path: string; message: string }[])
     : [];
+  const safetyOutcome = safetyFilterOutcome(record?.code);
+  if (safetyOutcome) {
+    const safetyMessage = i18n.t(`errors.safetyFilter.${safetyOutcome}`);
+    showSafetyFilterToast(safetyOutcome, safetyMessage);
+    return new SafetyFilterError(status, safetyMessage, safetyOutcome);
+  }
   const quota = record?.quota as { resetsAt?: unknown } | undefined;
   if (record?.code === "UPLOAD_LIMIT" && typeof quota?.resetsAt === "string")
     return new HttpException(
@@ -118,7 +129,7 @@ export class REST extends EventEmitter {
 
   public setToken(token: string | null) {
     if (token) {
-      this.headers.Authorization = `Bearer ${token}`;
+      this.headers.Authorization = token;
     } else {
       delete this.headers.Authorization;
     }
@@ -277,6 +288,22 @@ export class REST extends EventEmitter {
       mode: "cors"
     });
     return this.handleFetchResponse<Data>(path, res);
+  }
+
+  public async getBlob(path: string): Promise<Blob> {
+    const url = REST.makeAPIUrl(path);
+    const response = await fetch(url, {
+      method: "GET",
+      headers: this.headers
+    });
+    if (response.status === HttpStatusCode.RateLimit) this.emit("rateLimited");
+    this.handleUnauthorized(path, response.status);
+    if (!response.ok)
+      throw toHttpException(
+        await parseResponse<unknown>(response),
+        response.status
+      );
+    return response.blob();
   }
 
   public async postFormDataBlob(path: string, body: FormData): Promise<Blob> {
