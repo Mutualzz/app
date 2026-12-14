@@ -1,6 +1,6 @@
 # Terms of Service for Mutualzz
 
-_Effective Date: November 27, 2026_
+_Effective Date: December 13, 2026_
 
 These Terms of Service (“Terms”) govern your access to and use of Mutualzz’s website, desktop and mobile apps, voice features, Minecraft bridge tools, and related services (collectively, the “Service”). By creating an account or using Mutualzz, you agree to these Terms and our [Privacy Policy](/privacy). If you do not agree, do not use the Service.
 
@@ -11,6 +11,7 @@ Mutualzz (“we,” “our,” or “us”) provides a social platform where peo
 ## 2. Eligibility
 
 - You must be at least 13 years old (or the minimum digital consent age in your country, if higher) to use Mutualzz.
+- NSFW content is only for people 18 or older who pass our age check. You may not get around the age check, take it for someone else, or use someone else's face or ID for it.
 - If you use the Service on behalf of an organization, you represent that you have authority to bind that organization to these Terms.
 - You are responsible for complying with laws that apply to you, including any age, privacy, and online safety rules in your region.
 
@@ -31,6 +32,8 @@ Mutualzz may include features such as:
 - **Voice & media:** real-time voice (and related features such as screen sharing where available).
 - **Bridges & integrations:** optional Minecraft server linking, Discord relays, and third-party embeds or widgets (for example music or GIF providers).
 
+Mutualzz is free to use and will always stay free. Mutualzz is run by its founder, and it will never be sold to or acquired by a company.
+
 Features may change, be limited, or be unavailable at times. Mutualzz is provided on an “as available” basis and may be under active development (including Early Access features).
 
 ## 5. Your Content
@@ -38,6 +41,7 @@ Features may change, be limited, or be unavailable at times. Mutualzz is provide
 - You retain ownership of content you create and share (“User Content”), subject to the rights you grant below and any rights of others in that content.
 - By uploading or sharing User Content, you grant Mutualzz a worldwide, non-exclusive, royalty-free license to host, store, reproduce, modify (for technical purposes such as resizing), display, perform, and distribute that content as needed to operate, improve, promote, and secure the Service.
 - You represent that you have the rights needed to share your User Content and that it does not violate law or these Terms.
+- You must mark NSFW content as NSFW and share it only where our [Community Guidelines](/guidelines) allow it.
 - Content you delete may remain in backups, caches, or copies already shared, saved, or relayed through bridges before deletion.
 
 ## 6. Acceptable Use
@@ -62,6 +66,8 @@ You must follow our [Community Guidelines](/guidelines). You also agree not to:
 - Space owners and moderators may set additional rules for their Spaces, so long as those rules do not conflict with these Terms.
 - We may review reports and limited surrounding context (for example nearby messages) when investigating safety or policy issues. Staff do not browse private conversations outside that investigative need.
 - We may remove content, restrict features, lock Spaces, suspend or terminate accounts, or take other action we reasonably believe is necessary to protect users, Mutualzz, or third parties, or to comply with law.
+- Uploads are checked automatically for child sexual abuse material and NSFW content, as described in our [Privacy Policy](/privacy). Based on these checks, we may block, hold, blur, mark as NSFW, or remove content. Staff review uploads the NSFW filter is unsure about. NSFW marks set by the filter or by staff can only be removed by staff.
+- If you upload child sexual abuse material, your account is disabled immediately and we report it to NCMEC, which may share it with law enforcement. This can't be appealed.
 - Where available, you may appeal certain enforcement actions (such as Space lockdowns) through the process we provide. Appeals are reviewed at our discretion.
 
 ## 8. Bridges, Minecraft & Third-Party Services
@@ -108,7 +114,7 @@ We may update these Terms from time to time. If we make material changes, we wil
 - These Terms are the entire agreement between you and Mutualzz regarding the Service and supersede prior agreements on the same subject.
 - If any provision is unenforceable, the remaining provisions remain in effect.
 - Our failure to enforce a provision is not a waiver.
-- You may not assign these Terms without our consent; we may assign them in connection with a merger, acquisition, or sale of assets.
+- You may not assign these Terms without our consent.
 - Nothing in these Terms limits non-waivable consumer rights under applicable law.
 
 ## 17. Contact Us

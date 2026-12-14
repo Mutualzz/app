@@ -1,6 +1,6 @@
 # Community Guidelines
 
-_Last updated: November 27, 2026_
+_Last updated: December 13, 2026_
 
 Mutualzz is a home for the alternative scene: punk, emo, scene, goth, metal and everything in between. These guidelines keep it a place where people can be themselves. They apply everywhere on Mutualzz: the Feed, Spaces, direct messages, profiles, voice and bridges.
 
@@ -16,11 +16,19 @@ The short version: be yourself, and let others be themselves too.
 
 ## Keep it safe for everyone
 
-Mutualzz is open to people from 13 years old, so:
+Mutualzz is open to people from 13 years old, so NSFW (sexual or adult) content stays behind an age check and out of everyone else's way.
 
-- No sexual or NSFW content anywhere. This includes profiles, avatars, banners, themes and Spaces.
-- Never share sexual content involving minors. We report it to the authorities.
+- NSFW content is only allowed where it's marked NSFW: in NSFW Spaces and channels, on posts marked NSFW, and on profile media marked NSFW. Only people 18 or older who turned on NSFW and passed the age check can see it.
+- Mark NSFW content honestly. Don't post NSFW media in normal channels or direct messages, and don't put it in unmarked posts, avatars, banners, themes, emoji or Spaces.
+- Don't help anyone under 18 get around the age check, and don't take it for someone else or with someone else's face or ID.
+- Never share sexual content involving minors. Uploads are checked for known child sexual abuse material, and we report it to the authorities.
 - Never share intimate images of anyone without their consent.
+
+## Automatic checks
+
+- Images and videos you upload are checked by an automatic safety filter. If it's sure an upload is NSFW and it was posted somewhere that isn't marked NSFW, the upload is removed, or the post is marked NSFW. If it's unsure, the upload stays hidden until Mutualzz staff review it. You get a notice either way.
+- Staff can also mark Spaces, channels, posts and media as NSFW, and lock that mark.
+- A mark set by the filter or by staff can only be removed by staff. If you think the filter got it wrong, open a support ticket.
 
 ## Dark art is welcome, with limits
 

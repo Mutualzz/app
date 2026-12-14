@@ -1,6 +1,6 @@
 # How AI is used in Mutualzz
 
-_Last updated: November 27, 2026_
+_Last updated: December 12, 2026_
 
 Mutualzz is built by one person: me. Before Mutualzz, I built websites, Discord bots, and Java plugins and mods without AI. You can read more about my background on the [About](/about) page.
 
@@ -16,9 +16,16 @@ Later, I started using Claude, an AI coding assistant, to help me build features
 
 ## What AI is not used for
 
-- Your messages, files and personal data are never sent to an AI or used to train one.
+- Your messages and personal data are never sent to an AI chatbot, and nothing you share is ever used to train an AI.
 - Artwork and visual assets are not AI-generated.
 - Your data is never sold to anyone. See the [Privacy Policy](/privacy) for details.
+
+## Automatic safety checks
+
+Most social apps automatically check uploads to keep their platforms safe. Mutualzz does too, and I'd rather tell you than leave it buried in a policy. Two features use AI models, and neither one generates anything.
+
+- **Upload safety filter:** images and videos you upload are checked by an automatic safety filter, an AI model that runs on Mutualzz's own servers. Your files never leave Mutualzz for this, and the filter doesn't learn from them. When it's unsure, it doesn't decide on its own: the upload is held for a person on the Mutualzz team to review.
+- **Age check:** only if you turn on NSFW content, our age check provider Didit uses AI to estimate your age from a selfie. Mutualzz never receives the selfie, only whether you passed. We ask Didit to delete the check right after, and Didit is set not to use it to train its AI. Didit may keep limited security records for a while, as its [Verification Privacy Notice](https://didit.me/terms/verification-privacy-notice/) explains.
 
 ## The code is public
 
