@@ -14,7 +14,6 @@ import { isElectron } from "@utils/index";
 export const DEFAULT_OVERLAY_SETTINGS: OverlaySettings = {
   enabled: false,
   hotkey: "Shift+\\",
-  opacity: 1,
   toasts: "all",
   voiceActivityToasts: true,
   chatChannelId: null,

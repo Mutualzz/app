@@ -36,6 +36,7 @@ export interface OverlayVoiceSnapshot {
 export interface OverlayToast {
   id: string;
   authorName: string;
+  location: string | null;
   body: string;
   avatarUrl: string | null;
   channelId: string;
@@ -51,6 +52,15 @@ export interface OverlayLabels {
   disconnect: string;
   pin: string;
   unpin: string;
+  widgetVoice: string;
+  widgetStatus: string;
+  widgetChat: string;
+  widgetNotifications: string;
+  widgetSettings: string;
+  opacity: string;
+  moveWidget: string;
+  openApp: string;
+  close: string;
 }
 
 export interface OverlayChatPerson {
@@ -103,6 +113,8 @@ export type OverlayAction =
   | { type: "toggleMute" }
   | { type: "toggleDeafen" }
   | { type: "disconnect" }
+  | { type: "openApp" }
+  | { type: "close" }
   | { type: "openMessage"; channelId: string; messageId: string }
   | { type: "sendMessage"; channelId: string; content: string };
 
@@ -123,7 +135,6 @@ export interface OverlayVoiceDisplay {
 export interface OverlaySettings {
   enabled: boolean;
   hotkey: string;
-  opacity: number;
   toasts: OverlayToastFilter;
   voiceActivityToasts: boolean;
   chatChannelId: string | null;
@@ -135,11 +146,9 @@ export interface OverlaySettings {
 export interface OverlayWindowSettings {
   enabled: boolean;
   accelerator: string;
-  opacity: number;
   voice: OverlayVoiceDisplay;
 }
 
 export interface OverlayPageSettings {
-  opacity: number;
   voice: OverlayVoiceDisplay;
 }

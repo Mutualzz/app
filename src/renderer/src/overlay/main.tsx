@@ -17,6 +17,7 @@ import type {
   OverlayLabels,
   OverlayThemeSnapshot,
   OverlayToast,
+  OverlayVoiceControls,
   OverlayVoiceDisplay,
   OverlayVoiceSnapshot
 } from "./types";
@@ -26,10 +27,15 @@ import {
   MicrophoneSlashIcon,
   SpeakerHighIcon
 } from "@phosphor-icons/react";
-import { clearSavedWidgets, OverlayDraggable } from "./OverlayDraggable";
+import { OverlayActionBar } from "./OverlayActionBar";
+import {
+  clearSavedWidgets,
+  OverlayDraggable,
+  type OverlayWidgetLabels
+} from "./OverlayDraggable";
 import { OverlayChatPanel } from "./OverlayChatPanel";
 import { hasOverlayStatus, OverlayStatusBadge } from "./OverlayStatusBadge";
-import { OverlayToastCard } from "./OverlayToastCard";
+import { OverlayToastCard, TOAST_EXIT_MS } from "./OverlayToastCard";
 import { OverlayVoiceWidget } from "./OverlayVoiceWidget";
 
 const TOAST_DURATION_MS = 5000;
@@ -39,6 +45,13 @@ const DEFAULT_VOICE_DISPLAY: OverlayVoiceDisplay = {
   avatarSize: "small"
 };
 const MAX_TOASTS = 3;
+const NO_VOICE_CONTROLS: OverlayVoiceControls = {
+  muted: false,
+  deafened: false,
+  spaceMuted: false,
+  spaceDeafened: false,
+  pushToTalkActive: false
+};
 
 function rebuildTheme(received: OverlayThemeSnapshot["theme"]): Theme {
   const baseTheme = received.type === "light" ? baseLightTheme : baseDarkTheme;
@@ -83,7 +96,7 @@ function OverlayApp() {
   const [chat, setChat] = useState<OverlayChatSnapshot | null>(null);
   const [toasts, setToasts] = useState<OverlayToast[]>([]);
   const [labels, setLabels] = useState<OverlayLabels | null>(null);
-  const [opacity, setOpacity] = useState(1);
+  const [leavingToastIds, setLeavingToastIds] = useState<string[]>([]);
   const [voiceDisplay, setVoiceDisplay] = useState(DEFAULT_VOICE_DISPLAY);
   const [positionsVersion, setPositionsVersion] = useState(0);
   const handledResetId = useRef<number | null>(null);
@@ -95,7 +108,6 @@ function OverlayApp() {
   useEffect(
     () =>
       window.overlayApi?.onSettingsChange((settings) => {
-        setOpacity(settings.opacity);
         setVoiceDisplay(settings.voice);
       }),
     []
@@ -122,13 +134,31 @@ function OverlayApp() {
 
   const sendAction = (action: OverlayAction) =>
     window.overlayApi?.sendAction(action);
+
+  const widgetLabels = (
+    title: string | undefined
+  ): OverlayWidgetLabels | null =>
+    labels && {
+      title: title ?? "",
+      pin: labels.pin,
+      unpin: labels.unpin,
+      settings: labels.widgetSettings,
+      opacity: labels.opacity,
+      move: labels.moveWidget
+    };
   useEffect(
     () =>
       window.overlayApi?.onToast((toast) => {
         setToasts((current) => [...current, toast].slice(-MAX_TOASTS));
         window.setTimeout(() => {
+          setLeavingToastIds((current) => [...current, toast.id]);
+        }, TOAST_DURATION_MS - TOAST_EXIT_MS);
+        window.setTimeout(() => {
           setToasts((current) =>
             current.filter((existing) => existing.id !== toast.id)
+          );
+          setLeavingToastIds((current) =>
+            current.filter((toastId) => toastId !== toast.id)
           );
         }, TOAST_DURATION_MS);
       }),
@@ -142,42 +172,43 @@ function OverlayApp() {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.35)"
+            background: "rgba(0, 0, 0, 0.6)"
           }}
+        />
+      )}
+      {interactive && (
+        <OverlayActionBar
+          controls={voice?.controls ?? NO_VOICE_CONTROLS}
+          inCall={inCall}
+          labels={labels}
+          onAction={sendAction}
         />
       )}
       <OverlayDraggable
         key={`voice-${positionsVersion}`}
         widgetId="voice"
+        labels={widgetLabels(labels?.widgetVoice)}
         defaultPinned
-        pinLabel={labels?.pin}
-        unpinLabel={labels?.unpin}
         defaultPosition={{ xRatio: 0, yRatio: 0 }}
         interactive={interactive}
-        opacity={opacity}
         isEmpty={!voice || visibleVoiceMembers.length === 0}
         placeholderIcon={<SpeakerHighIcon size={24} />}
       >
         {voice && (
           <OverlayVoiceWidget
-            voice={voice}
             members={visibleVoiceMembers}
             display={voiceDisplay}
             interactive={interactive}
-            labels={labels}
-            onAction={sendAction}
           />
         )}
       </OverlayDraggable>
       <OverlayDraggable
         key={`status-${positionsVersion}`}
         widgetId="status"
+        labels={widgetLabels(labels?.widgetStatus)}
         defaultPinned
-        pinLabel={labels?.pin}
-        unpinLabel={labels?.unpin}
-        defaultPosition={{ xRatio: 0.5, yRatio: 0 }}
+        defaultPosition={{ xRatio: 0.5, yRatio: 0.12 }}
         interactive={interactive}
-        opacity={opacity}
         isEmpty={!showStatus}
         placeholderIcon={<MicrophoneSlashIcon size={24} />}
       >
@@ -188,12 +219,10 @@ function OverlayApp() {
       <OverlayDraggable
         key={`chat-${positionsVersion}`}
         widgetId="chat"
+        labels={widgetLabels(labels?.widgetChat)}
         defaultPinned={false}
-        pinLabel={labels?.pin}
-        unpinLabel={labels?.unpin}
         defaultPosition={{ xRatio: 0, yRatio: 0.6 }}
         interactive={interactive}
-        opacity={opacity}
         isEmpty={!chat?.channelId}
         placeholderIcon={<ChatCircleIcon size={24} />}
       >
@@ -208,12 +237,10 @@ function OverlayApp() {
       <OverlayDraggable
         key={`toasts-${positionsVersion}`}
         widgetId="toasts"
+        labels={widgetLabels(labels?.widgetNotifications)}
         defaultPinned
-        pinLabel={labels?.pin}
-        unpinLabel={labels?.unpin}
         defaultPosition={{ xRatio: 1, yRatio: 0 }}
         interactive={interactive}
-        opacity={opacity}
         isEmpty={toasts.length === 0}
         placeholderIcon={<BellIcon size={24} />}
       >
@@ -222,6 +249,7 @@ function OverlayApp() {
             <OverlayToastCard
               key={toast.id}
               toast={toast}
+              leaving={leavingToastIds.includes(toast.id)}
               labels={labels}
               onAction={sendAction}
             />

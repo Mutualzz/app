@@ -3,7 +3,6 @@ import {
   SettingsActionRow,
   SettingsSection,
   SettingsSelectField,
-  SettingsSliderField,
   SettingsToggleRow
 } from "@components/UserSettings/SettingsField";
 import { usePhysicalHotkeyRecorder } from "@hooks/usePhysicalHotkeyRecorder";
@@ -111,7 +110,6 @@ export const AppOverlaySettings = observer(() => {
   const app = useAppStore();
   const {
     enabled,
-    opacity,
     toasts,
     voiceActivityToasts,
     voiceMembers,
@@ -133,15 +131,6 @@ export const AppOverlaySettings = observer(() => {
       </SettingsSection>
       <SettingsSection>
         <OverlayHotkeyRow />
-        <SettingsSliderField
-          title={t("overlay.opacity")}
-          value={Math.round(opacity * 100)}
-          min={20}
-          max={100}
-          step={5}
-          formatValueLabel={(value) => `${value}%`}
-          onChange={(value) => app.setOverlaySettings({ opacity: value / 100 })}
-        />
         <SettingsSelectField
           title={t("overlay.toasts")}
           description={t("overlay.toastsDescription")}

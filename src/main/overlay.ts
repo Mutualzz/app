@@ -20,7 +20,6 @@ interface OverlayVoiceDisplay {
 interface OverlayWindowSettings {
   enabled: boolean;
   accelerator: string;
-  opacity: number;
   voice: OverlayVoiceDisplay;
 }
 
@@ -45,7 +44,6 @@ let pendingPositionReset: number | null = null;
 let overlaySettings: OverlayWindowSettings = {
   enabled: false,
   accelerator: "Shift+\\",
-  opacity: 1,
   voice: DEFAULT_VOICE_DISPLAY
 };
 const rememberedPayloads = new Map<string, unknown>();
@@ -255,7 +253,7 @@ function forwardToOverlay(channel: string, remember: boolean) {
 const MAX_MESSAGE_LENGTH = 2000;
 
 type OverlayAction =
-  | { type: "toggleMute" | "toggleDeafen" | "disconnect" }
+  | { type: "toggleMute" | "toggleDeafen" | "disconnect" | "openApp" | "close" }
   | { type: "openMessage"; channelId: string; messageId: string }
   | { type: "sendMessage"; channelId: string; content: string };
 
@@ -275,7 +273,13 @@ function readOverlayAction(value: unknown): OverlayAction | null {
   )
     return { type, channelId, content };
 
-  if (type === "toggleMute" || type === "toggleDeafen" || type === "disconnect")
+  if (
+    type === "toggleMute" ||
+    type === "toggleDeafen" ||
+    type === "disconnect" ||
+    type === "openApp" ||
+    type === "close"
+  )
     return { type };
 
   if (
@@ -311,22 +315,13 @@ function readOverlayWindowSettings(
   value: unknown
 ): OverlayWindowSettings | null {
   if (!value || typeof value !== "object") return null;
-  const { enabled, accelerator, opacity, voice } = value as Record<
-    string,
-    unknown
-  >;
-  if (
-    typeof enabled !== "boolean" ||
-    typeof accelerator !== "string" ||
-    typeof opacity !== "number" ||
-    !Number.isFinite(opacity)
-  )
+  const { enabled, accelerator, voice } = value as Record<string, unknown>;
+  if (typeof enabled !== "boolean" || typeof accelerator !== "string")
     return null;
 
   return {
     enabled,
     accelerator,
-    opacity: Math.min(Math.max(opacity, 0.2), 1),
     voice: readVoiceDisplay(voice)
   };
 }
@@ -337,7 +332,6 @@ function applyOverlayWindowSettings(nextSettings: OverlayWindowSettings) {
   overlaySettings = nextSettings;
 
   const pageSettings = {
-    opacity: nextSettings.opacity,
     voice: nextSettings.voice
   };
   rememberedPayloads.set("overlay:settings", pageSettings);
@@ -413,6 +407,17 @@ export function setupOverlayIPC() {
     const action = readOverlayAction(payload);
     const mainWindow = getMainWindow();
     if (!action || !mainWindow || mainWindow.isDestroyed()) return;
+
+    if (action.type === "close") {
+      setOverlayInteractive(false);
+      return;
+    }
+
+    if (action.type === "openApp") {
+      setOverlayInteractive(false);
+      bringMainWindowForward();
+      return;
+    }
 
     if (action.type === "openMessage") {
       setOverlayInteractive(false);

@@ -75,6 +75,7 @@ function buildVoiceSnapshot(app: AppStore): OverlayVoiceSnapshot {
 
 interface VoiceRoster {
   channelId: string | null;
+  channelName: string | null;
   members: Pick<OverlayVoiceMember, "userId" | "name" | "avatarUrl">[];
 }
 
@@ -82,6 +83,7 @@ function buildVoiceRoster(app: AppStore): VoiceRoster {
   const snapshot = buildVoiceSnapshot(app);
   return {
     channelId: app.voice.currentChannelId ?? null,
+    channelName: snapshot.channelName,
     members: snapshot.members.map(({ userId, name, avatarUrl }) => ({
       userId,
       name,
@@ -97,14 +99,8 @@ export const OverlayBridge = observer(() => {
   const navigate = useNavigate();
   const { toggleMute, toggleDeafen, disconnect } = useVoiceControls();
   const uiDensity = app.settings?.uiDensity ?? "default";
-  const {
-    enabled,
-    hotkey,
-    opacity,
-    voiceMembers,
-    voiceNames,
-    voiceAvatarSize
-  } = app.overlay;
+  const { enabled, hotkey, voiceMembers, voiceNames, voiceAvatarSize } =
+    app.overlay;
 
   const runActionRef = useRef<(action: OverlayAction) => void>(() => {});
   runActionRef.current = (action) => {
@@ -117,6 +113,9 @@ export const OverlayBridge = observer(() => {
         return;
       case "disconnect":
         disconnect();
+        return;
+      case "openApp":
+      case "close":
         return;
       case "openMessage":
         openChannelMessage(app, navigate, action.channelId, action.messageId);
@@ -195,6 +194,7 @@ export const OverlayBridge = observer(() => {
           sendOverlayToast({
             id: `voice-${member.userId}-${Date.now()}`,
             authorName: member.name,
+            location: roster.channelName,
             body: i18n.t(key),
             avatarUrl: member.avatarUrl,
             channelId: roster.channelId,
@@ -245,7 +245,16 @@ export const OverlayBridge = observer(() => {
       undeafen: t("voice.controls.undeafen"),
       disconnect: t("voice.connection.disconnect"),
       pin: t("overlay.pin"),
-      unpin: t("overlay.unpin")
+      unpin: t("overlay.unpin"),
+      widgetVoice: t("overlay.widgets.voice"),
+      widgetStatus: t("overlay.widgets.status"),
+      widgetChat: t("overlay.widgets.chat"),
+      widgetNotifications: t("overlay.widgets.notifications"),
+      widgetSettings: t("overlay.widgetSettings"),
+      opacity: t("overlay.opacity"),
+      moveWidget: t("overlay.moveWidget"),
+      openApp: t("overlay.openApp"),
+      close: t("overlay.close")
     });
   }, [t, i18n.language]);
 
@@ -255,14 +264,13 @@ export const OverlayBridge = observer(() => {
     window.api.overlay.sendSettings({
       enabled: enabled && isOverlaySupported,
       accelerator: toElectronAccelerator(hotkey) ?? "",
-      opacity,
       voice: {
         members: voiceMembers,
         names: voiceNames,
         avatarSize: voiceAvatarSize
       }
     });
-  }, [enabled, hotkey, opacity, voiceMembers, voiceNames, voiceAvatarSize]);
+  }, [enabled, hotkey, voiceMembers, voiceNames, voiceAvatarSize]);
 
   useEffect(() => {
     if (!isElectron) return;
