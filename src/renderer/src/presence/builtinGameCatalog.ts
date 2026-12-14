@@ -16,8 +16,14 @@ export const FALLBACK_GAME_CATALOG: GameCatalogEntry[] = [
     name: "Minecraft",
     exes: ["minecraft.exe", "minecraft.windows.exe"],
     argMatchers: [
-      { exe: "javaw.exe", includes: ["net.minecraft"] },
-      { exe: "java.exe", includes: ["net.minecraft"] }
+      {
+        exe: "javaw.exe",
+        includes: ["net.minecraft.client", "knotclient", "forgeclient"]
+      },
+      {
+        exe: "java.exe",
+        includes: ["net.minecraft.client", "knotclient", "forgeclient"]
+      }
     ]
   },
   {

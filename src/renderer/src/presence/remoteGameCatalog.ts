@@ -1,6 +1,9 @@
 import type { GameCatalogEntry } from "./gameCatalog.types";
 import { FALLBACK_GAME_CATALOG } from "./builtinGameCatalog";
-import { applyGameCatalogOverrides } from "./gameCatalogOverrides";
+import {
+  applyGameCatalogOverrides,
+  isGenericRuntimeExe
+} from "./gameCatalogOverrides";
 
 const STORAGE_KEY = "mutualzz.remoteGameCatalog";
 
@@ -37,7 +40,7 @@ function normalizeEntry(entry: GameCatalogEntry): GameCatalogEntry | null {
     ? entry.exes
         .filter((exe): exe is string => typeof exe === "string")
         .map((exe) => exe.trim().toLowerCase())
-        .filter(Boolean)
+        .filter((exe) => exe && !isGenericRuntimeExe(exe))
     : [];
   if (!id || !name || !exes.length) return null;
   return { id, name, exes };

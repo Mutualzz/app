@@ -7,14 +7,45 @@ export interface GameCatalogOverride {
   argMatchers?: GameArgMatcher[];
 }
 
+const MINECRAFT_CLIENT_MARKERS = [
+  "net.minecraft.client",
+  "knotclient",
+  "forgeclient"
+];
+
+const GENERIC_RUNTIME_EXES = new Set([
+  "sh.exe",
+  "bash.exe",
+  "zsh.exe",
+  "fish.exe",
+  "dash.exe",
+  "cmd.exe",
+  "powershell.exe",
+  "pwsh.exe",
+  "conhost.exe",
+  "java.exe",
+  "javaw.exe",
+  "python.exe",
+  "pythonw.exe",
+  "python3.exe",
+  "node.exe",
+  "electron.exe"
+]);
+
+export function isGenericRuntimeExe(exe: string) {
+  const key = exe.trim().toLowerCase();
+  if (!key) return false;
+  return GENERIC_RUNTIME_EXES.has(key.endsWith(".exe") ? key : `${key}.exe`);
+}
+
 export const GAME_CATALOG_OVERRIDES: GameCatalogOverride[] = [
   {
     matchExes: ["minecraft.exe", "minecraft.windows.exe"],
     name: "Minecraft",
     exes: ["minecraft.exe", "minecraft.windows.exe"],
     argMatchers: [
-      { exe: "javaw.exe", includes: ["net.minecraft"] },
-      { exe: "java.exe", includes: ["net.minecraft"] }
+      { exe: "javaw.exe", includes: MINECRAFT_CLIENT_MARKERS },
+      { exe: "java.exe", includes: MINECRAFT_CLIENT_MARKERS }
     ]
   }
 ];
