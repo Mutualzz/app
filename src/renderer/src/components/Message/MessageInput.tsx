@@ -29,16 +29,27 @@ import { type Editor } from "slate";
 import { ReactEditor } from "slate-react";
 import { recordSendFlight } from "@utils/sendFlight";
 import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
+import { shakeAnimation } from "@components/keyframes";
 import { Snowflake } from "@mutualzz/client";
 import { messageFlags } from "@mutualzz/bitfield";
 import { createSystemMessage } from "@utils/index";
-import { formatRestError } from "@mutualzz/client";
+import {
+  formatRestError,
+  formatSlowmodeCountdown,
+  getRetryAfterSeconds
+} from "@mutualzz/client";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { Link } from "@components/Link";
 import { Paper } from "@components/Paper";
 import { TypingIndicator } from "@components/TypingIndicator";
 import { type Expression } from "@renderer/stores/objects/Expression";
-import { FileIcon, EyeSlashIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ClockIcon,
+  FileIcon,
+  EyeSlashIcon,
+  PlusIcon,
+  XIcon
+} from "@phosphor-icons/react";
 import { useMenu } from "@contexts/ContextMenu.context";
 import {
   ComposerPlusMenu,
@@ -153,8 +164,6 @@ export const MessageInput = observer(
       const theyBlockedMe =
         !!relationship?.isBlocked && relationship.userId !== meId;
 
-      const areTyping = app.typing.areTyping(channel?.id || "");
-
       const denySendingMessages = isDM
         ? !!channel?.dmRecipients.find(
             (r) => r.flags.has("System") || iBlockedThem
@@ -170,6 +179,35 @@ export const MessageInput = observer(
               app.spaces.get(channel?.spaceId ?? "") ?? app.spaces.active
             )?.members.me?.canAttachFiles(channel) ?? false
           );
+
+      const slowmodeApplies =
+        !isDM &&
+        !!channel &&
+        channel.rateLimitPerUser > 0 &&
+        !(
+          app.spaces.get(channel.spaceId ?? "") ?? app.spaces.active
+        )?.members.me?.canBypassSlowmode(channel);
+      const slowmodeEndsAt = slowmodeApplies
+        ? (channel?.slowmodeEndsAt ?? 0)
+        : 0;
+      const [slowmodeNow, setSlowmodeNow] = useState(() => Date.now());
+      const [slowmodeShaking, setSlowmodeShaking] = useState(false);
+
+      useEffect(() => {
+        if (slowmodeEndsAt <= Date.now()) return;
+        setSlowmodeNow(Date.now());
+        const interval = window.setInterval(() => {
+          const now = Date.now();
+          setSlowmodeNow(now);
+          if (now >= slowmodeEndsAt) window.clearInterval(interval);
+        }, 1000);
+        return () => window.clearInterval(interval);
+      }, [slowmodeEndsAt]);
+
+      const slowmodeRemainingSeconds = Math.max(
+        0,
+        Math.ceil((slowmodeEndsAt - slowmodeNow) / 1000)
+      );
 
       const selectedUploadBytes = files.reduce(
         (total, file) => total + file.size,
@@ -421,6 +459,11 @@ export const MessageInput = observer(
             return null;
           }
 
+          if (slowmodeRemainingSeconds > 0) {
+            if (!prefersReducedMotion) setSlowmodeShaking(true);
+            return null;
+          }
+
           const nonce = Snowflake.generate();
           const stickerIds = stickers.map((s) => s.id);
           const replyingTo = app.replyingTo;
@@ -481,7 +524,13 @@ export const MessageInput = observer(
           editor?.delete();
           editor?.insertNode({ type: "line", children: [{ text: "" }] });
 
+          if (slowmodeApplies) channel.startSlowmode();
+
           const failQueued = async (err: unknown) => {
+            const retryAfterSeconds = getRetryAfterSeconds(err);
+            if (retryAfterSeconds) channel.startSlowmode(retryAfterSeconds);
+            else if (slowmodeApplies) channel.clearSlowmode();
+
             const error = formatRestError(err, t("unknownError"));
             msg.fail(error);
             const sysMessage = await createSystemMessage(
@@ -711,8 +760,8 @@ export const MessageInput = observer(
           px={1.25}
           pt={2.5}
           pb={0}
-          borderTopLeftRadius={areTyping ? 0 : 6}
-          borderTopRightRadius={areTyping ? 0 : 6}
+          borderTopLeftRadius={6}
+          borderTopRightRadius={6}
           borderBottomLeftRadius={0}
           borderBottomRightRadius={0}
           display="block"
@@ -868,6 +917,44 @@ export const MessageInput = observer(
         </Typography>
       );
 
+      const slowmodeNotice = slowmodeApplies && !message?.editing && (
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={0.75}
+          ml="auto"
+          css={{ flexShrink: 0 }}
+        >
+          <ClockIcon size={16} color={theme.typography.colors.secondary} />
+          <Typography
+            textColor="secondary"
+            css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}
+          >
+            {slowmodeRemainingSeconds > 0
+              ? t("composer.slowmodeWait", {
+                  time: formatSlowmodeCountdown(slowmodeRemainingSeconds)
+                })
+              : t("composer.slowmodeOn")}
+          </Typography>
+        </Stack>
+      );
+
+      const statusRow = !message?.editing &&
+        (slowmodeNotice ||
+          (app.settings?.showTypingIndicators !== false &&
+            app.typing.areTyping(channel?.id ?? ""))) && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={2}
+            px={1.25}
+            py={1}
+          >
+            {typingIndicator}
+            {slowmodeNotice}
+          </Stack>
+        );
+
       const resetComposer = (editor: Editor | null) => {
         if (!app.account || !channel) return;
 
@@ -946,10 +1033,8 @@ export const MessageInput = observer(
           spacing={1}
           px={1.5}
           py={0.75}
-          borderTopLeftRadius={areTyping || hasUploadTray || replyingTo ? 0 : 6}
-          borderTopRightRadius={
-            areTyping || hasUploadTray || replyingTo ? 0 : 6
-          }
+          borderTopLeftRadius={hasUploadTray || replyingTo ? 0 : 6}
+          borderTopRightRadius={hasUploadTray || replyingTo ? 0 : 6}
           borderBottomLeftRadius={0}
           borderBottomRightRadius={0}
           elevation={hasWallpaper ? 0 : composerElevation}
@@ -996,8 +1081,8 @@ export const MessageInput = observer(
           spacing={1}
           px={1.5}
           py={0.75}
-          borderTopLeftRadius={areTyping || hasUploadTray ? 0 : 6}
-          borderTopRightRadius={areTyping || hasUploadTray ? 0 : 6}
+          borderTopLeftRadius={hasUploadTray ? 0 : 6}
+          borderTopRightRadius={hasUploadTray ? 0 : 6}
           borderBottomLeftRadius={0}
           borderBottomRightRadius={0}
           elevation={hasWallpaper ? 0 : composerElevation}
@@ -1041,10 +1126,10 @@ export const MessageInput = observer(
           p={1.75}
           elevation={hasWallpaper ? 0 : composerElevation}
           borderTopLeftRadius={
-            replyingTo || scheduleBanner || areTyping || hasUploadTray ? 0 : 6
+            replyingTo || scheduleBanner || hasUploadTray ? 0 : 6
           }
           borderTopRightRadius={
-            replyingTo || scheduleBanner || areTyping || hasUploadTray ? 0 : 6
+            replyingTo || scheduleBanner || hasUploadTray ? 0 : 6
           }
           borderBottomLeftRadius={6}
           borderBottomRightRadius={6}
@@ -1116,6 +1201,8 @@ export const MessageInput = observer(
               !message?.editing &&
               (app.settings?.showStickerPicker ?? true)
             }
+            gifTab={!denySendingMessages && !message?.editing}
+            stickerTab={!denySendingMessages && !message?.editing}
             hoverToolbar={app.settings?.showMarkdownToolbar ?? true}
             startContent={
               !message?.editing && !denySendingMessages && channel ? (
@@ -1179,12 +1266,18 @@ export const MessageInput = observer(
           ml={hasWallpaper ? 0 : 1.25}
           mr={hasWallpaper ? 0 : 1.75}
           mb={hasWallpaper ? 0 : 3.5}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) setSlowmodeShaking(false);
+          }}
           css={{
             flexShrink: 0,
-            fontSize: "calc(1em * var(--chat-font-scale, 1))"
+            fontSize: "calc(1em * var(--chat-font-scale, 1))",
+            animation: slowmodeShaking
+              ? `${shakeAnimation} 0.4s ease`
+              : undefined
           }}
         >
-          {typingIndicator}
+          {statusRow}
           {uploadTray}
           {scheduledNotice}
           {replyBanner}

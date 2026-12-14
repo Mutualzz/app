@@ -1,9 +1,17 @@
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
-import { SettingsSection } from "@components/UserSettings/SettingsField";
+import {
+  SettingsSection,
+  SettingsSelectField,
+  SettingsToggleRow
+} from "@components/UserSettings/SettingsField";
 import { useDraft } from "@hooks/useDraft";
 import { useAppStore } from "@hooks/useStores";
-import { normalizeJSON } from "@mutualzz/client";
+import {
+  formatSlowmodeDuration,
+  normalizeJSON,
+  SLOWMODE_OPTIONS_SECONDS
+} from "@mutualzz/client";
 import { type APIChannel, ChannelType } from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
 import { type Channel } from "@stores/objects/Channel";
@@ -18,18 +26,20 @@ interface Props {
   channel: Channel;
 }
 
-type ChannelEditable = Pick<APIChannel, "name" | "topic">;
+type ChannelEditable = Pick<APIChannel, "name" | "topic" | "rateLimitPerUser">;
 
 const pickEditable = (channel: Channel): ChannelEditable => {
   const json = channel.toJSON();
   return {
     name: json.name,
-    topic: json.topic ?? ""
+    topic: json.topic ?? "",
+    rateLimitPerUser: json.rateLimitPerUser ?? 0
   };
 };
 
 export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
   const { t } = useTranslation("space");
+  const { t: tCommon } = useTranslation("common");
   const app = useAppStore();
   const isCategory = channel.type === ChannelType.Category;
 
@@ -50,6 +60,26 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
     onError: (error) => toast.error(error.message || t("profile.genericError"))
   });
 
+  const { mutate: updateNsfw, isPending: updatingNsfw } = useMutation({
+    mutationKey: ["update-channel-nsfw", channel.id],
+    mutationFn: (nsfw: boolean) =>
+      app.rest.patch<APIChannel, { nsfw: boolean }>(`/channels/${channel.id}`, {
+        nsfw
+      }),
+    onSuccess: (data) => space.updateChannel(data),
+    onError: (error) => toast.error(error.message || t("profile.genericError"))
+  });
+
+  const canMarkNsfw = channel.nsfw || !!app.settings?.nsfwEnabled;
+
+  const slowmodeOptions = SLOWMODE_OPTIONS_SECONDS.map((seconds) => ({
+    value: seconds.toString(),
+    label:
+      seconds === 0
+        ? t("channels.slowmodeOff")
+        : formatSlowmodeDuration(seconds, tCommon)
+  }));
+
   useSettingsDraft({
     dirty,
     saving: updatingChannel,
@@ -59,45 +89,88 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
   });
 
   return (
-    <SettingsSection>
-      <Stack direction="column" spacing={1.25}>
-        <Typography fontWeight={500} level={{ xs: "body-sm", sm: "body-md" }}>
-          {isCategory
-            ? t("channels.createCategory.name")
-            : t("channels.create.name")}
-        </Typography>
-        <MarkdownInput
-          singleLine
-          labelFormatting
-          mentions={false}
-          gifPicker={false}
-          stickerPicker={false}
-          timestampPicker={false}
-          value={draft.name ?? ""}
-          onChange={(value) => {
-            setDraft((previous) => ({ ...previous, name: value }));
-          }}
-        />
-      </Stack>
-
-      {!isCategory && (
+    <Stack direction="column" spacing={4}>
+      <SettingsSection>
         <Stack direction="column" spacing={1.25}>
           <Typography fontWeight={500} level={{ xs: "body-sm", sm: "body-md" }}>
-            {t("channels.topic")}
+            {isCategory
+              ? t("channels.createCategory.name")
+              : t("channels.create.name")}
           </Typography>
           <MarkdownInput
-            value={draft.topic ?? ""}
+            singleLine
+            labelFormatting
+            mentions={false}
             gifPicker={false}
             stickerPicker={false}
+            timestampPicker={false}
+            value={draft.name ?? ""}
             onChange={(value) => {
-              setDraft((previous) => ({ ...previous, topic: value }));
+              setDraft((previous) => ({ ...previous, name: value }));
             }}
           />
-          <Typography level="body-xs" textColor="muted">
-            {t("channels.topicHint")}
-          </Typography>
         </Stack>
+
+        {!isCategory && (
+          <Stack direction="column" spacing={1.25}>
+            <Typography
+              fontWeight={500}
+              level={{ xs: "body-sm", sm: "body-md" }}
+            >
+              {channel.isForum ? t("forum.guidelines") : t("channels.topic")}
+            </Typography>
+            <MarkdownInput
+              value={draft.topic ?? ""}
+              gifPicker={false}
+              stickerPicker={false}
+              onChange={(value) => {
+                setDraft((previous) => ({ ...previous, topic: value }));
+              }}
+            />
+            <Typography level="body-xs" textColor="muted">
+              {channel.isForum
+                ? t("forum.guidelinesHint")
+                : t("channels.topicHint")}
+            </Typography>
+          </Stack>
+        )}
+
+        {!isCategory && (
+          <SettingsSelectField
+            title={t("channels.slowmode")}
+            description={
+              channel.isForum
+                ? t("forum.postCreationSlowmodeHint")
+                : t("channels.slowmodeHint")
+            }
+            value={(draft.rateLimitPerUser ?? 0).toString()}
+            onChange={(value) => {
+              setDraft((previous) => ({
+                ...previous,
+                rateLimitPerUser: Number(value)
+              }));
+            }}
+            options={slowmodeOptions}
+          />
+        )}
+      </SettingsSection>
+      {!isCategory && (
+        <SettingsSection>
+          <SettingsToggleRow
+            title={t("nsfwSetting.channelTitle")}
+            description={
+              channel.nsfwLockedByStaff
+                ? t("nsfwSetting.lockedByStaff")
+                : canMarkNsfw
+                  ? t("nsfwSetting.channelDescription")
+                  : t("nsfwSetting.needsNsfw")
+            }
+            checked={channel.nsfw}
+            disabled={updatingNsfw || !canMarkNsfw || channel.nsfwLockedByStaff}
+            onChange={(checked) => updateNsfw(checked)}
+          />
+        </SettingsSection>
       )}
-    </SettingsSection>
+    </Stack>
   );
 });
