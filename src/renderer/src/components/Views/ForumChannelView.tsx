@@ -64,6 +64,8 @@ export const ForumChannelView = observer(({ channel }: Props) => {
   const [sortOrder, setSortOrder] = useState<ForumSortOrder | null>(null);
   const [layout, setLayout] = useState<ForumLayout | null>(null);
   const [archivedHasMore, setArchivedHasMore] = useState(true);
+  const [archivedCursor, setArchivedCursor] = useState<Date | null>(null);
+  const archivedQueryRef = useRef(0);
   const [loadingArchived, setLoadingArchived] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [composer, setComposer] = useState<{ title?: string } | null>(null);
@@ -77,9 +79,16 @@ export const ForumChannelView = observer(({ channel }: Props) => {
     setSelectedTagIds([]);
     setSortOrder(null);
     setLayout(null);
-    setArchivedHasMore(true);
     setComposer(null);
   }, [channel.id]);
+
+  const selectedTagKey = selectedTagIds.join(",");
+  useEffect(() => {
+    archivedQueryRef.current += 1;
+    setArchivedCursor(null);
+    setArchivedHasMore(true);
+    setLoadingArchived(false);
+  }, [channel.id, selectedTagKey]);
 
   useEffect(() => {
     const openId = app.openThreadId;
@@ -136,23 +145,27 @@ export const ForumChannelView = observer(({ channel }: Props) => {
   const canLoadArchived = !isLoading && archivedHasMore && !loadingArchived;
 
   const loadArchived = async () => {
+    const query = archivedQueryRef.current;
     setLoadingArchived(true);
     try {
-      const oldest = posts
-        .filter((post) => post.threadArchived && post.thread?.archivedAt)
-        .map((post) => post.thread!.archivedAt!.getTime())
-        .sort((first, second) => first - second)[0];
       const result = await app.channels.fetchThreads(
         channel.id,
         true,
-        oldest ? new Date(oldest) : null,
+        archivedCursor,
         selectedTagIds
       );
-      setArchivedHasMore(result.hasMore);
+      if (query !== archivedQueryRef.current) return;
+      const oldest = result.threads
+        .map((thread) => thread.thread?.archivedAt?.getTime())
+        .filter((time): time is number => time !== undefined)
+        .sort((first, second) => first - second)[0];
+      if (oldest !== undefined) setArchivedCursor(new Date(oldest));
+      setArchivedHasMore(result.hasMore && oldest !== undefined);
     } catch (error) {
-      toast.error(errorMessage(error, t("forum.loadFailed")));
+      if (query === archivedQueryRef.current)
+        toast.error(errorMessage(error, t("forum.loadFailed")));
     } finally {
-      setLoadingArchived(false);
+      if (query === archivedQueryRef.current) setLoadingArchived(false);
     }
   };
 
@@ -171,7 +184,7 @@ export const ForumChannelView = observer(({ channel }: Props) => {
     );
     intersection.observe(sentinel);
     return () => intersection.disconnect();
-  }, [canLoadArchived, channel.id]);
+  }, [canLoadArchived, channel.id, selectedTagKey]);
 
   const openThread = app.openThreadId
     ? app.channels.get(app.openThreadId)
