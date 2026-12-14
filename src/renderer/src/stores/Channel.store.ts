@@ -2,6 +2,7 @@ import type {
   APIForumPostCreated,
   APIMessage,
   APIThreadList,
+  APIThreadMember,
   Snowflake
 } from "@mutualzz/types";
 import { type APIChannel, ChannelType, ReadStateType } from "@mutualzz/types";
@@ -587,6 +588,20 @@ export class ChannelStore {
 
   addThreadMember(threadId: Snowflake, userId: Snowflake) {
     return this.app.rest.put(`/channels/${threadId}/thread-members/${userId}`);
+  }
+
+  removeThreadMember(threadId: Snowflake, userId: Snowflake) {
+    return this.app.rest.delete(
+      `/channels/${threadId}/thread-members/${userId}`
+    );
+  }
+
+  async fetchThreadMembers(threadId: Snowflake) {
+    return (
+      (await this.app.rest.get<APIThreadMember[]>(
+        `/channels/${threadId}/thread-members`
+      )) ?? []
+    );
   }
 
   async deleteThread(threadId: Snowflake) {

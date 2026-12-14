@@ -25,6 +25,11 @@ export const threadLabelKey = (
   label: ThreadLabel
 ) => (thread?.isForumPost ? `forum.topic.${label}` : `threads.${label}`);
 
+export const threadMembersQueryKey = (threadId: string) => [
+  "thread-members",
+  threadId
+];
+
 export const autoArchiveLabelKey = (minutes: number) =>
   `threads.autoArchive${minutes}` as
     | "threads.autoArchive60"

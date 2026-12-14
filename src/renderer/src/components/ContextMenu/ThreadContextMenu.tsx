@@ -15,11 +15,15 @@ import {
   PushPinIcon,
   PushPinSlashIcon,
   SignOutIcon,
-  TrashIcon
+  TrashIcon,
+  UserPlusIcon,
+  UsersIcon
 } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ThreadSettingsModal } from "@components/Thread/ThreadSettingsModal";
+import { ThreadAddMembersModal } from "@components/Thread/ThreadAddMembersModal";
+import { ThreadMembersModal } from "@components/Thread/ThreadMembersModal";
 import { errorMessage, threadLabelKey } from "@utils/threads";
 import { useTranslation } from "react-i18next";
 import { Fragment, type ReactNode } from "react";
@@ -40,6 +44,8 @@ export const ThreadContextMenu = observer(({ thread }: Props) => {
   const me = thread.space?.members.me;
   const canManage = !!me?.canManageThreads(thread);
   const canEditBasics = canManage || thread.isThreadOwner;
+  const canAddMembers = !!me?.canAddThreadMembers(thread);
+  const canSeeMembers = thread.isPrivateThread && !!me?.canViewChannel(thread);
   const canUnarchive =
     canManage || (thread.isThreadOwner && !thread.threadLocked);
 
@@ -88,8 +94,37 @@ export const ThreadContextMenu = observer(({ thread }: Props) => {
     </ContextItem>
   );
 
-  const manageGroup = (canEditBasics || canManage) && (
+  const manageGroup = (canEditBasics ||
+    canManage ||
+    canAddMembers ||
+    canSeeMembers) && (
     <>
+      {canSeeMembers && (
+        <ContextItem
+          onClick={() =>
+            openModal(
+              `thread-members-${thread.id}`,
+              <ThreadMembersModal thread={thread} />
+            )
+          }
+          endDecorator={<UsersIcon weight="fill" />}
+        >
+          {t("threads.members")}
+        </ContextItem>
+      )}
+      {canAddMembers && (
+        <ContextItem
+          onClick={() =>
+            openModal(
+              `thread-add-members-${thread.id}`,
+              <ThreadAddMembersModal thread={thread} />
+            )
+          }
+          endDecorator={<UserPlusIcon weight="fill" />}
+        >
+          {t("threads.addMembers")}
+        </ContextItem>
+      )}
       {canEditBasics && (
         <ContextItem
           onClick={() =>

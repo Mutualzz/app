@@ -91,6 +91,7 @@ import {
 import { normalizeRpcActivities } from "../presence/rpcActivities";
 import { normalizeJSON } from "@mutualzz/client";
 import { forumQueryKey } from "@utils/forums";
+import { threadMembersQueryKey } from "@utils/threads";
 import { isElectron } from "@utils/index";
 import { toast } from "react-toastify";
 import { MessageToast } from "@renderer/components/Toast/MessageToast"; // We have to create our own GatewayStatus "enum" to avoid issues with SSR
@@ -2984,6 +2985,9 @@ export class GatewayStore {
     const thread = this.app.channels.get(payload.threadId);
     if (!thread) return;
     thread.setThreadMemberCount(payload.memberCount);
+    void this.app.queryClient.invalidateQueries({
+      queryKey: threadMembersQueryKey(payload.threadId)
+    });
 
     const myId = this.app.account?.id;
     if (!myId) return;

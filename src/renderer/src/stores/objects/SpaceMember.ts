@@ -92,7 +92,7 @@ export class SpaceMember {
     makeAutoObservable<this, "channelPermCache">(
       this,
       { channelPermCache: false },
-      { autoBind: true },
+      { autoBind: true }
     );
   }
 
@@ -392,6 +392,19 @@ export class SpaceMember {
 
   canManageThreads(channel: Channel) {
     return this.resolveChannelPermissions(channel).has("ManageThreads");
+  }
+
+  canAddThreadMembers(thread: Channel) {
+    if (!thread.isPrivateThread) return false;
+    const permissions = this.resolveChannelPermissions(thread);
+    if (!permissions.has("ViewChannel") || !permissions.has("SendMessages"))
+      return false;
+    if (permissions.has("ManageThreads")) return true;
+    return (
+      thread.threadJoined &&
+      !thread.threadLocked &&
+      (thread.thread?.invitable ?? false)
+    );
   }
 
   canCreateThread(channel: Channel, isPrivate = false) {
