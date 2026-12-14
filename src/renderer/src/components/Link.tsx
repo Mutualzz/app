@@ -145,46 +145,54 @@ export const OpenLink = observer(({ url, unsafe }: Props) => {
   );
 });
 
-export const Link = observer(({ href, onClick, ...props }: LinkProps) => {
+type OpenLinkResult = "internal" | "opened" | "confirm" | "confirm-unsafe";
+
+export const useOpenExternalLink = () => {
   const { openModal } = useModal();
   const navigate = useNavigate();
   const app = useAppStore();
-  const url = URL.parse(href || "");
-  const isUnsafe =
-    !!url && (url.protocol === "http:" || url.host.startsWith("localhost"));
-  const isInternal = url?.hostname === "mutualzz.com";
-  const isSafe =
-    !!url &&
-    (isInternal || url.hostname.endsWith(".mutualzz.com")) &&
-    url.protocol === "https:";
 
-  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (!url) {
-      onClick?.(e);
-      return;
-    }
-
-    e.preventDefault();
+  return (url: URL): OpenLinkResult => {
+    const isInternal = url.hostname === "mutualzz.com";
+    const isUnsafe =
+      url.protocol === "http:" || url.host.startsWith("localhost");
+    const isSafe =
+      (isInternal || url.hostname.endsWith(".mutualzz.com")) &&
+      url.protocol === "https:";
 
     if (isInternal) {
-      const path = url.pathname + url.search + url.hash;
-      navigate({ to: path });
-      return;
+      navigate({ to: url.pathname + url.search + url.hash });
+      return "internal";
     }
 
     if (app.dontShowLinkWarning || isSafe) {
       void openExternalUrl(url);
-      onClick?.(e);
-      return;
+      return "opened";
     }
 
-    if (isUnsafe && !isInternal) {
+    if (isUnsafe) {
       openModal("open-link-unsafe", <OpenLink url={url} unsafe />);
-      return;
+      return "confirm-unsafe";
     }
 
     openModal("open-link", <OpenLink url={url} />);
-    onClick?.(e);
+    return "confirm";
+  };
+};
+
+export const Link = observer(({ href, onClick, ...props }: LinkProps) => {
+  const openLink = useOpenExternalLink();
+  const url = URL.parse(href || "");
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!url) {
+      onClick?.(event);
+      return;
+    }
+
+    event.preventDefault();
+    const result = openLink(url);
+    if (result === "opened" || result === "confirm") onClick?.(event);
   };
 
   return <MLink href={href} onClick={handleClick} {...props} />;

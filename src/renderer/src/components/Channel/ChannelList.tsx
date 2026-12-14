@@ -20,12 +20,18 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType } from "@mutualzz/types";
-import { Portal, Stack } from "@mutualzz/ui-web";
+import { formatColor } from "@mutualzz/ui-core";
+import { Portal, Stack, useTheme } from "@mutualzz/ui-web";
 import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
 import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useEffect, useState } from "react";
+import { type UIEvent, useEffect, useRef, useState } from "react";
+import {
+  DEFAULT_BANNER_ASPECT_RATIO,
+  SpaceBanner,
+  spaceBannerHeight
+} from "@components/Space/SpaceBanner";
 import { ChannelListItem } from "./ChannelListItem";
 import { SidebarNavRow } from "./SidebarNavRow";
 import { VoiceMemberDragOverlay } from "./VoiceMemberDragOverlay";
@@ -183,6 +189,12 @@ export const ChannelList = observer(() => {
   const app = useAppStore();
   const navigate = useNavigate();
   const { openContextMenu } = useMenu();
+  const { theme } = useTheme();
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const [loadedBanner, setLoadedBanner] = useState<{
+    url: string;
+    aspectRatio: number;
+  } | null>(null);
   const [activeDragType, setActiveDragType] = useState<string | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const onBridgeRoute = pathname.includes("/bridges/");
@@ -356,6 +368,21 @@ export const ChannelList = observer(() => {
     }
   };
 
+  const bannerAspectRatio =
+    space && loadedBanner?.url === space.bannerUrl
+      ? loadedBanner.aspectRatio
+      : DEFAULT_BANNER_ASPECT_RATIO;
+
+  const moveBannerOnScroll = (event: UIEvent<HTMLDivElement>) => {
+    const banner = bannerRef.current;
+    if (!banner) return;
+    const scrollTop = event.currentTarget.scrollTop;
+    if (scrollTop > banner.offsetHeight && banner.style.visibility === "hidden")
+      return;
+    banner.style.transform = `translate3d(0, ${-scrollTop}px, 0)`;
+    banner.style.visibility = scrollTop > banner.offsetHeight ? "hidden" : "";
+  };
+
   const canMoveChannels =
     app.spaces.active?.members.me?.hasPermission("ManageChannels");
 
@@ -371,78 +398,122 @@ export const ChannelList = observer(() => {
         elevation={0}
       >
         <ChannelListHeader space={space} />
-        <Stack direction="column" pt={1.25} pb={0.5} css={{ gap: "0.375rem" }}>
-          <SidebarNavRow
-            icon={<HashIcon weight="fill" />}
-            label={t("sidebar.channels")}
-            active={sidebarTab === "channels"}
-            onClick={() => setSidebarTab("channels")}
-          />
-          <SidebarNavRow
-            icon={<CubeIcon weight="fill" />}
-            label={t("sidebar.bridges")}
-            active={sidebarTab === "bridges"}
-            unread={bridgesUnread}
-            onClick={() => setSidebarTab("bridges")}
-          />
-        </Stack>
-        {sidebarTab === "bridges" ? (
-          <BridgeChannelList spaceId={space.id} />
-        ) : (
-          <Stack
-            onContextMenu={(e) =>
-              openContextMenu(e, {
-                type: "channel-list",
-                space
-              })
+        <Stack
+          position="relative"
+          direction="column"
+          flex={1}
+          minHeight={0}
+          overflow="hidden"
+          css={{ containerType: "inline-size" }}
+        >
+          <SpaceBanner
+            key={space.id}
+            space={space}
+            aspectRatio={bannerAspectRatio}
+            onAspectRatioChange={(url, aspectRatio) =>
+              setLoadedBanner({ url, aspectRatio })
             }
-            flex={1}
-            height="100%"
+            ref={bannerRef}
+          />
+          <Stack
+            position="relative"
             direction="column"
-            pt="2.5rem"
-            pb="2.5rem"
+            height="100%"
+            onScroll={moveBannerOnScroll}
             css={{
-              overflowX: "hidden"
+              overflowX: "hidden",
+              overflowY: "auto",
+              scrollbarWidth: "thin",
+              scrollbarColor: "transparent transparent",
+              "&:hover": {
+                scrollbarColor: `${formatColor(theme.colors.neutral, { alpha: 30, format: "hexa" })} transparent`
+              }
             }}
           >
-            <DndContext
-              sensors={sensors}
-              collisionDetection={
-                activeDragType === "voice-member"
-                  ? voiceMemberCollisionDetection
-                  : closestCenter
-              }
-              modifiers={
-                activeDragType === "channel"
-                  ? [restrictToVerticalAxis, restrictToWindowEdges]
-                  : undefined
-              }
-              onDragStart={handleDragStart}
-              onDragCancel={clearDragState}
-              onDragEnd={handleDragEnd}
+            {space.bannerUrl && (
+              <div
+                style={{
+                  height: spaceBannerHeight(bannerAspectRatio),
+                  flexShrink: 0
+                }}
+              />
+            )}
+            <Stack
+              direction="column"
+              pt={1.25}
+              pb={0.5}
+              css={{ gap: "0.375rem" }}
             >
-              <SortableContext
-                items={flatChannels.map((c) => c.id)}
-                strategy={verticalListSortingStrategy}
+              <SidebarNavRow
+                icon={<HashIcon weight="fill" />}
+                label={t("sidebar.channels")}
+                active={sidebarTab === "channels"}
+                onClick={() => setSidebarTab("channels")}
+              />
+              <SidebarNavRow
+                icon={<CubeIcon weight="fill" />}
+                label={t("sidebar.bridges")}
+                active={sidebarTab === "bridges"}
+                unread={bridgesUnread}
+                onClick={() => setSidebarTab("bridges")}
+              />
+            </Stack>
+            {sidebarTab === "bridges" ? (
+              <BridgeChannelList spaceId={space.id} />
+            ) : (
+              <Stack
+                onContextMenu={(e) =>
+                  openContextMenu(e, {
+                    type: "channel-list",
+                    space
+                  })
+                }
+                flex={1}
+                flexShrink={0}
+                direction="column"
+                pt="2.5rem"
+                pb="2.5rem"
               >
-                {flatChannels.map((channel) => (
-                  <SortableChannelItem
-                    key={channel.id}
-                    channel={channel}
-                    space={space}
-                    active={activeChannel?.id === channel.id}
-                    isCollapsed={collapsedCategories.has(channel.id)}
-                    onToggleCollapse={() => toggleCategory(channel.id)}
-                    canMoveChannels={!!canMoveChannels}
-                  />
-                ))}
-              </SortableContext>
-              <DragOverlay dropAnimation={null} zIndex={10000}>
-                <VoiceMemberDragOverlay space={space} />
-              </DragOverlay>
-            </DndContext>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={
+                    activeDragType === "voice-member"
+                      ? voiceMemberCollisionDetection
+                      : closestCenter
+                  }
+                  modifiers={
+                    activeDragType === "channel"
+                      ? [restrictToVerticalAxis, restrictToWindowEdges]
+                      : undefined
+                  }
+                  onDragStart={handleDragStart}
+                  onDragCancel={clearDragState}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext
+                    items={flatChannels.map((c) => c.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {flatChannels.map((channel) => (
+                      <SortableChannelItem
+                        key={channel.id}
+                        channel={channel}
+                        space={space}
+                        active={activeChannel?.id === channel.id}
+                        isCollapsed={collapsedCategories.has(channel.id)}
+                        onToggleCollapse={() => toggleCategory(channel.id)}
+                        canMoveChannels={!!canMoveChannels}
+                      />
+                    ))}
+                  </SortableContext>
+                  <DragOverlay dropAnimation={null} zIndex={10000}>
+                    <VoiceMemberDragOverlay space={space} />
+                  </DragOverlay>
+                </DndContext>
+              </Stack>
+            )}
           </Stack>
-        )}
+        </Stack>
       </Paper>
       <Portal>
         <ChannelListContextMenu space={space} />

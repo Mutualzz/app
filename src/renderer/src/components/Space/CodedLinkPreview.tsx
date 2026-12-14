@@ -1,6 +1,7 @@
 import { ChannelName } from "@components/Channel/ChannelName";
 import { Paper } from "@components/Paper";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
+import { Space } from "@stores/objects/Space";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
 import type { APICodedLink } from "@mutualzz/types";
@@ -131,58 +132,76 @@ export const CodedLinkPreview = observer(({ link }: Props) => {
   const inviterName = link.inviter?.globalName ?? link.inviter?.username;
   const memberCount = link.approximateMemberCount;
   const onlineCount = link.approximatePresenceCount;
+  const bannerUrl = link.space
+    ? Space.constructBannerUrl(link.space.id, link.space.banner, 512)
+    : null;
 
   return (
     <Paper
       direction="column"
       width="20rem"
       borderRadius={8}
-      p={2.5}
-      spacing={1.5}
+      overflow="hidden"
       css={{ cursor: "pointer" }}
       elevation={app.settings?.preferEmbossed ? 3 : 0}
       onClick={openInvite}
     >
-      <Stack direction="row" spacing={2} alignItems="center">
-        <SpaceIcon space={link.space} size={48} />
-        <Stack direction="column" spacing={0.25} flex={1} minWidth={0}>
-          <Typography
-            fontWeight="bold"
-            css={{
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap"
-            }}
-          >
-            {link.space?.name ?? tChat("unknownSpace")}
-          </Typography>
-          {(memberCount != null && memberCount > 0) ||
-          (onlineCount != null && onlineCount > 0) ? (
-            <Typography level="body-xs" textColor="secondary">
-              {onlineCount != null && onlineCount > 0
-                ? `${onlineCount.toLocaleString()} ${tChat("online")}`
-                : null}
-              {onlineCount != null &&
-              onlineCount > 0 &&
-              memberCount != null &&
-              memberCount > 0
-                ? " • "
-                : null}
-              {memberCount != null && memberCount > 0
-                ? tSpace("roles.memberCount", { count: memberCount })
-                : null}
+      {bannerUrl && (
+        <img
+          src={bannerUrl}
+          alt=""
+          draggable={false}
+          style={{
+            width: "100%",
+            height: 72,
+            objectFit: "cover",
+            display: "block",
+            backgroundColor: link.space?.bannerColor ?? undefined
+          }}
+        />
+      )}
+      <Stack direction="column" p={2.5} spacing={1.5}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <SpaceIcon space={link.space} size={48} />
+          <Stack direction="column" spacing={0.25} flex={1} minWidth={0}>
+            <Typography
+              fontWeight="bold"
+              css={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap"
+              }}
+            >
+              {link.space?.name ?? tChat("unknownSpace")}
             </Typography>
-          ) : null}
+            {(memberCount != null && memberCount > 0) ||
+            (onlineCount != null && onlineCount > 0) ? (
+              <Typography level="body-xs" textColor="secondary">
+                {onlineCount != null && onlineCount > 0
+                  ? `${onlineCount.toLocaleString()} ${tChat("online")}`
+                  : null}
+                {onlineCount != null &&
+                onlineCount > 0 &&
+                memberCount != null &&
+                memberCount > 0
+                  ? " • "
+                  : null}
+                {memberCount != null && memberCount > 0
+                  ? tSpace("roles.memberCount", { count: memberCount })
+                  : null}
+              </Typography>
+            ) : null}
+          </Stack>
         </Stack>
+        <Typography level="body-xs" textColor="secondary">
+          {inviterName
+            ? t("invite.invitedYouToJoin", { name: inviterName })
+            : t("invite.spaceInvite")}
+          {link.channel?.name ? (
+            <ChannelName prefix=" #" name={link.channel.name} />
+          ) : null}
+        </Typography>
       </Stack>
-      <Typography level="body-xs" textColor="secondary">
-        {inviterName
-          ? t("invite.invitedYouToJoin", { name: inviterName })
-          : t("invite.spaceInvite")}
-        {link.channel?.name ? (
-          <ChannelName prefix=" #" name={link.channel.name} />
-        ) : null}
-      </Typography>
     </Paper>
   );
 });

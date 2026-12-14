@@ -7,7 +7,7 @@ import type { User } from "./User";
 import { makeAutoObservable } from "mobx";
 
 const prefixUrl = import.meta.env.DEV
-  ? "http://localhost:1420/invite"
+  ? "http://localhost:5173/invite"
   : "https://mutualzz.com/invite";
 
 export class Invite {

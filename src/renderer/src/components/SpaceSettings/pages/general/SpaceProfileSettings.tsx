@@ -1,32 +1,42 @@
-import { SettingsCard } from "@components/Settings/SettingsCard";
+import { isSafetyFilterError } from "@utils/safetyFilter";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
-import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
-import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { useAppStore } from "@hooks/useStores";
-import { FileUploader } from "@mateie/react-drag-drop-files";
-import type { APISpace, HttpException } from "@mutualzz/types";
+import type {
+  APISpace,
+  APISpaceLink,
+  APISpaceTrait,
+  HttpException
+} from "@mutualzz/types";
 import {
   Button,
-  Input,
-  Slider,
+  Divider,
+  InputColor,
   Stack,
   Typography,
   useTheme
 } from "@mutualzz/ui-web";
-import { IconButton } from "@components/IconButton";
+import { SpaceProfilePreview } from "@components/Space/SpaceProfilePreview";
+import {
+  EMPTY_IMAGE_DRAFT,
+  isImageDraftDirty,
+  type SpaceImageDraft,
+  SpaceImageField,
+  useImageDraftPreview
+} from "./profile/SpaceImageField";
+import { SpaceProfileField } from "./profile/SpaceProfileField";
+import {
+  duplicateTraitTexts,
+  SpaceTraitsField
+} from "./profile/SpaceTraitsField";
+import { SpaceGamesField } from "./profile/SpaceGamesField";
+import { SpaceLinksField } from "./profile/SpaceLinksField";
 import type { Space } from "@stores/objects/Space";
+import type { Hex } from "@mutualzz/ui-core";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { type ChangeEvent, useCallback, useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import Cropper, { type Area, type Point } from "react-easy-crop";
-import {
-  ArrowClockwiseIcon,
-  CameraIcon,
-  MagnifyingGlassIcon,
-  TrashIcon
-} from "@phosphor-icons/react";
 
 interface Props {
   space: Space;
@@ -34,65 +44,91 @@ interface Props {
 
 export const SpaceProfileSettings = observer(({ space }: Props) => {
   const { t } = useTranslation("space");
-  const { t: tCommon } = useTranslation("common");
-  const { t: tSettings } = useTranslation("settings");
   const app = useAppStore();
   const { theme } = useTheme();
 
-  const [name, setName] = useState(space.name);
-  const [description, setDescription] = useState(space.description ?? "");
-
-  const [imageFile, setImageFile] = useState<string | null>(null);
-  const [originalFile, setOriginalFile] = useState<File | null>(null);
-  const [croppedAreaPixels, setCroppedAreaPixels] =
-    useState<Partial<Area> | null>(null);
-  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0);
-  const [removeIcon, setRemoveIcon] = useState(false);
+  const [bannerDraft, setBannerDraft] =
+    useState<SpaceImageDraft>(EMPTY_IMAGE_DRAFT);
+  const [inviteBackgroundDraft, setInviteBackgroundDraft] =
+    useState<SpaceImageDraft>(EMPTY_IMAGE_DRAFT);
+  const [bannerColor, setBannerColor] = useState(space.bannerColor);
+  const [traits, setTraits] = useState<APISpaceTrait[]>(space.traits);
+  const [gameIds, setGameIds] = useState<string[]>(space.gameIds);
+  const [links, setLinks] = useState<APISpaceLink[]>(space.links);
+  const [showLinks, setShowLinks] = useState(space.showLinks);
 
   const [error, setError] = useState<string | null>(null);
 
+  const bannerPreviewUrl = useImageDraftPreview(space.bannerUrl, bannerDraft);
+
+  const cleanedLinks = links
+    .map((link) => ({ url: link.url.trim() }))
+    .filter((link) => link.url !== "");
+
+  const cleanedTraits = traits
+    .map((trait) => ({ ...trait, text: trait.text.trim() }))
+    .filter((trait) => trait.text !== "");
+  const hasDuplicateTraits = duplicateTraitTexts(cleanedTraits).size > 0;
+
+  const traitsChanged =
+    JSON.stringify(cleanedTraits) !== JSON.stringify(space.traits);
+  const gamesChanged =
+    JSON.stringify(gameIds) !== JSON.stringify(space.gameIds);
+  const linksChanged =
+    JSON.stringify(cleanedLinks) !== JSON.stringify(space.links);
+
   const hasChanges =
-    name.trim() !== space.name ||
-    (description ?? "") !== (space.description ?? "") ||
-    imageFile !== null ||
-    removeIcon;
+    isImageDraftDirty(bannerDraft) ||
+    isImageDraftDirty(inviteBackgroundDraft) ||
+    bannerColor !== space.bannerColor ||
+    traitsChanged ||
+    gamesChanged ||
+    linksChanged ||
+    showLinks !== space.showLinks;
+
+  const appendImageDraft = (
+    formData: FormData,
+    field: "banner" | "inviteBackground",
+    draft: SpaceImageDraft
+  ) => {
+    if (draft.remove) formData.append(field, "");
+    else if (draft.file) formData.append(field, draft.file);
+  };
+
+  const resetProfileFields = (source: Space | APISpace) => {
+    setBannerDraft(EMPTY_IMAGE_DRAFT);
+    setInviteBackgroundDraft(EMPTY_IMAGE_DRAFT);
+    setBannerColor(source.bannerColor ?? null);
+    setTraits(source.traits ?? []);
+    setGameIds(source.gameIds ?? []);
+    setLinks(source.links ?? []);
+    setShowLinks(source.showLinks ?? true);
+  };
 
   const { mutate: saveProfile, isPending: saving } = useMutation({
     mutationFn: () => {
       const formData = new FormData();
-      formData.append("name", name.trim());
-      formData.append("description", description);
-
-      if (removeIcon) {
-        formData.append("icon", "");
-      } else if (originalFile) {
-        formData.append("icon", originalFile);
-        const shouldCrop =
-          (crop.x !== 0 || crop.y !== 0 || zoom !== 1 || rotation !== 0) &&
-          !!croppedAreaPixels;
-        if (shouldCrop)
-          formData.append("crop", JSON.stringify(croppedAreaPixels));
-      }
+      appendImageDraft(formData, "banner", bannerDraft);
+      appendImageDraft(formData, "inviteBackground", inviteBackgroundDraft);
+      if (bannerColor !== space.bannerColor)
+        formData.append("bannerColor", bannerColor ?? "");
+      if (traitsChanged)
+        formData.append("traits", JSON.stringify(cleanedTraits));
+      if (gamesChanged) formData.append("gameIds", JSON.stringify(gameIds));
+      if (linksChanged) formData.append("links", JSON.stringify(cleanedLinks));
+      if (showLinks !== space.showLinks)
+        formData.append("showLinks", String(showLinks));
 
       return app.rest.patchFormData<APISpace>(`/spaces/${space.id}`, formData);
     },
     onSuccess: (updated) => {
       space.update(updated);
-      setName(updated.name);
-      setDescription(updated.description ?? "");
-      setImageFile(null);
-      setOriginalFile(null);
-      setCroppedAreaPixels(null);
-      setCrop({ x: 0, y: 0 });
-      setZoom(1);
-      setRotation(0);
-      setRemoveIcon(false);
+      resetProfileFields(updated);
       setError(null);
       toast.success(t("profile.updatedSuccess"));
     },
     onError: (err: HttpException) => {
+      if (isSafetyFilterError(err)) return;
       const msg =
         err.errors?.[0].message ?? err.message ?? t("profile.genericError");
       setError(msg);
@@ -101,235 +137,142 @@ export const SpaceProfileSettings = observer(({ space }: Props) => {
   });
 
   const resetProfile = () => {
-    setName(space.name);
-    setDescription(space.description ?? "");
-    onClearImage();
-    setRemoveIcon(false);
+    resetProfileFields(space);
     setError(null);
   };
 
   useSettingsDraft({
     dirty: hasChanges,
     saving,
-    canSave: name.trim() !== "",
+    canSave: !hasDuplicateTraits,
     onSave: saveProfile,
     onReset: resetProfile
   });
 
-  const onUpload = (file: File | File[]) => {
-    const fileToUse = Array.isArray(file) ? file[0] : file;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setImageFile(reader.result as string);
-      setOriginalFile(fileToUse);
-    };
-    reader.readAsDataURL(fileToUse);
-    setRemoveIcon(false);
-    setError(null);
-  };
+  const sections = [
+    <SpaceProfileField
+      key="banner"
+      label={t("profile.banner")}
+      description={t("profile.bannerHint")}
+    >
+      <SpaceImageField
+        currentUrl={space.bannerUrl}
+        draft={bannerDraft}
+        onChange={setBannerDraft}
+        disabled={saving}
+        width="100%"
+        height={140}
+        fallbackColor={bannerColor}
+      />
+      <Stack direction="row" alignItems="center" spacing={1.5}>
+        <InputColor
+          size="sm"
+          value={(bannerColor ?? theme.colors.primary) as Hex}
+          onChangeResult={(color) => {
+            if (/^#[0-9a-fA-F]{6}$/.test(color.hex))
+              setBannerColor(color.hex.toLowerCase());
+          }}
+          aria-label={t("profile.bannerColor")}
+          disabled={saving}
+          css={{ width: 180 }}
+        />
+        {bannerColor && (
+          <Button
+            size="sm"
+            variant="plain"
+            color="neutral"
+            onClick={() => setBannerColor(null)}
+            disabled={saving}
+          >
+            {t("profile.resetColor")}
+          </Button>
+        )}
+        <Typography level="body-xs" textColor="muted">
+          {t("profile.bannerColorHint")}
+        </Typography>
+      </Stack>
+    </SpaceProfileField>,
 
-  const onClearImage = () => {
-    setImageFile(null);
-    setOriginalFile(null);
-    setCroppedAreaPixels(null);
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
-    setRotation(0);
-  };
+    <SpaceTraitsField
+      key="traits"
+      space={space}
+      traits={traits}
+      onChange={setTraits}
+      disabled={saving}
+    />,
 
-  const onCropComplete = useCallback((_: any, pixels: Area) => {
-    setCroppedAreaPixels(pixels);
-  }, []);
+    <SpaceGamesField
+      key="games"
+      gameIds={gameIds}
+      onChange={setGameIds}
+      disabled={saving}
+    />,
 
-  const handleName = (e: ChangeEvent<HTMLInputElement>) => {
-    setError(null);
-    setName(e.target.value);
-  };
+    <SpaceLinksField
+      key="links"
+      links={links}
+      onChange={setLinks}
+      showLinks={showLinks}
+      onShowLinksChange={setShowLinks}
+      disabled={saving}
+    />,
+
+    <SpaceProfileField
+      key="inviteBackground"
+      label={t("profile.inviteBackground")}
+      description={t("profile.inviteBackgroundHint")}
+    >
+      <SpaceImageField
+        currentUrl={space.inviteBackgroundUrl}
+        draft={inviteBackgroundDraft}
+        onChange={setInviteBackgroundDraft}
+        disabled={saving}
+        width={320}
+        height={180}
+      />
+    </SpaceProfileField>
+  ];
 
   return (
-    <Stack direction="column" spacing={4}>
-      <SettingsCard title={t("profile.spaceIcon")}>
-        <Stack direction="row" alignItems="flex-start" spacing={3}>
-          <Stack direction="column" alignItems="center" spacing={1.5}>
-            {imageFile ? (
-              <>
-                <Stack
-                  position="relative"
-                  width={128}
-                  height={128}
-                  css={{
-                    pointerEvents: saving ? "none" : "all",
-                    filter: saving ? "blur(4px)" : "none"
-                  }}
-                >
-                  <Cropper
-                    image={imageFile}
-                    crop={crop}
-                    zoom={zoom}
-                    rotation={rotation}
-                    aspect={1}
-                    cropShape="round"
-                    showGrid={false}
-                    onCropChange={setCrop}
-                    onZoomChange={setZoom}
-                    onCropComplete={onCropComplete}
-                    style={{
-                      containerStyle: {
-                        width: "100%",
-                        height: "100%",
-                        background: theme.colors.surface,
-                        borderRadius: "50%",
-                        overflow: "hidden"
-                      },
-                      cropAreaStyle: {
-                        border: `2px solid ${theme.colors.neutral}`
-                      }
-                    }}
-                  />
-                </Stack>
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                  width={128}
-                >
-                  <MagnifyingGlassIcon size={14} />
-                  <Slider
-                    min={1}
-                    max={3}
-                    step={0.01}
-                    value={zoom}
-                    onChange={(_, v) => setZoom(v as number)}
-                    disabled={saving}
-                    css={{ flex: 1 }}
-                  />
-                  <IconButton
-                    onClick={() => setRotation((r) => r + 90)}
-                    variant="plain"
-                    size="sm"
-                    disabled={saving}
-                  >
-                    <ArrowClockwiseIcon />
-                  </IconButton>
-                </Stack>
-                <Button
-                  size="sm"
-                  variant="plain"
-                  color="danger"
-                  onClick={onClearImage}
-                  disabled={saving}
-                >
-                  {tCommon("cancel")}
-                </Button>
-              </>
-            ) : (
-              <FileUploader
-                types={["png", "gif", "webp", "jpeg", "jpg"]}
-                handleChange={onUpload}
-              >
-                <Stack
-                  position="relative"
-                  css={{ cursor: "pointer" }}
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <SpaceIcon
-                    space={removeIcon ? null : space}
-                    size={80}
-                    css={{
-                      opacity: 0.6,
-                      filter: "brightness(0.7)"
-                    }}
-                  />
-                  <Stack
-                    position="absolute"
-                    alignItems="center"
-                    justifyContent="center"
-                    direction="column"
-                    spacing={0.5}
-                  >
-                    <CameraIcon weight="fill" size={18} />
-                    <Typography fontSize="xx-small" fontWeight="bold">
-                      {tSettings("account.change")}
-                    </Typography>
-                  </Stack>
-                </Stack>
-              </FileUploader>
-            )}
-          </Stack>
-
-          {!imageFile && space.icon && !removeIcon && (
-            <Button
-              size="sm"
-              variant="soft"
-              color="danger"
-              startDecorator={<TrashIcon weight="fill" />}
-              onClick={() => setRemoveIcon(true)}
-              disabled={saving}
-            >
-              {t("channels.removeIcon")}
-            </Button>
-          )}
-
-          {removeIcon && (
-            <Button
-              size="sm"
-              variant="plain"
-              onClick={() => setRemoveIcon(false)}
-              disabled={saving}
-            >
-              {t("channels.restoreIcon")}
-            </Button>
-          )}
-        </Stack>
-      </SettingsCard>
-
-      <SettingsCard spacing={3}>
-        <Stack direction="column" spacing={0.75}>
-          <Typography fontWeight={500}>
-            {t("profile.name")}{" "}
-            <Typography variant="plain" color="danger">
-              *
-            </Typography>
-          </Typography>
-          <Input
-            type="text"
-            fullWidth
-            value={name}
-            autoComplete="off"
-            onChange={handleName}
-            disabled={saving}
-          />
-        </Stack>
-
-        <Stack direction="column" spacing={0.75}>
-          <Typography fontWeight={500}>{t("profile.description")}</Typography>
-          <MarkdownInput
-            value={description}
-            onChange={(val) => setDescription(val)}
-            disabled={saving}
-            placeholder={t("profile.descriptionPlaceholder")}
-            emoticons={false}
-            emojiPicker={false}
-            gifPicker={false}
-            timestampPicker={false}
-            stickerPicker={false}
-            mentions={false}
-            css={{
-              minHeight: 80,
-              padding: "0.5rem",
-              borderRadius: 8,
-              alignItems: "flex-start"
-            }}
-          />
-        </Stack>
-
+    <Stack direction="row" alignItems="flex-start" flexWrap="wrap" spacing={6}>
+      <Stack direction="column" spacing={4} flex={1} minWidth={360}>
         {error && (
           <Typography variant="plain" color="danger" level="body-sm">
             {error}
           </Typography>
         )}
-      </SettingsCard>
+        {sections.map((section, index) => (
+          <Fragment key={section.key}>
+            {index > 0 && <Divider lineColor="muted" css={{ opacity: 0.25 }} />}
+            {section}
+          </Fragment>
+        ))}
+      </Stack>
+
+      <Stack
+        direction="column"
+        spacing={1.5}
+        flexShrink={0}
+        css={{ position: "sticky", top: 0 }}
+      >
+        <Typography
+          level="body-xs"
+          fontWeight="bold"
+          textColor="muted"
+          textTransform="uppercase"
+        >
+          {t("profile.preview")}
+        </Typography>
+        <SpaceProfilePreview
+          space={space}
+          name={space.name}
+          bannerUrl={bannerPreviewUrl}
+          bannerColor={bannerColor}
+          traits={cleanedTraits}
+          gameIds={gameIds}
+          links={showLinks ? cleanedLinks : []}
+        />
+      </Stack>
     </Stack>
   );
 });

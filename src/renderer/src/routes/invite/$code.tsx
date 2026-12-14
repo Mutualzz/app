@@ -2,6 +2,8 @@ import { Paper } from "@components/Paper";
 import { InviteCardSkeleton } from "@components/Skeletons";
 import { SpaceBadge } from "@components/Space/SpaceBadge";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
+import { SpaceInviteBackdrop } from "@components/Space/SpaceInviteBackdrop";
+import { Space } from "@stores/objects/Space";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
 import { formatRestError } from "@mutualzz/client";
@@ -30,7 +32,6 @@ function RouteComponent() {
   const [mounted, setMounted] = useState(false);
   const joinStartedRef = useRef(false);
   const { deepLink } = Route.useSearch();
-  const joinsAutomatically = deepLink || app.needsOnboarding;
 
   const {
     data: invite,
@@ -45,6 +46,13 @@ function RouteComponent() {
 
   const isFriendInvite =
     invite != null && Number(invite.type) === InviteType.Friend;
+  const inviteBackgroundUrl =
+    invite?.space && !isFriendInvite
+      ? Space.constructInviteBackgroundUrl(
+          invite.space.id,
+          invite.space.inviteBackground
+        )
+      : null;
   const inviteUser = invite?.user ?? invite?.inviter;
   const inviteUserId = invite?.userId ?? invite?.inviterId;
   const relationship = inviteUserId
@@ -56,6 +64,11 @@ function RouteComponent() {
     !invite?.space?.members || !app.account?.id
       ? false
       : invite?.space.members.some((m) => m.userId === app.account?.id);
+
+  const isNsfwBlocked =
+    !!invite?.space?.nsfw && !app.settings?.nsfwEnabled && !isInSpace;
+  const joinsAutomatically =
+    (deepLink || app.needsOnboarding) && !isNsfwBlocked;
 
   useEffect(() => {
     if (!invite) return;
@@ -236,12 +249,7 @@ function RouteComponent() {
 
   if (joinsAutomatically && invite && !isFriendInvite) {
     return (
-      <Stack
-        width="100%"
-        height="100%"
-        justifyContent="center"
-        alignItems="center"
-      >
+      <SpaceInviteBackdrop backgroundUrl={inviteBackgroundUrl}>
         <Paper
           justifyContent="center"
           minWidth={450}
@@ -268,17 +276,12 @@ function RouteComponent() {
             </Typography>
           </Stack>
         </Paper>
-      </Stack>
+      </SpaceInviteBackdrop>
     );
   }
 
   return (
-    <Stack
-      width="100%"
-      height="100%"
-      justifyContent="center"
-      alignItems="center"
-    >
+    <SpaceInviteBackdrop backgroundUrl={inviteBackgroundUrl}>
       <Paper
         justifyContent="center"
         minWidth={450}
@@ -365,11 +368,19 @@ function RouteComponent() {
               </Stack>
             )}
 
+            {isNsfwBlocked && (
+              <Stack px={10} mb={1.5} textAlign="center">
+                <Typography level="body-md">
+                  {t("invite.nsfwBlocked")}
+                </Typography>
+              </Stack>
+            )}
+
             <Stack px={10} mb={4} spacing={1.5}>
               <Button
                 expand
                 onClick={isInSpace ? handleGoToSpace : () => acceptInvite()}
-                disabled={isJoining}
+                disabled={isJoining || isNsfwBlocked}
               >
                 {isInSpace
                   ? t("invite.goToSpace")
@@ -415,6 +426,6 @@ function RouteComponent() {
           </>
         )}
       </Paper>
-    </Stack>
+    </SpaceInviteBackdrop>
   );
 }

@@ -20,6 +20,9 @@ import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
 import { useNavigate } from "@tanstack/react-router";
 import { SpaceActionConfirm } from "@components/Modals/SpaceActionConfirm";
 import { ContextItem } from "@components/ContextItem";
+import { useOpenExternalLink } from "@components/Link";
+import { ProfileLinkKindIcon } from "@components/Profile/shared/ProfileLinkKindIcon";
+import { spaceLinkDisplays } from "@components/Space/spaceLinks";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
 import {
   ArrowRightIcon,
@@ -45,11 +48,15 @@ export const SpaceContextMenu = observer(
     const { openModal } = useModal();
     const { clearMenu } = useMenu();
     const navigate = useNavigate();
+    const openLink = useOpenExternalLink();
     const { t } = useTranslation("chat");
     const { t: tSpace } = useTranslation("space");
     const { t: tSettingsTitle } = useTranslation();
 
-    const settingsCategories = getSpaceSettingsCategories(space);
+    const settingsCategories = getSpaceSettingsCategories(
+      space,
+      app.account?.id ?? null
+    );
 
     const openSettings = (redirectTo: string) =>
       openModal(
@@ -108,6 +115,24 @@ export const SpaceContextMenu = observer(
           </ContextItem>
         )}
       </>
+    );
+
+    const linkDisplays = spaceLinkDisplays(space.visibleLinks);
+    const linksGroup = linkDisplays.length > 0 && (
+      <ContextSubmenu
+        label={tSpace("menu.links")}
+        arrow={<ArrowRightIcon weight="fill" />}
+      >
+        {linkDisplays.map((display) => (
+          <ContextItem
+            key={display.url}
+            onClick={() => openLink(new URL(display.url))}
+            endDecorator={<ProfileLinkKindIcon kind={display.kind} />}
+          >
+            {display.label}
+          </ContextItem>
+        ))}
+      </ContextSubmenu>
     );
 
     const settingsGroup = (
@@ -206,6 +231,7 @@ export const SpaceContextMenu = observer(
     const menuGroups: ReactNode[] = [
       readGroup,
       memberGroup,
+      linksGroup,
       settingsGroup,
       copyGroup,
       dangerGroup

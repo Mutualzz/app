@@ -1,5 +1,9 @@
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
 import { DiscordImportLink } from "@components/Space/DiscordImportLink";
+import { Paper } from "@components/Paper";
+import { SpaceInviteBackdrop } from "@components/Space/SpaceInviteBackdrop";
+import { SpaceProfilePreview } from "@components/Space/SpaceProfilePreview";
+import { Space } from "@stores/objects/Space";
 import { Link } from "@components/Link";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
@@ -29,15 +33,17 @@ interface Props {
 const exampleLink = "https://mutualzz.com/invite/fJ2XlEuD";
 
 const regex = import.meta.env.DEV
-  ? /^(?:(?:https?:\/\/)?(?:www\.)?localhost:1420\/invite\/)?([A-Za-z0-9_-]{3,})$/
+  ? /^(?:(?:https?:\/\/)?(?:www\.)?localhost:5173\/invite\/)?([A-Za-z0-9_-]{3,})$/
   : /^(?:(?:https?:\/\/)?(?:www\.)?mutualzz\.com\/invite\/)?([A-Za-z0-9_-]{3,})$/;
 
 export const SpaceJoin = observer(({ setCreating }: Props) => {
   const { t } = useTranslation("auth");
+  const { t: tCommon } = useTranslation("common");
   const app = useAppStore();
   const navigate = useNavigate();
   const [inviteLink, setInviteLink] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [previewInvite, setPreviewInvite] = useState<APIInvite | null>(null);
   const { closeModal } = useModal();
 
   const { mutate: joinSpace, isPending: isJoining } = useMutation({
@@ -107,7 +113,7 @@ export const SpaceJoin = observer(({ setCreating }: Props) => {
         return;
       }
 
-      joinSpace(invite);
+      setPreviewInvite(invite);
     },
     onError: (err) => {
       toast.error(err.message);
@@ -127,6 +133,99 @@ export const SpaceJoin = observer(({ setCreating }: Props) => {
     setError(null);
     setInviteLink(e.target.value);
   };
+
+  const previewSpace = previewInvite?.space;
+  if (previewInvite && previewSpace) {
+    const isInSpace = !!previewSpace.members?.some(
+      (member) => member.userId === app.account?.id
+    );
+    const isNsfwBlocked =
+      previewSpace.nsfw && !app.settings?.nsfwEnabled && !isInSpace;
+
+    const goToSpace = () => {
+      navigate({
+        to: "/spaces/$spaceId",
+        params: { spaceId: previewSpace.id },
+        replace: true
+      });
+      closeModal();
+    };
+
+    return (
+      <AnimatedPaper
+        borderRadius={12}
+        width={{ xs: "90vw", sm: 480 }}
+        minHeight={520}
+        direction="column"
+        overflow="hidden"
+        initial={{ scale: 0.95 }}
+        animate={{ scale: 1 }}
+        elevation={2}
+      >
+        <SpaceInviteBackdrop
+          backgroundUrl={Space.constructInviteBackgroundUrl(
+            previewSpace.id,
+            previewSpace.inviteBackground
+          )}
+        >
+          <Stack
+            direction="column"
+            alignItems="stretch"
+            width="100%"
+            spacing={2.5}
+            p={4}
+          >
+            <SpaceProfilePreview
+              width="100%"
+              space={previewSpace}
+              name={previewSpace.name}
+              bannerUrl={Space.constructBannerUrl(
+                previewSpace.id,
+                previewSpace.banner,
+                1024
+              )}
+              bannerColor={previewSpace.bannerColor ?? null}
+              traits={previewSpace.traits ?? []}
+              gameIds={previewSpace.gameIds ?? []}
+              links={
+                previewSpace.showLinks === false
+                  ? []
+                  : (previewSpace.links ?? [])
+              }
+            />
+            {isNsfwBlocked && (
+              <Paper px={2} py={1} borderRadius={8}>
+                <Typography level="body-sm" textAlign="center">
+                  {t("invite.nsfwBlocked")}
+                </Typography>
+              </Paper>
+            )}
+            <Stack direction="row" spacing={1.5}>
+              <Button
+                variant="soft"
+                color="neutral"
+                onClick={() => setPreviewInvite(null)}
+                disabled={isJoining}
+              >
+                {tCommon("back")}
+              </Button>
+              <Button
+                expand
+                variant="solid"
+                color="success"
+                onClick={isInSpace ? goToSpace : () => joinSpace(previewInvite)}
+                disabled={isJoining || isNsfwBlocked}
+              >
+                {isInSpace
+                  ? t("invite.goToSpace")
+                  : t("onboarding.joinSpace.joinSpace")}
+              </Button>
+            </Stack>
+          </Stack>
+        </SpaceInviteBackdrop>
+      </AnimatedPaper>
+    );
+  }
 
   return (
     <AnimatedPaper
