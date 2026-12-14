@@ -22,6 +22,7 @@ import {
 } from "@mutualzz/ui-web";
 import {
   ArrowSquareOutIcon,
+  ChatsTeardropIcon,
   CheckCircleIcon,
   CircleIcon,
   CopyIcon,
@@ -366,6 +367,8 @@ function ChannelSelectionTree({
             />
             {isCategory ? null : channel.type === ChannelType.Voice ? (
               <SpeakerHighIcon size={16} />
+            ) : channel.type === ChannelType.Forum ? (
+              <ChatsTeardropIcon size={16} />
             ) : (
               <HashIcon size={16} />
             )}
@@ -427,8 +430,8 @@ function ImageSelectionGrid({
             type="button"
             title={`:${image.name}:`}
             onClick={() => onToggle(image.id)}
-            css={{
-              padding: 4,
+            css={(theme) => ({
+              padding: theme.spacing(1),
               border: "none",
               borderRadius: 8,
               background: "transparent",
@@ -437,7 +440,7 @@ function ImageSelectionGrid({
               filter: isChecked ? "none" : "grayscale(1)",
               transition: "opacity 120ms, filter 120ms",
               "&:hover": { background: "rgba(127, 127, 127, 0.15)" }
-            }}
+            })}
           >
             <img
               src={image.url}
@@ -987,11 +990,11 @@ export const DiscordImportSettings = observer(
                                 key={role.id}
                                 type="button"
                                 onClick={() => toggleId("roles", role.id)}
-                                css={{
+                                css={(theme) => ({
                                   display: "flex",
                                   alignItems: "center",
-                                  gap: 6,
-                                  padding: "2px 10px",
+                                  gap: theme.spacing(1.5),
+                                  padding: `2px ${theme.spacing(2.5)}`,
                                   borderRadius: 999,
                                   border: "1px solid rgba(127, 127, 127, 0.35)",
                                   background: "transparent",
@@ -1002,7 +1005,7 @@ export const DiscordImportSettings = observer(
                                     ? "none"
                                     : "line-through",
                                   transition: "opacity 120ms"
-                                }}
+                                })}
                               >
                                 <span
                                   css={{

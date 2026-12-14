@@ -6,10 +6,12 @@ import {
   ChannelType,
   type HttpException
 } from "@mutualzz/types";
+import { formatColor, styled } from "@mutualzz/ui-core";
 import {
-  ButtonGroup,
+  Box,
   Checkbox,
   Divider,
+  IconSlot,
   Radio,
   Slider,
   Stack,
@@ -21,20 +23,20 @@ import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { ChannelIcon } from "./ChannelIcon";
 import { Button } from "@components/Button";
 import Cropper, { type Area, type Point } from "react-easy-crop";
-import { FileUploader } from "@mateie/react-drag-drop-files";
 import { IconButton } from "@components/IconButton";
 import { cropImage } from "@utils/cropImage";
 import {
   ArrowClockwiseIcon,
-  CameraIcon,
+  ChatsTeardropIcon,
   HashIcon,
   MagnifyingGlassIcon,
-  SpeakerSimpleHighIcon
+  SpeakerSimpleHighIcon,
+  UploadSimpleIcon
 } from "@phosphor-icons/react";
 import { Tooltip } from "@components/Tooltip";
 import { useTranslation } from "react-i18next";
@@ -44,6 +46,41 @@ interface Props {
   space: Space;
   parent?: Channel;
 }
+
+const TypeCard = styled("button")<{ selected: boolean }>(
+  ({ theme, selected }) => ({
+    display: "flex",
+    alignItems: "center",
+    gap: theme.spacing(2.5),
+    width: "100%",
+    padding: theme.spacing(2.5),
+    borderRadius: 10,
+    border: `1px solid ${
+      selected
+        ? theme.colors.primary
+        : formatColor(theme.colors.neutral, { alpha: 24, format: "hexa" })
+    }`,
+    background: selected
+      ? formatColor(theme.colors.primary, { alpha: 14, format: "hexa" })
+      : "transparent",
+    color: theme.typography.colors.primary,
+    font: "inherit",
+    textAlign: "left",
+    cursor: "pointer",
+    transition: "background 120ms ease, border-color 120ms ease",
+
+    "&:hover:not(:disabled)": {
+      background: selected
+        ? formatColor(theme.colors.primary, { alpha: 20, format: "hexa" })
+        : formatColor(theme.colors.neutral, { alpha: 10, format: "hexa" })
+    },
+
+    "&:disabled": {
+      cursor: "not-allowed",
+      opacity: 0.6
+    }
+  })
+);
 
 interface Errors {
   name?: string;
@@ -58,9 +95,10 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
   const { t } = useTranslation("space");
   const { t: tCommon } = useTranslation("common");
   const [name, setName] = useState("");
-  const [type, setType] = useState<ChannelType>(0);
+  const [type, setType] = useState<ChannelType>(ChannelType.Text);
 
   const [errors, setErrors] = useState<Errors>({});
+  const iconInputRef = useRef<HTMLInputElement>(null);
 
   const [imageFile, setImageFile] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -85,7 +123,11 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
     onSuccess: (newChannel) => {
       if (!newChannel.spaceId) return;
       closeModal();
-      if (newChannel.type !== ChannelType.Text) return;
+      if (
+        newChannel.type !== ChannelType.Text &&
+        newChannel.type !== ChannelType.Forum
+      )
+        return;
       navigate({
         to: "/spaces/$spaceId/$channelId",
         params: {
@@ -118,14 +160,11 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
     if (imageFile) URL.revokeObjectURL(imageFile);
     setImageFile(null);
     setOriginalFile(null);
-    setErrors({});
     setCroppedAreaPixels(null);
     setCrop({ x: 0, y: 0 });
     setZoom(1);
     setRotation(0);
-    setType(ChannelType.Text);
     setRoundedIcon(false);
-    setName("");
   };
 
   const onCropComplete = useCallback((_: any, croppedAreaPixels: Area) => {
@@ -170,37 +209,189 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
     createChannel(formData);
   };
 
+  const typeOptions = [
+    {
+      type: ChannelType.Text,
+      icon: <HashIcon weight="bold" />,
+      label: t("channels.create.text"),
+      description: t("channels.create.textDescription")
+    },
+    {
+      type: ChannelType.Voice,
+      icon: <SpeakerSimpleHighIcon weight="fill" />,
+      label: t("channels.create.voice"),
+      description: t("channels.create.voiceDescription")
+    },
+    {
+      type: ChannelType.Forum,
+      icon: <ChatsTeardropIcon weight="fill" />,
+      label: t("channels.create.forum"),
+      description: t("channels.create.forumDescription")
+    }
+  ];
+
   return (
     <Paper
       surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
-      borderRadius={8}
-      minWidth={{ xs: "90vw", sm: 150, md: 200, lg: 500 }}
-      maxWidth={600}
+      p={5}
+      borderRadius={12}
       direction="column"
-      minHeight={400}
-      justifyContent="space-between"
-      width="100%"
-      onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-      px={5}
+      spacing={3}
+      width={520}
+      maxWidth="90vw"
+      maxHeight="85vh"
+      overflow="auto"
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        if (event.target instanceof HTMLButtonElement) return;
+        void handleCreate();
+      }}
     >
-      <Stack
-        width="100%"
-        flex={1}
-        position="relative"
-        direction="column"
-        alignItems="center"
-        justifyContent="center"
-        mt={2.5}
-      >
-        {imageFile ? (
-          <>
+      <Stack direction="column" spacing={0.5}>
+        <Typography level="h5" fontWeight="bold">
+          {t("channels.create.title")}
+        </Typography>
+        {parent?.name && (
+          <Typography level="body-sm" textColor="muted">
+            {t("channels.create.inCategory", { name: parent.name })}
+          </Typography>
+        )}
+      </Stack>
+
+      <Stack direction="column" spacing={1.25}>
+        <Typography level="body-sm" weight={500}>
+          {t("channels.create.type")}
+        </Typography>
+        <Stack
+          direction="column"
+          spacing={1.25}
+          role="radiogroup"
+          aria-label={t("channels.create.type")}
+        >
+          {typeOptions.map((option) => (
+            <TypeCard
+              key={option.type}
+              type="button"
+              role="radio"
+              aria-checked={type === option.type}
+              selected={type === option.type}
+              disabled={creating}
+              onClick={() => setType(option.type)}
+            >
+              <IconSlot size={20}>{option.icon}</IconSlot>
+              <Stack direction="column" spacing={0.5} flex={1} minWidth={0}>
+                <Typography level="body-md" weight={600}>
+                  {option.label}
+                </Typography>
+                <Typography level="body-xs" textColor="muted">
+                  {option.description}
+                </Typography>
+              </Stack>
+              <Radio
+                variant="outlined"
+                color={type === option.type ? "primary" : "neutral"}
+                checked={type === option.type}
+                tabIndex={-1}
+                aria-hidden
+                readOnly
+              />
+            </TypeCard>
+          ))}
+        </Stack>
+        {errors.type && (
+          <Typography level="body-sm" color="danger">
+            {errors.type}
+          </Typography>
+        )}
+      </Stack>
+
+      <Stack direction="column" spacing={1.25}>
+        <Typography level="body-sm" weight={500}>
+          {t("channels.create.name")}
+        </Typography>
+        <Stack direction="row" alignItems="center" spacing={1.5}>
+          <IconSlot size={18} css={{ opacity: 0.7 }}>
+            <ChannelIcon type={type} />
+          </IconSlot>
+          <Box flex={1} minWidth={0}>
+            <MarkdownInput
+              singleLine
+              labelFormatting
+              mentions={false}
+              gifPicker={false}
+              stickerPicker={false}
+              timestampPicker={false}
+              autoFocus
+              value={name}
+              onChange={handleName}
+              placeholder={t("channels.create.namePlaceholder")}
+            />
+          </Box>
+        </Stack>
+        {errors.name && (
+          <Typography level="body-sm" color="danger">
+            {errors.name}
+          </Typography>
+        )}
+      </Stack>
+
+      <Stack direction="column" spacing={1.25}>
+        <Stack direction="row" alignItems="center" spacing={2}>
+          <Stack direction="column" spacing={0.5} flex={1} minWidth={0}>
+            <Typography level="body-sm" weight={500}>
+              {t("channels.create.icon")}
+            </Typography>
+            <Typography level="body-xs" textColor="muted">
+              {t("channels.create.iconHint")}
+            </Typography>
+          </Stack>
+          {imageFile ? (
+            <Button
+              size="sm"
+              color="danger"
+              variant="soft"
+              onClick={onClear}
+              disabled={creating}
+            >
+              {t("channels.removeIcon")}
+            </Button>
+          ) : (
+            <>
+              <input
+                ref={iconInputRef}
+                type="file"
+                accept="image/png,image/gif,image/webp,image/jpeg"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void onUpload(file);
+                  event.target.value = "";
+                }}
+              />
+              <Button
+                size="sm"
+                color="neutral"
+                variant="soft"
+                startDecorator={<UploadSimpleIcon weight="bold" />}
+                disabled={creating}
+                onClick={() => iconInputRef.current?.click()}
+              >
+                {t("channels.create.upload")}
+              </Button>
+            </>
+          )}
+        </Stack>
+        {imageFile && (
+          <Stack direction="column" alignItems="center" spacing={2}>
             <Stack
               alignItems="center"
               justifyContent="center"
               position="relative"
-              width={{ xs: 180, sm: 220, md: 256 }}
-              height={{ xs: 180, sm: 220, md: 256 }}
+              width={200}
+              height={200}
+              borderRadius={8}
+              overflow="hidden"
               css={{
                 pointerEvents: creating ? "none" : "all",
                 filter: creating ? "blur(4px)" : "none"
@@ -233,12 +424,12 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
               direction="row"
               alignItems="center"
               width="100%"
-              mt={{ xs: 1, sm: 2, md: 2.5 }}
               spacing={2.5}
             >
               <Stack
-                width="100%"
-                spacing={3.75}
+                flex={1}
+                minWidth={0}
+                spacing={2}
                 alignItems="center"
                 direction="row"
               >
@@ -255,165 +446,40 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
                 />
               </Stack>
               <Divider orientation="vertical" />
-              <Stack spacing={5} direction="row" alignItems="center">
-                <Tooltip content={t("channels.create.rotate")}>
-                  <IconButton
-                    onClick={() => setRotation((prev) => prev + 90)}
-                    color={theme.typography.colors.primary}
-                    variant="plain"
-                    size="sm"
-                    disabled={creating}
-                  >
-                    <ArrowClockwiseIcon />
-                  </IconButton>
-                </Tooltip>
-                <Checkbox
-                  checked={roundedIcon}
-                  onChange={() => setRoundedIcon(!roundedIcon)}
+              <Tooltip content={t("channels.create.rotate")}>
+                <IconButton
+                  onClick={() => setRotation((previous) => previous + 90)}
+                  aria-label={t("channels.create.rotate")}
+                  size="sm"
                   disabled={creating}
-                  label={t("channels.create.rounded")}
-                />
-              </Stack>
+                >
+                  <ArrowClockwiseIcon />
+                </IconButton>
+              </Tooltip>
+              <Checkbox
+                checked={roundedIcon}
+                onChange={() => setRoundedIcon(!roundedIcon)}
+                disabled={creating}
+                label={t("channels.create.rounded")}
+              />
             </Stack>
-          </>
-        ) : (
-          <FileUploader
-            types={["png", "gif", "webp", "jpeg", "jpg"]}
-            handleChange={onUpload}
-          >
-            <Stack
-              alignItems="center"
-              justifyContent="center"
-              direction="column"
-              css={{
-                cursor: "pointer"
-              }}
-              borderRadius="50%"
-              width={72}
-              height={72}
-              border={`1px dashed ${theme.colors.neutral}`}
-              spacing={1.25}
-            >
-              <CameraIcon weight="fill" size={16} />
-              <Typography fontWeight="bold" fontSize="x-small">
-                {t("channels.create.upload")}
-              </Typography>
-            </Stack>
-          </FileUploader>
+          </Stack>
         )}
       </Stack>
-      <Stack direction="column" my="auto" spacing={3}>
-        <Stack direction="column" spacing={1.25}>
-          <Typography>{t("channels.create.name")}</Typography>
-          <MarkdownInput
-            singleLine
-            labelFormatting
-            mentions={false}
-            gifPicker={false}
-            stickerPicker={false}
-            timestampPicker={false}
-            startContent={<ChannelIcon type={type} color="gray" />}
-            autoFocus
-            value={name}
-            onChange={handleName}
-            placeholder={t("channels.create.namePlaceholder")}
-          />
-          {errors.name && (
-            <Typography variant="plain" color="danger">
-              {errors.name}
-            </Typography>
-          )}
-        </Stack>
-        <Paper
-          p={2}
-          variant="outlined"
-          borderRadius={6}
-          direction="column"
-          color="neutral"
-        >
-          <Typography ml={0.5} mb={1}>
-            {t("channels.create.type")}
-          </Typography>
-          <ButtonGroup
-            variant="plain"
-            value={type}
-            onChange={(value) => setType(value)}
-            orientation="vertical"
-            color="neutral"
-            spacing={5}
-            toggleable
-            exclusive
-            horizontalAlign="left"
-          >
-            <Button expand value={0}>
-              <Stack direction="row" textAlign="left" spacing={2}>
-                <Radio
-                  variant="outlined"
-                  color="neutral"
-                  checked={type === 0}
-                />
-                <Stack direction="row" alignItems="center" spacing={2}>
-                  <HashIcon />
-                  <Stack direction="column" spacing={1}>
-                    <Typography>{t("channels.create.text")}</Typography>
-                    <Typography level="body-xs" textColor="secondary">
-                      {t("channels.create.textDescription")}
-                    </Typography>
-                  </Stack>
-                </Stack>
-              </Stack>
-            </Button>
-            <Button expand value={1}>
-              <Stack direction="row" textAlign="left" spacing={2}>
-                <Radio
-                  variant="outlined"
-                  color="neutral"
-                  checked={type === 1}
-                />
-                <Stack direction="row" alignItems="center" spacing={2}>
-                  <SpeakerSimpleHighIcon weight="fill" />
-                  <Stack direction="column" spacing={1}>
-                    <Typography display="flex" spacing={1} alignItems="center">
-                      {t("channels.create.voice")}
-                    </Typography>
-                    <Typography level="body-xs" textColor="secondary">
-                      {t("channels.create.voiceDescription")}
-                    </Typography>
-                  </Stack>
-                </Stack>
-              </Stack>
-            </Button>
-          </ButtonGroup>
-          {errors.type && (
-            <Typography variant="plain" mt={2.5} color="danger">
-              {errors.type}
-            </Typography>
-          )}
-        </Paper>
-      </Stack>
-      <Stack width="100%" mx="auto" mb={5} mt={2.5} spacing={1.25}>
+
+      <Stack direction="row" spacing={1.25}>
         <Button
           color="neutral"
-          variant="soft"
           onClick={() => closeModal()}
           disabled={creating}
           expand
         >
           {tCommon("cancel")}
         </Button>
-        {imageFile && (
-          <Button
-            color="danger"
-            variant="soft"
-            onClick={onClear}
-            disabled={creating}
-            expand
-          >
-            {t("channels.create.clear")}
-          </Button>
-        )}
         <Button
-          disabled={creating || name.length === 0}
+          color="primary"
+          loading={creating}
+          disabled={name.trim().length === 0}
           onClick={() => handleCreate()}
           expand
         >
