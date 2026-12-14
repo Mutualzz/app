@@ -26,6 +26,7 @@ import {
   setupOverlayIPC,
   showOverlayForTesting
 } from "./overlay";
+import { addAppImageToMenu } from "./appMenuEntry";
 
 app.setName("Mutualzz");
 
@@ -83,6 +84,9 @@ function startElectron() {
     trayManager.initialize(mainWindow);
 
     registerProtocolClient();
+    void addAppImageToMenu().catch((error) => {
+      console.error("Failed to add Mutualzz to the app menu:", error);
+    });
     void repairAutostart().catch((error) => {
       console.error("Failed to repair autostart:", error);
     });

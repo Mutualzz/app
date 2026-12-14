@@ -62,7 +62,9 @@ linux:
     - rpm
     - pacman
   maintainer: Mutualzz
-  category: Social Networking
+  category: Network;InstantMessaging;Chat
+  desktop:
+    StartupWMClass: mutualzz-app
   artifactName: ${productName}.${ext}
 
 appImage:
