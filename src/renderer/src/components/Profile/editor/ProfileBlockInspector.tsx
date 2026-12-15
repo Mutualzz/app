@@ -30,6 +30,9 @@ import { ProfileBlockRotationInspector } from "@components/Profile/editor/Profil
 import { ProfileGalleryInspector } from "@components/Profile/editor/ProfileGalleryInspector";
 import { CompactFontPicker } from "@components/Profile/editor/CompactFontPicker";
 import { ProfileEmbedInspector } from "@components/Profile/editor/ProfileEmbedInspector";
+import { ProfileImageCropInspector } from "@components/Profile/editor/ProfileImageCropInspector";
+import { ProfileSpotifyLinkInput } from "@components/Profile/editor/ProfileSpotifyLinkInput";
+import { isProfileImageCroppable } from "@components/Profile/shared/profileImageCrop.utils";
 import { ProfileBlockAppearanceInspector } from "@components/Profile/editor/ProfileBlockAppearanceInspector";
 import {
   ProfileInspectorField,
@@ -136,6 +139,12 @@ const SettingCard = ({ children }: { children: ReactNode }) => (
     {children}
   </Paper>
 );
+
+const resetImageCrop = {
+  focusX: undefined,
+  focusY: undefined,
+  zoom: undefined
+};
 
 const FieldLabel = ({ children }: { children: ReactNode }) => (
   <ProfileInspectorFieldLabel>{children}</ProfileInspectorFieldLabel>
@@ -982,6 +991,16 @@ export const ProfileBlockInspector = observer(
                       return (
                         <>
                           {previewUrl &&
+                            isProfileImageCroppable(imageBlock) && (
+                              <ProfileImageCropInspector
+                                block={imageBlock}
+                                mediaUrl={previewUrl}
+                                isVideo={previewIsVideo}
+                                updateSelectedBlock={updateSelectedBlock}
+                              />
+                            )}
+                          {previewUrl &&
+                            !isProfileImageCroppable(imageBlock) &&
                             (previewIsVideo ? (
                               <video
                                 src={previewUrl}
@@ -1018,7 +1037,10 @@ export const ProfileBlockInspector = observer(
                                 : ""
                             }
                             onChange={(event) =>
-                              updateSelectedBlock({ src: event.target.value })
+                              updateSelectedBlock({
+                                src: event.target.value,
+                                ...resetImageCrop
+                              })
                             }
                             placeholder={
                               imageBlock.src
@@ -1045,7 +1067,10 @@ export const ProfileBlockInspector = observer(
                                   "image-gif-picker",
                                   <ProfileImageGifPickerModal
                                     onSelect={(src) =>
-                                      updateSelectedBlock({ src })
+                                      updateSelectedBlock({
+                                        src,
+                                        ...resetImageCrop
+                                      })
                                     }
                                   />
                                 )
@@ -1065,7 +1090,11 @@ export const ProfileBlockInspector = observer(
                               await handleAssetUpload(
                                 file,
                                 "image",
-                                (hash) => updateSelectedBlock({ src: hash }),
+                                (hash) =>
+                                  updateSelectedBlock({
+                                    src: hash,
+                                    ...resetImageCrop
+                                  }),
                                 setUploadingBlockImage,
                                 "image"
                               );
@@ -1192,6 +1221,40 @@ export const ProfileBlockInspector = observer(
                         );
                       }
 
+                      if (block.spotifyUrl) {
+                        return (
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            spacing={0.75}
+                          >
+                            <Typography
+                              level="body-xs"
+                              css={{
+                                flex: 1,
+                                opacity: 0.8,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap"
+                              }}
+                            >
+                              {t("profile.inspector.spotifyLinked")}
+                            </Typography>
+                            <Button
+                              size="sm"
+                              color="neutral"
+                              onClick={() =>
+                                updateSelectedBlock({
+                                  spotifyUrl: null
+                                })
+                              }
+                            >
+                              {t("profile.remove")}
+                            </Button>
+                          </Stack>
+                        );
+                      }
+
                       if (block.youtubeUrl) {
                         return (
                           <Stack
@@ -1244,6 +1307,16 @@ export const ProfileBlockInspector = observer(
                                       audioHash: null
                                     });
                                 }}
+                              />
+                              <ProfileSpotifyLinkInput
+                                onLink={(spotifyUrl) =>
+                                  updateSelectedBlock({
+                                    spotifyUrl,
+                                    youtubeUrl: null,
+                                    audioHash: null,
+                                    track: null
+                                  })
+                                }
                               />
                               <Stack direction="row" spacing={1}>
                                 <Button

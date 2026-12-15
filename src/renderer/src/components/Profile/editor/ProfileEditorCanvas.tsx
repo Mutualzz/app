@@ -102,6 +102,7 @@ interface Props {
   gridStep?: number;
   zoom?: number;
   onBlockContextMenu?: (event: React.MouseEvent, blockId: string) => void;
+  onManipulatingChange?: (manipulating: boolean) => void;
 }
 
 const ProfileEditorCanvasInner = observer(
@@ -128,7 +129,8 @@ const ProfileEditorCanvasInner = observer(
     onViewportScaleChange,
     snapToGrid = false,
     gridStep = PROFILE_GRID_STEP,
-    onBlockContextMenu
+    onBlockContextMenu,
+    onManipulatingChange
   }: Omit<Props, "zoom">) => {
     const { theme } = useTheme();
     const [displayBlocks, setDisplayBlocks] = useState(blocks);
@@ -222,6 +224,7 @@ const ProfileEditorCanvasInner = observer(
         if (distance < BLOCK_DRAG_THRESHOLD) return;
         drag.active = true;
         isDraggingRef.current = true;
+        onManipulatingChange?.(true);
       }
 
       const block = displayBlocksRef.current.find(
@@ -369,6 +372,7 @@ const ProfileEditorCanvasInner = observer(
           expandSelectionToGroups([drag.blockId], displayBlocksRef.current)
         );
       }
+      if (drag?.active) onManipulatingChange?.(false);
       isDraggingRef.current = false;
       dragRef.current = null;
       setSnapGuides([]);
@@ -414,6 +418,7 @@ const ProfileEditorCanvasInner = observer(
 
       if (mode === "resize") {
         isDraggingRef.current = true;
+        onManipulatingChange?.(true);
       }
 
       window.addEventListener("pointermove", onPointerMove);

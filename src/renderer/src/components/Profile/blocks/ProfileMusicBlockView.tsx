@@ -24,10 +24,16 @@ import {
 } from "@phosphor-icons/react";
 import { Paper } from "@renderer/components/Paper";
 import { useAppStore } from "@renderer/hooks/useStores";
+import { useElementSize } from "@hooks/useElementSize";
 import type { UserProfile } from "@stores/objects/UserProfile";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+
+const MUSIC_BASE_WIDTH = 260;
+const MUSIC_MIN_SCALE = 0.3;
+const MUSIC_MAX_SCALE = 3;
+const MUSIC_SCALE_STEP = 0.02;
 
 function extractYoutubeVideoId(url: string): string | null {
   try {
@@ -59,6 +65,24 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(readProfileMusicVolumePercent);
   const [youtubeActive, setYoutubeActive] = useState(false);
+  const { ref: frameRef, size: frameSize } = useElementSize();
+  const { ref: contentRef, size: contentSize } = useElementSize();
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    if (!frameSize || !contentSize || contentSize.height <= 0) return;
+    const fitScale = Math.min(
+      MUSIC_MAX_SCALE,
+      Math.max(
+        MUSIC_MIN_SCALE,
+        Math.min(
+          frameSize.width / MUSIC_BASE_WIDTH,
+          frameSize.height / contentSize.height
+        )
+      )
+    );
+    if (Math.abs(fitScale - scale) > MUSIC_SCALE_STEP) setScale(fitScale);
+  }, [frameSize, contentSize, scale]);
 
   const audioHash = block.audioHash ?? null;
   const musicFallback = tSettings("profile.blocks.music");
@@ -278,255 +302,285 @@ export const ProfileMusicBlockView = ({ block, profile }: Props) => {
         </Box>
       )}
 
-      <Stack
-        direction="column"
-        spacing={2.5}
-        justifyContent="space-between"
-        p={1.25}
-        css={{
-          position: "relative",
-          height: "100%",
-          minWidth: 0,
-          maxWidth: "100%",
-          overflowX: "hidden",
-          overflowY: "auto"
-        }}
+      <Box
+        ref={frameRef}
+        css={{ position: "absolute", inset: 0, overflow: "hidden" }}
       >
-        <Stack direction="row" alignItems="center" spacing={1.25} minWidth={0}>
-          <Stack
-            width={52}
-            height={52}
-            borderRadius={12}
-            flexShrink={0}
-            css={{
-              overflow: "hidden",
-              background: image
-                ? `url("${image}") center / cover no-repeat`
-                : dynamicElevation(
-                    theme.colors.surface,
-                    app.settings?.preferEmbossed ? 5 : 1
-                  ),
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 10px 22px rgba(0,0,0,0.35)",
-              border: "1px solid rgba(255,255,255,0.14)"
-            }}
-          >
-            {!image && (
-              <MusicNotesIcon size={22} color="rgba(255,255,255,0.85)" />
-            )}
-          </Stack>
-
-          <Stack direction="column" spacing={0.25} minWidth={0} flex={1}>
-            <Typography
-              level="body-sm"
-              fontWeight={700}
-              textColor="primary"
-              css={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                fontSize: "var(--pcf-sm)"
-              }}
-            >
-              {title}
-            </Typography>
-            {artists && (
-              <Typography
-                level="body-xs"
-                textColor="accent"
-                css={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  fontSize: "var(--pcf-xs)"
-                }}
-              >
-                {artists}
-              </Typography>
-            )}
-            <Stack
-              direction="row"
-              alignItems="center"
-              spacing={0.75}
-              minWidth={0}
-              flexWrap="wrap"
-            >
-              {sourceBadge && (
-                <Typography
-                  level="body-xs"
-                  textColor="muted"
-                  css={{ fontSize: "var(--pcf-xs)" }}
-                >
-                  {sourceBadge}
-                </Typography>
-              )}
-              {source === "itunes" && (
-                <Typography
-                  level="body-xs"
-                  textColor="muted"
-                  css={{ fontSize: "var(--pcf-xs)" }}
-                >
-                  {tSettings("profile.music.courtesyOfItunes")}
-                </Typography>
-              )}
-            </Stack>
-          </Stack>
-        </Stack>
-
-        {/* Scrubber — audio modes only (no scrubber for YouTube) */}
-        {playbackMode === "audio" && (
-          <Stack direction="column" spacing={0.5} minWidth={0} width="100%">
-            <Box
-              css={{
-                width: "100%",
-                minWidth: 0,
-                boxSizing: "border-box",
-                px: 1.25,
-                overflow: "hidden"
-              }}
-            >
-              <Slider
-                min={0}
-                max={Math.max(0, duration ?? (isFullSong ? 0 : 30))}
-                step={0.25}
-                value={Math.min(currentTime, duration ?? currentTime)}
-                onChange={(_, value) => {
-                  seekingRef.current = true;
-                  pendingSeekRef.current = value as number;
-                  setCurrentTime(value as number);
-                }}
-                onChangeCommitted={() => {
-                  const seek = pendingSeekRef.current;
-                  pendingSeekRef.current = null;
-                  if (seek !== null && audioRef.current)
-                    audioRef.current.currentTime = seek;
-                }}
-                css={{ width: "100%" }}
-              />
-            </Box>
-            <Stack direction="row" justifyContent="space-between">
-              <Typography
-                level="body-xs"
-                css={{
-                  color: "rgba(255,255,255,0.65)",
-                  fontSize: "var(--pcf-xs)"
-                }}
-              >
-                {formatTime(currentTime)}
-              </Typography>
-              <Typography
-                level="body-xs"
-                css={{
-                  color: "rgba(255,255,255,0.65)",
-                  fontSize: "var(--pcf-xs)"
-                }}
-              >
-                {duration != null
-                  ? formatTime(duration)
-                  : isFullSong
-                    ? "—:——"
-                    : "0:30"}
-              </Typography>
-            </Stack>
+        <div
+          css={{
+            width: frameSize ? frameSize.width / scale : "100%",
+            height: frameSize ? frameSize.height / scale : "100%",
+            transform: scale !== 1 ? `scale(${scale})` : undefined,
+            transformOrigin: "top left",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center"
+          }}
+        >
+          <div ref={contentRef}>
             <Stack
               direction="column"
-              spacing={0.35}
-              p={1}
+              spacing={2.5}
+              p={1.25}
               css={{
-                borderRadius: 10,
-                background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.08)"
+                position: "relative",
+                minWidth: 0,
+                maxWidth: "100%"
               }}
             >
               <Stack
                 direction="row"
-                justifyContent="space-between"
+                alignItems="center"
+                spacing={1.25}
+                minWidth={0}
+              >
+                <Stack
+                  width={52}
+                  height={52}
+                  borderRadius={12}
+                  flexShrink={0}
+                  css={{
+                    overflow: "hidden",
+                    background: image
+                      ? `url("${image}") center / cover no-repeat`
+                      : dynamicElevation(
+                          theme.colors.surface,
+                          app.settings?.preferEmbossed ? 5 : 1
+                        ),
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow: "0 10px 22px rgba(0,0,0,0.35)",
+                    border: "1px solid rgba(255,255,255,0.14)"
+                  }}
+                >
+                  {!image && (
+                    <MusicNotesIcon size={22} color="rgba(255,255,255,0.85)" />
+                  )}
+                </Stack>
+
+                <Stack direction="column" spacing={0.25} minWidth={0} flex={1}>
+                  <Typography
+                    level="body-sm"
+                    fontWeight={700}
+                    textColor="primary"
+                    css={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      fontSize: "var(--pcf-sm)"
+                    }}
+                  >
+                    {title}
+                  </Typography>
+                  {artists && (
+                    <Typography
+                      level="body-xs"
+                      textColor="accent"
+                      css={{
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        fontSize: "var(--pcf-xs)"
+                      }}
+                    >
+                      {artists}
+                    </Typography>
+                  )}
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={0.75}
+                    minWidth={0}
+                    flexWrap="wrap"
+                  >
+                    {sourceBadge && (
+                      <Typography
+                        level="body-xs"
+                        textColor="muted"
+                        css={{ fontSize: "var(--pcf-xs)" }}
+                      >
+                        {sourceBadge}
+                      </Typography>
+                    )}
+                    {source === "itunes" && (
+                      <Typography
+                        level="body-xs"
+                        textColor="muted"
+                        css={{ fontSize: "var(--pcf-xs)" }}
+                      >
+                        {tSettings("profile.music.courtesyOfItunes")}
+                      </Typography>
+                    )}
+                  </Stack>
+                </Stack>
+              </Stack>
+
+              {/* Scrubber — audio modes only (no scrubber for YouTube) */}
+              {playbackMode === "audio" && (
+                <Stack
+                  direction="column"
+                  spacing={0.5}
+                  minWidth={0}
+                  width="100%"
+                >
+                  <Box
+                    css={{
+                      width: "100%",
+                      minWidth: 0,
+                      boxSizing: "border-box",
+                      px: 1.25,
+                      overflow: "hidden"
+                    }}
+                  >
+                    <Slider
+                      min={0}
+                      max={Math.max(0, duration ?? (isFullSong ? 0 : 30))}
+                      step={0.25}
+                      value={Math.min(currentTime, duration ?? currentTime)}
+                      onChange={(_, value) => {
+                        seekingRef.current = true;
+                        pendingSeekRef.current = value as number;
+                        setCurrentTime(value as number);
+                      }}
+                      onChangeCommitted={() => {
+                        const seek = pendingSeekRef.current;
+                        pendingSeekRef.current = null;
+                        if (seek !== null && audioRef.current)
+                          audioRef.current.currentTime = seek;
+                      }}
+                      css={{ width: "100%" }}
+                    />
+                  </Box>
+                  <Stack direction="row" justifyContent="space-between">
+                    <Typography
+                      level="body-xs"
+                      css={{
+                        color: "rgba(255,255,255,0.65)",
+                        fontSize: "var(--pcf-xs)"
+                      }}
+                    >
+                      {formatTime(currentTime)}
+                    </Typography>
+                    <Typography
+                      level="body-xs"
+                      css={{
+                        color: "rgba(255,255,255,0.65)",
+                        fontSize: "var(--pcf-xs)"
+                      }}
+                    >
+                      {duration != null
+                        ? formatTime(duration)
+                        : isFullSong
+                          ? "—:——"
+                          : "0:30"}
+                    </Typography>
+                  </Stack>
+                  <Stack
+                    direction="column"
+                    spacing={0.35}
+                    p={1}
+                    css={{
+                      borderRadius: 10,
+                      background: "rgba(255,255,255,0.04)",
+                      border: "1px solid rgba(255,255,255,0.08)"
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                    >
+                      <Typography
+                        level="body-xs"
+                        css={{
+                          color: "rgba(255,255,255,0.65)",
+                          fontSize: "var(--pcf-xs)"
+                        }}
+                      >
+                        {t("media.volume")}
+                      </Typography>
+                      <Typography
+                        level="body-xs"
+                        css={{
+                          color: "rgba(255,255,255,0.65)",
+                          fontSize: "var(--pcf-xs)"
+                        }}
+                      >
+                        {volume}%
+                      </Typography>
+                    </Stack>
+                    <Box
+                      css={{
+                        width: "100%",
+                        minWidth: 0,
+                        boxSizing: "border-box",
+                        px: 1.25,
+                        overflow: "hidden"
+                      }}
+                    >
+                      <Slider
+                        min={0}
+                        max={100}
+                        value={volume}
+                        onChange={(_, value) => {
+                          const next = writeProfileMusicVolumePercent(
+                            value as number
+                          );
+                          setVolume(next);
+                        }}
+                        css={{ width: "100%" }}
+                      />
+                    </Box>
+                  </Stack>
+                </Stack>
+              )}
+
+              <Stack
+                direction="row"
+                spacing={0.75}
+                flexWrap="wrap"
                 alignItems="center"
               >
-                <Typography
-                  level="body-xs"
-                  css={{
-                    color: "rgba(255,255,255,0.65)",
-                    fontSize: "var(--pcf-xs)"
-                  }}
-                >
-                  {t("media.volume")}
-                </Typography>
-                <Typography
-                  level="body-xs"
-                  css={{
-                    color: "rgba(255,255,255,0.65)",
-                    fontSize: "var(--pcf-xs)"
-                  }}
-                >
-                  {volume}%
-                </Typography>
+                {playbackMode && (
+                  <Button
+                    size="sm"
+                    color="primary"
+                    onClick={toggle}
+                    startDecorator={isPlaying ? <PauseIcon /> : <PlayIcon />}
+                  >
+                    {isPlaying ? t("media.pause") : t("media.play")}
+                  </Button>
+                )}
+                {source === "itunes" ? (
+                  <Box css={{ marginLeft: "auto" }}>
+                    <AppleMusicAttribution
+                      trackUrl={openUrl}
+                      showText={false}
+                    />
+                  </Box>
+                ) : (
+                  openUrl && (
+                    <Button
+                      size="sm"
+                      color="neutral"
+                      variant="plain"
+                      onClick={() =>
+                        window.open(openUrl, "_blank", "noreferrer")
+                      }
+                      startDecorator={<ArrowSquareOutIcon />}
+                    >
+                      {t("open")}
+                    </Button>
+                  )
+                )}
               </Stack>
-              <Box
-                css={{
-                  width: "100%",
-                  minWidth: 0,
-                  boxSizing: "border-box",
-                  px: 1.25,
-                  overflow: "hidden"
-                }}
-              >
-                <Slider
-                  min={0}
-                  max={100}
-                  value={volume}
-                  onChange={(_, value) => {
-                    const next = writeProfileMusicVolumePercent(
-                      value as number
-                    );
-                    setVolume(next);
-                  }}
-                  css={{ width: "100%" }}
-                />
-              </Box>
             </Stack>
-          </Stack>
-        )}
-
-        <Stack
-          direction="row"
-          spacing={0.75}
-          flexWrap="wrap"
-          alignItems="center"
-        >
-          {playbackMode && (
-            <Button
-              size="sm"
-              color="primary"
-              onClick={toggle}
-              startDecorator={isPlaying ? <PauseIcon /> : <PlayIcon />}
-            >
-              {isPlaying ? t("media.pause") : t("media.play")}
-            </Button>
-          )}
-          {source === "itunes" ? (
-            <Box css={{ marginLeft: "auto" }}>
-              <AppleMusicAttribution trackUrl={openUrl} showText={false} />
-            </Box>
-          ) : (
-            openUrl && (
-              <Button
-                size="sm"
-                color="neutral"
-                variant="plain"
-                onClick={() => window.open(openUrl, "_blank", "noreferrer")}
-                startDecorator={<ArrowSquareOutIcon />}
-              >
-                {t("open")}
-              </Button>
-            )
-          )}
-        </Stack>
-      </Stack>
+          </div>
+        </div>
+      </Box>
     </Paper>
   );
 };

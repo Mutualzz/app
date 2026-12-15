@@ -6,6 +6,7 @@ import {
   resolveProfileImageBlockUrl
 } from "@mutualzz/ui-core";
 import type { UserProfile } from "@stores/objects/UserProfile";
+import { profileImageMediaCss } from "@components/Profile/shared/profileImageCrop.utils";
 
 export const ProfileImageBlockView = ({
   block,
@@ -20,7 +21,7 @@ export const ProfileImageBlockView = ({
       )
     : null;
   const isVideo = displayUrl ? isProfileImageVideoUrl(displayUrl) : false;
-  const objectFit = block.objectFit ?? "cover";
+  const mediaCss = profileImageMediaCss(block);
   const cornerRadius = resolveProfileBlockCornerRadius(block, "desktop");
   const customBackground = block.backgroundColor?.trim() || null;
 
@@ -47,22 +48,10 @@ export const ProfileImageBlockView = ({
             loop
             muted
             playsInline
-            css={{
-              width: "100%",
-              height: "100%",
-              objectFit
-            }}
+            css={mediaCss}
           />
         ) : (
-          <img
-            src={displayUrl}
-            draggable={false}
-            css={{
-              width: "100%",
-              height: "100%",
-              objectFit
-            }}
-          />
+          <img src={displayUrl} draggable={false} css={mediaCss} />
         ))}
     </div>
   );

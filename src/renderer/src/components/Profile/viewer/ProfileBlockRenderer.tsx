@@ -5,6 +5,7 @@ import { ProfileHeaderBlockView } from "@components/Profile/blocks/ProfileHeader
 import { ProfileImageBlockView } from "@components/Profile/blocks/ProfileImageBlockView";
 import { ProfileLinksBlockView } from "@components/Profile/blocks/ProfileLinksBlockView";
 import { ProfileMusicBlockView } from "@components/Profile/blocks/ProfileMusicBlockView";
+import { ProfileSpotifyMusicView } from "@components/Profile/blocks/ProfileSpotifyMusicView";
 import { ProfileMutualBlockView } from "@components/Profile/blocks/ProfileMutualBlockView";
 import { ProfileQuoteBlockView } from "@components/Profile/blocks/ProfileQuoteBlockView";
 import { ProfileRolesBlockView } from "@components/Profile/blocks/ProfileRolesBlockView";
@@ -163,6 +164,18 @@ export const ProfileBlockRenderer = observer(
         case "text":
           return <ProfileTextBlockView block={block} />;
         case "music":
+          if (
+            block.spotifyUrl &&
+            !block.audioHash &&
+            !block.track &&
+            !block.youtubeUrl
+          )
+            return (
+              <ProfileSpotifyMusicView
+                block={block}
+                interactive={!editable || !!readOnly}
+              />
+            );
           return <ProfileMusicBlockView block={block} profile={profile} />;
         case "image":
           return <ProfileImageBlockView block={block} profile={profile} />;

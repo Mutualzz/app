@@ -82,6 +82,10 @@ import type {
   APIUserProfileSnapshot
 } from "@mutualzz/types";
 import { Box, Stack } from "@mutualzz/ui-web";
+import { IconButton } from "@components/IconButton";
+import { Paper } from "@components/Paper";
+import { Tooltip } from "@components/Tooltip";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import {
   SPACE_BIO_MAX_LENGTH,
   SPACE_PRONOUNS_MAX_LENGTH
@@ -223,6 +227,8 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
   const [snapToGrid, setSnapToGrid] = useState(false);
   const [gridStep, setGridStep] = useState(4);
   const [panelsVisible, setPanelsVisible] = useState(true);
+  const [blockPanelCollapsed, setBlockPanelCollapsed] = useState(false);
+  const [isManipulatingBlock, setIsManipulatingBlock] = useState(false);
   const [viewMode, setViewMode] = useState<ProfileEditorViewMode>("edit");
   const isEditing = viewMode === "edit";
   const showPanels = panelsVisible && isEditing;
@@ -1136,6 +1142,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
                   onBlocksChange={(blocks) => setDraft({ ...draft, blocks })}
                   onSelectionChange={setSelectedBlockIds}
                   onBlockContextMenu={openBlockContextMenu}
+                  onManipulatingChange={setIsManipulatingBlock}
                 />
               )}
 
@@ -1145,19 +1152,48 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
                   top={8}
                   right={8}
                   bottom={8}
-                  css={{ zIndex: 2 }}
+                  css={{
+                    zIndex: 2,
+                    opacity: isManipulatingBlock ? 0 : 1,
+                    pointerEvents: isManipulatingBlock ? "none" : undefined,
+                    transition: "opacity 0.15s ease"
+                  }}
                 >
-                  <ProfileEditorSidePanel
-                    title={blockPanelTitle}
-                    description={
-                      selectedBlockIds.length > 1
-                        ? t("profile.inspector.rail.multipleHint")
-                        : t("profile.inspector.rail.blockHint")
-                    }
-                    onClose={() => setSelectedBlockIds([])}
-                  >
-                    <ProfileBlockInspector mode="block" {...inspectorProps} />
-                  </ProfileEditorSidePanel>
+                  {blockPanelCollapsed ? (
+                    <Paper
+                      variant="elevation"
+                      elevation={app.settings?.preferEmbossed ? 5 : 1}
+                      borderRadius={12}
+                      p={0.5}
+                    >
+                      <Tooltip
+                        content={t("profile.inspector.rail.expandPanel")}
+                        placement="left"
+                      >
+                        <IconButton
+                          size="sm"
+                          variant="plain"
+                          aria-label={t("profile.inspector.rail.expandPanel")}
+                          onClick={() => setBlockPanelCollapsed(false)}
+                        >
+                          <CaretLeftIcon />
+                        </IconButton>
+                      </Tooltip>
+                    </Paper>
+                  ) : (
+                    <ProfileEditorSidePanel
+                      title={blockPanelTitle}
+                      description={
+                        selectedBlockIds.length > 1
+                          ? t("profile.inspector.rail.multipleHint")
+                          : t("profile.inspector.rail.blockHint")
+                      }
+                      onCollapse={() => setBlockPanelCollapsed(true)}
+                      onClose={() => setSelectedBlockIds([])}
+                    >
+                      <ProfileBlockInspector mode="block" {...inspectorProps} />
+                    </ProfileEditorSidePanel>
+                  )}
                 </Box>
               )}
             </Box>

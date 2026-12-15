@@ -8,7 +8,8 @@ import {
   formatProfileUrlLabel,
   resolveProfileUrl
 } from "@components/Profile/shared/profileLink.utils";
-import type { ProfileLinksBlock } from "@mutualzz/types";
+import type { ProfileLinkItem, ProfileLinksBlock } from "@mutualzz/types";
+import { useProfileLinkDisplayLabel } from "@components/Profile/shared/useProfileLinkTitle";
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
@@ -20,9 +21,96 @@ interface Props {
   block: ProfileLinksBlock;
 }
 
+const ProfileLinkRow = ({ link }: { link: ProfileLinkItem }) => {
+  const { theme } = useTheme();
+  const resolved = resolveProfileUrl(link.url);
+  const kind = resolved?.kind ?? "website";
+  const accent = resolved?.color ?? "#6366F1";
+  const subtitle = resolved ? formatProfileUrlLabel(resolved) : link.url;
+  const displayLabel = useProfileLinkDisplayLabel(
+    link.label,
+    link.url,
+    resolved
+  );
+
+  return (
+    <Link
+      href={link.url}
+      target="_blank"
+      rel="noreferrer"
+      css={{
+        display: "flex",
+        alignItems: "center",
+        gap: theme.spacing(2.5),
+        padding: `${theme.spacing(2)} ${theme.spacing(2.5)}`,
+        borderRadius: 10,
+        textDecoration: "none",
+        color: "inherit",
+        background: `linear-gradient(90deg, ${accent}18 0%, rgba(255,255,255,0.04) 100%)`,
+        border: `1px solid ${accent}44`,
+        "&:hover": {
+          background: `linear-gradient(90deg, ${accent}28 0%, rgba(255,255,255,0.08) 100%)`,
+          borderColor: `${accent}88`
+        }
+      }}
+    >
+      <Stack
+        width={32}
+        height={32}
+        alignItems="center"
+        justifyContent="center"
+        flexShrink={0}
+        borderRadius={8}
+        css={{
+          lineHeight: 0,
+          background: `${accent}22`,
+          color: accent,
+          border: `1px solid ${accent}55`,
+          "& svg": {
+            display: "block"
+          }
+        }}
+      >
+        <ProfileLinkKindIcon kind={kind} size={18} />
+      </Stack>
+      <Stack direction="column" spacing={0.15} flex={1} minWidth={0}>
+        <Typography
+          level="body-sm"
+          fontWeight={600}
+          css={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            fontSize: "var(--pcf-sm)"
+          }}
+        >
+          {displayLabel}
+        </Typography>
+        {resolved && (
+          <Typography
+            level="body-xs"
+            css={{
+              opacity: 0.65,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              fontSize: "var(--pcf-xs)"
+            }}
+          >
+            {subtitle}
+          </Typography>
+        )}
+      </Stack>
+      <ArrowSquareOutIcon
+        size={14}
+        css={{ opacity: 0.65, flexShrink: 0, color: accent }}
+      />
+    </Link>
+  );
+};
+
 export const ProfileLinksBlockView = ({ block }: Props) => {
   const { t } = useTranslation("settings");
-  const { theme } = useTheme();
   const app = useAppStore();
   const links = block.links.filter(
     (link) => link.label.trim() && link.url.trim()
@@ -50,88 +138,9 @@ export const ProfileLinksBlockView = ({ block }: Props) => {
           {t("profile.blocks.addLinksInInspector")}
         </Typography>
       )}
-      {links.map((link, index) => {
-        const resolved = resolveProfileUrl(link.url);
-        const kind = resolved?.kind ?? "website";
-        const accent = resolved?.color ?? "#6366F1";
-        const subtitle = resolved ? formatProfileUrlLabel(resolved) : link.url;
-
-        return (
-          <Link
-            key={`${link.url}-${index}`}
-            href={link.url}
-            target="_blank"
-            rel="noreferrer"
-            css={{
-              display: "flex",
-              alignItems: "center",
-              gap: theme.spacing(2.5),
-              padding: `${theme.spacing(2)} ${theme.spacing(2.5)}`,
-              borderRadius: 10,
-              textDecoration: "none",
-              color: "inherit",
-              background: `linear-gradient(90deg, ${accent}18 0%, rgba(255,255,255,0.04) 100%)`,
-              border: `1px solid ${accent}44`,
-              "&:hover": {
-                background: `linear-gradient(90deg, ${accent}28 0%, rgba(255,255,255,0.08) 100%)`,
-                borderColor: `${accent}88`
-              }
-            }}
-          >
-            <Stack
-              width={32}
-              height={32}
-              alignItems="center"
-              justifyContent="center"
-              flexShrink={0}
-              borderRadius={8}
-              css={{
-                lineHeight: 0,
-                background: `${accent}22`,
-                color: accent,
-                border: `1px solid ${accent}55`,
-                "& svg": {
-                  display: "block"
-                }
-              }}
-            >
-              <ProfileLinkKindIcon kind={kind} size={18} />
-            </Stack>
-            <Stack direction="column" spacing={0.15} flex={1} minWidth={0}>
-              <Typography
-                level="body-sm"
-                fontWeight={600}
-                css={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  fontSize: "var(--pcf-sm)"
-                }}
-              >
-                {link.label}
-              </Typography>
-              {resolved && (
-                <Typography
-                  level="body-xs"
-                  css={{
-                    opacity: 0.65,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    fontSize: "var(--pcf-xs)"
-                  }}
-                >
-                  {subtitle}
-                </Typography>
-              )}
-            </Stack>
-            <ArrowSquareOutIcon
-              size={14}
-              css={{ opacity: 0.65, flexShrink: 0, color: accent }}
-            />
-          </Link>
-        );
-      })}
+      {links.map((link, index) => (
+        <ProfileLinkRow key={`${link.url}-${index}`} link={link} />
+      ))}
     </Paper>
   );
 };

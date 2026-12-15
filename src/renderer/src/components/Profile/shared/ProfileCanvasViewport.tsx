@@ -139,7 +139,8 @@ export function ProfileCanvasViewport({
             height: `${canvasHeight}px`,
             transform:
               effectiveZoom !== 1 ? `scale(${effectiveZoom})` : undefined,
-            transformOrigin: "top left"
+            transformOrigin: "top left",
+            isolation: "isolate"
           }}
         >
           <ProfileCanvasScaleContext.Provider value={effectiveZoom}>
