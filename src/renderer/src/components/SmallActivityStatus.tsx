@@ -46,7 +46,7 @@ export const SmallActivityStatus = observer(
 
     if (!presence) return null;
 
-    if (lyricLine && !hideCustomStatus) {
+    if (lyricLine && !hideCustomStatus && !customOnly) {
       return (
         <Stack
           direction="row"
