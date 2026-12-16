@@ -76,7 +76,8 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
         isVisible: hasAny("ManageExpressions", "CreateExpressions"),
         subcategories: [
           { id: "emojis", titleKey: "settings:expressions.emojis" },
-          { id: "stickers", titleKey: "settings:expressions.stickers" }
+          { id: "stickers", titleKey: "settings:expressions.stickers" },
+          { id: "sounds", titleKey: "settings:expressions.sounds" }
         ]
       }
     ]

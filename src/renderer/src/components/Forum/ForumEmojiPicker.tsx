@@ -25,7 +25,8 @@ export interface ForumEmojiValue {
 }
 
 interface Props {
-  spaceId: Snowflake;
+  spaceId?: Snowflake;
+  customEmojiFilter?: (emoji: Expression) => boolean;
   value: ForumEmojiValue | null;
   label: string;
   onChange: (value: ForumEmojiValue) => void;
@@ -33,6 +34,7 @@ interface Props {
 
 export const ForumEmojiPicker = ({
   spaceId,
+  customEmojiFilter,
   value,
   label,
   onChange
@@ -89,7 +91,10 @@ export const ForumEmojiPicker = ({
         onSelectCustomEmoji={handleSelectCustomEmoji}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        customEmojiFilter={(emoji) => emoji.spaceId === spaceId}
+        customEmojiFilter={
+          customEmojiFilter ??
+          ((emoji) => !!spaceId && emoji.spaceId === spaceId)
+        }
         disableGif
         disableStickers
       />

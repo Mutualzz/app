@@ -8,8 +8,10 @@ import {
 } from "mobx";
 import * as mediasoupClient from "mediasoup-client";
 import {
+  CDNRoutes,
   GatewayOpcodes,
   type Snowflake,
+  type VoiceChannelEffectSendPayload,
   VoiceDispatchEvents,
   type VoiceJoinError,
   type VoiceOpcode,
@@ -22,6 +24,7 @@ import type {
   VoiceTarget
 } from "@renderer/types";
 import { makePersistable } from "mobx-persist-store";
+import { REST } from "@stores/REST.store";
 import { Logger } from "@mutualzz/logger";
 import { VoiceState } from "@stores/objects/VoiceState";
 import {
@@ -153,6 +156,8 @@ function deserializeVolumeMap(value: unknown) {
     entries.map(([userId, volume]) => [userId, Number(volume)])
   );
 }
+
+const SOUNDBOARD_RECENT_PLAYS_LIMIT = 100;
 
 function serializeMutedUsers(value: unknown) {
   if (!isObservableMap(value) && !(value instanceof Map)) return [];
@@ -2214,6 +2219,11 @@ export class VoiceStore {
   screenStreamMutedByUser = observable.map<string, boolean>();
   userVoiceVolumeByUser = observable.map<string, number>();
   userVoiceMutedByUser = observable.map<string, boolean>();
+  soundboardVolume = 100;
+  soundboardMutedByUser = observable.map<string, boolean>();
+  soundboardRecentPlays = observable.array<string>([]);
+  private soundboardAudios = new Set<HTMLAudioElement>();
+  private soundboardPlayingUsers = observable.map<string, number>();
   private producerToUserMap = new Map<string, string>();
   private producerMediaKind = new Map<string, ProducerMediaKind>();
   private screenAudioProducerByUser = new Map<string, string>();
@@ -2454,7 +2464,18 @@ export class VoiceStore {
       (userId) => this.shouldReportSpeakingForUser(userId)
     );
 
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable<this, "soundboardAudios">(
+      this,
+      { soundboardAudios: false },
+      { autoBind: true }
+    );
+
+    reaction(
+      () => this.effectiveSelfDeaf || this.connectionStatus !== "connected",
+      (silenced) => {
+        if (silenced) this.stopSoundboardSounds();
+      }
+    );
 
     reaction(
       () => ({
@@ -2496,6 +2517,13 @@ export class VoiceStore {
         "currentInputDeviceId",
         "currentOutputDeviceId",
         "currentCameraDeviceId",
+        "soundboardVolume",
+        "soundboardRecentPlays",
+        {
+          key: "soundboardMutedByUser",
+          serialize: serializeMutedUsers,
+          deserialize: deserializeMutedUsers
+        },
         {
           key: "screenStreamVolumeByUser",
           serialize: serializeVolumeMap,
@@ -2801,6 +2829,17 @@ export class VoiceStore {
 
   isUserSpeaking(userId: string) {
     return this.speakingUsers.get(userId) ?? false;
+  }
+
+  isUserPlayingSound(userId: string) {
+    return this.soundboardPlayingUsers.has(userId);
+  }
+
+  private markSoundPlaying(userId: string, playing: boolean) {
+    const count =
+      (this.soundboardPlayingUsers.get(userId) ?? 0) + (playing ? 1 : -1);
+    if (count > 0) this.soundboardPlayingUsers.set(userId, count);
+    else this.soundboardPlayingUsers.delete(userId);
   }
 
   setUserSpeaking(userId: string, speaking: boolean) {
@@ -3281,6 +3320,104 @@ export class VoiceStore {
       }
     });
     this.syncUserAudioMix(userId, "audio");
+  }
+
+  setSoundboardVolume(volume: number) {
+    this.soundboardVolume = Math.min(Math.max(Math.round(volume), 0), 100);
+    for (const audio of this.soundboardAudios)
+      audio.volume = Math.min(
+        Math.max(Number(audio.dataset.soundVolume ?? 1), 0) *
+          (this.soundboardVolume / 100),
+        1
+      );
+  }
+
+  playSoundboardSound(payload: VoiceChannelEffectSendPayload) {
+    if (this.connectionStatus !== "connected") return;
+    if (String(this.currentChannelId) !== String(payload.channelId)) return;
+    if (this.effectiveSelfDeaf) return;
+    if (this.isUserSoundboardMuted(String(payload.userId))) return;
+    if (this.soundboardVolume <= 0) return;
+
+    const soundVolume = Math.min(Math.max(payload.sound.volume ?? 1, 0), 1);
+    const audio = new Audio(
+      REST.makeCDNUrl(
+        CDNRoutes.sound(payload.sound.id, payload.sound.assetHash)
+      )
+    );
+    audio.dataset.soundVolume = String(soundVolume);
+    audio.dataset.senderId = String(payload.userId);
+    audio.volume = Math.min(soundVolume * (this.soundboardVolume / 100), 1);
+    const senderId = String(payload.userId);
+    let started = false;
+    const release = () => {
+      if (!this.soundboardAudios.delete(audio)) return;
+      if (started) this.markSoundPlaying(senderId, false);
+    };
+    audio.onended = release;
+    audio.onerror = release;
+    audio.onplaying = () => {
+      if (started || !this.soundboardAudios.has(audio)) return;
+      started = true;
+      this.markSoundPlaying(senderId, true);
+    };
+    this.soundboardAudios.add(audio);
+
+    const outputDeviceId = this.currentOutputDeviceId;
+    const start = outputDeviceId
+      ? safeSetSinkId(audio, outputDeviceId, this.logger, "soundboard")
+      : Promise.resolve();
+    void start
+      .then(() => audio.play())
+      .catch((error) => {
+        release();
+        this.logger.warn("Soundboard sound failed to play", error);
+      });
+  }
+
+  stopSoundboardSounds() {
+    for (const audio of this.soundboardAudios) audio.pause();
+    this.soundboardAudios.clear();
+    this.soundboardPlayingUsers.clear();
+  }
+
+  isUserSoundboardMuted(userId: string) {
+    return this.soundboardMutedByUser.get(userId) ?? false;
+  }
+
+  toggleUserSoundboardMuted(userId: string) {
+    if (this.isUserSoundboardMuted(userId)) {
+      this.soundboardMutedByUser.delete(userId);
+      return;
+    }
+    this.soundboardMutedByUser.set(userId, true);
+    for (const audio of [...this.soundboardAudios]) {
+      if (audio.dataset.senderId !== userId) continue;
+      audio.pause();
+      this.soundboardAudios.delete(audio);
+    }
+    this.soundboardPlayingUsers.delete(userId);
+  }
+
+  recordSoundboardPlay(soundId: string) {
+    this.soundboardRecentPlays.push(soundId);
+    if (this.soundboardRecentPlays.length > SOUNDBOARD_RECENT_PLAYS_LIMIT)
+      this.soundboardRecentPlays.splice(
+        0,
+        this.soundboardRecentPlays.length - SOUNDBOARD_RECENT_PLAYS_LIMIT
+      );
+  }
+
+  get frequentSoundIds() {
+    const scores = new Map<string, number>();
+    const total = this.soundboardRecentPlays.length;
+    this.soundboardRecentPlays.forEach((soundId, index) => {
+      const recencyWeight = 1 + (index + 1) / total;
+      scores.set(soundId, (scores.get(soundId) ?? 0) + recencyWeight);
+    });
+    return [...scores.entries()]
+      .sort((first, second) => second[1] - first[1])
+      .map(([soundId]) => soundId);
   }
 
   isUserVoiceMuted(userId: string) {

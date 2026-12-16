@@ -12,8 +12,8 @@ import { SpaceDiscoverySettings } from "./pages/general/SpaceDiscoverySettings";
 import { SpaceProfileSettings } from "./pages/general/SpaceProfileSettings";
 import { SpaceThemeSettings } from "./pages/general/SpaceThemeSettings";
 import { SpaceBansSettings } from "./pages/moderation/bans/SpaceBansSettings";
-import SpaceEmojisTab from "./pages/people/expressions/SpaceEmojisTab";
-import SpaceStickersTab from "./pages/people/expressions/SpaceStickersTab";
+import { ExpressionsSettingsPage } from "@components/Settings/expressions/ExpressionsSettingsPage";
+import { ExpressionType } from "@mutualzz/types";
 import { SpaceRolesSettings } from "./pages/people/roles/SpaceRolesSettings";
 import { SpaceInvitesSettings } from "./pages/people/SpaceInvitesSettings";
 
@@ -47,8 +47,15 @@ export const SpaceSettingsPage = ({
     partner: () => (isOwner ? <SpacePartnerSettings space={space} /> : null),
     explore: () => (isOwner ? <SpaceDiscoverySettings space={space} /> : null),
     theme: () => <SpaceThemeSettings space={space} />,
-    "expressions/emojis": () => <SpaceEmojisTab space={space} />,
-    "expressions/stickers": () => <SpaceStickersTab space={space} />,
+    "expressions/emojis": () => (
+      <ExpressionsSettingsPage type={ExpressionType.Emoji} space={space} />
+    ),
+    "expressions/stickers": () => (
+      <ExpressionsSettingsPage type={ExpressionType.Sticker} space={space} />
+    ),
+    "expressions/sounds": () => (
+      <ExpressionsSettingsPage type={ExpressionType.Sound} space={space} />
+    ),
     roles: () => <SpaceRolesSettings space={space} />,
     invites: () => <SpaceInvitesSettings space={space} />,
     bans: () => <SpaceBansSettings space={space} />,

@@ -61,7 +61,8 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
         icon: <SmileyIcon weight="fill" />,
         subcategories: [
           { id: "emojis", titleKey: "settings:expressions.emojis" },
-          { id: "stickers", titleKey: "settings:expressions.stickers" }
+          { id: "stickers", titleKey: "settings:expressions.stickers" },
+          { id: "sounds", titleKey: "settings:expressions.sounds" }
         ]
       }
     ]

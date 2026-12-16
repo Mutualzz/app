@@ -12,7 +12,12 @@ import { Paper } from "@components/Paper";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { IconButton } from "@components/IconButton";
 import { cropImage } from "@utils/cropImage";
-import { sanitizeEmojiName, sanitizeStickerName } from "@mutualzz/validators";
+import {
+  sanitizeEmojiName,
+  sanitizeEmojiNameInput,
+  sanitizeStickerName,
+  sanitizeStickerNameInput
+} from "@mutualzz/validators";
 import {
   ArrowClockwiseIcon,
   MagnifyingGlassMinusIcon,
@@ -41,12 +46,17 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
 
   const sanitizeName = (value: string) => {
     const sanitized = isSticker
-      ? sanitizeStickerName(value)
-      : sanitizeEmojiName(value);
+      ? sanitizeStickerNameInput(value)
+      : sanitizeEmojiNameInput(value);
     return sanitized.slice(0, 32);
   };
 
-  const [name, setName] = useState(() => sanitizeName(expression.name));
+  const finalizeName = (value: string) =>
+    isSticker ? sanitizeStickerName(value) : sanitizeEmojiName(value);
+
+  const [name, setName] = useState(() =>
+    finalizeName(sanitizeName(expression.name))
+  );
 
   const [crop, setCrop] = useState<Point>({
     x: 0,
@@ -115,7 +125,9 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
   const handleUpload = async () => {
     if (!file || !final || !croppedAreaPixels) return;
 
-    if (name.trim() === "") {
+    const finalName = finalizeName(name);
+
+    if (finalName === "") {
       setErrors({
         name: tSettings("expressions.nameEmpty")
       });
@@ -135,7 +147,7 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
 
     const formData = new FormData();
     formData.append("expression", expressionFile);
-    formData.append("name", name);
+    formData.append("name", finalName);
     formData.append("type", expression.type.toString());
     if (expression.spaceId) formData.append("spaceId", expression.spaceId);
     if (file.type === "image/gif")

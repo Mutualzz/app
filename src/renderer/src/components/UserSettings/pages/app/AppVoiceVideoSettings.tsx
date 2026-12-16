@@ -180,6 +180,20 @@ export const AppVoiceVideoSettings = observer(({ section }: Props) => {
                 />
               </Stack>
             </Stack>
+            <Stack direction="row" spacing={7.5}>
+              <Stack direction="column" flex={1} minWidth={0}>
+                <SettingsSliderField
+                  title={t("voice.soundboardVolume")}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={voice.soundboardVolume}
+                  formatValueLabel={(value) => `${value}%`}
+                  onChange={(value) => voice.setSoundboardVolume(value)}
+                />
+              </Stack>
+              <Stack direction="column" flex={1} minWidth={0} />
+            </Stack>
             <Typography level="body-xs" textColor="muted">
               {t("voice.perUserVolumeDescription")}
             </Typography>

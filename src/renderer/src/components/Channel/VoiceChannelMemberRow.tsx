@@ -72,8 +72,9 @@ export const VoiceChannelMemberRow = observer(
         (hovered ? theme.typography.colors.primary : "#99aab5"));
 
     const speaking =
-      app.voice.isUserSpeaking(displayId) &&
-      !(state.userId === app.account?.id && app.voice.effectiveSelfMute);
+      (app.voice.isUserSpeaking(displayId) &&
+        !(state.userId === app.account?.id && app.voice.effectiveSelfMute)) ||
+      app.voice.isUserPlayingSound(state.userId);
 
     const displayName =
       member?.displayName ?? user?.displayName ?? t("deletedUser");

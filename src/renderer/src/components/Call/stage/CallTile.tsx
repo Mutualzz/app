@@ -76,8 +76,9 @@ export const CallTile = observer(
 
     const speaking =
       isParticipant &&
-      app.voice.isUserSpeaking(userId) &&
-      !(isSelf && app.voice.effectiveSelfMute);
+      ((app.voice.isUserSpeaking(userId) &&
+        !(isSelf && app.voice.effectiveSelfMute)) ||
+        app.voice.isUserPlayingSound(userId));
     const connecting =
       isParticipant && isSelf && app.voice.connectionStatus === "connecting";
 

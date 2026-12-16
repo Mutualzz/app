@@ -19,6 +19,8 @@ import { observer } from "mobx-react-lite";
 import styled from "@emotion/styled";
 import {
   ALL_EMOJIS,
+  findEmojiByNative,
+  findEmojiByUnified,
   PICKER_CATEGORIES,
   type PickerEmoji,
   searchEmojis
@@ -29,6 +31,7 @@ import {
   type SkinTone
 } from "@renderer/utils/emojis/emojiSprite";
 import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
+import { useTopExpressions } from "@hooks/useTopExpressions";
 import { ExpressionType } from "@mutualzz/types";
 import { pickerCategoryKeys } from "@mutualzz/i18n";
 import { useMenu } from "@contexts/ContextMenu.context";
@@ -44,6 +47,7 @@ import {
   RabbitIcon,
   SmileyIcon,
   StarIcon,
+  TrendUpIcon,
   UserIcon,
   UsersIcon,
   XIcon
@@ -301,6 +305,22 @@ const SidebarButton = ({
   );
 };
 
+type ShortlistEmojiItem =
+  | {
+      kind: "standard";
+      emoji: PickerEmoji;
+      sheetX: number;
+      sheetY: number;
+      skinTone: string | null;
+    }
+  | {
+      kind: "custom";
+      id: string;
+      name: string;
+      url: string;
+      animated: boolean;
+    };
+
 export interface EmojiPickerProps {
   onSelectEmoji?: (emoji: PickerEmoji, skinTone: SkinTone) => void;
   onSelectCustomEmoji?: (emoji: Expression) => void;
@@ -399,6 +419,9 @@ export const EmojiPicker = observer(
     const totalSearchResults =
       customSearchResults.length + standardSearchResults.length;
 
+    const topSpace = channel?.spaceId ? app.spaces.get(channel.spaceId) : null;
+    const { emojis: topEmojis } = useTopExpressions(topSpace?.id);
+
     const recentItems = recents
       .map((r) => {
         if (r.type === "standard") {
@@ -414,31 +437,49 @@ export const EmojiPicker = observer(
             skinTone: tone
           };
         }
-        if (!r.id || !r.name || !r.url) return null;
+        const liveEmoji = allCustom.find((emoji) => emoji.id === r.id);
+        if (!liveEmoji) return null;
         return {
           kind: "custom",
-          id: r.id,
-          name: r.name,
-          url: r.url,
-          animated: r.animated ?? false
+          id: liveEmoji.id,
+          name: liveEmoji.name,
+          url: liveEmoji.url,
+          animated: liveEmoji.animated
         };
       })
-      .filter(Boolean) as (
-      | {
-          kind: "standard";
-          emoji: PickerEmoji;
-          sheetX: number;
-          sheetY: number;
-          skinTone: string | null;
+      .filter(Boolean) as ShortlistEmojiItem[];
+
+    const topEmojiItems = topEmojis.flatMap(
+      (topEmoji): ShortlistEmojiItem[] => {
+        if (topEmoji.type === "unicode") {
+          const found = findEmojiByNative(topEmoji.value);
+          if (!found) return [];
+          const variation = found.skinTone
+            ? found.emoji.skinVariations?.[found.skinTone]
+            : null;
+          return [
+            {
+              kind: "standard",
+              emoji: found.emoji,
+              sheetX: variation ? variation.sheetX : found.emoji.sheetX,
+              sheetY: variation ? variation.sheetY : found.emoji.sheetY,
+              skinTone: found.skinTone
+            }
+          ];
         }
-      | {
-          kind: "custom";
-          id: string;
-          name: string;
-          url: string;
-          animated: boolean;
-        }
-    )[];
+        const liveEmoji = allCustom.find((emoji) => emoji.id === topEmoji.id);
+        if (!liveEmoji) return [];
+        return [
+          {
+            kind: "custom",
+            id: liveEmoji.id,
+            name: liveEmoji.name,
+            url: liveEmoji.url,
+            animated: liveEmoji.animated
+          }
+        ];
+      }
+    );
 
     const handleSelectEmoji = useCallback(
       (emoji: PickerEmoji, tone?: SkinTone) => {
@@ -536,7 +577,7 @@ export const EmojiPicker = observer(
         }
         const [unified, skinToneKey] = key.split(":");
         const tone = (skinToneKey || null) as SkinTone;
-        const emoji = ALL_EMOJIS.find((e) => e.unified === unified);
+        const emoji = findEmojiByUnified(unified)?.emoji;
         if (!emoji) return null;
         const variant = tone ? emoji.skinVariations?.[tone] : null;
         return {
@@ -566,6 +607,38 @@ export const EmojiPicker = observer(
         }
     )[];
 
+    const renderShortlistItem = (item: ShortlistEmojiItem, key: string) =>
+      item.kind === "standard" ? (
+        <EmojiBtn
+          key={key}
+          onClick={() =>
+            handleSelectEmoji(item.emoji, item.skinTone as SkinTone)
+          }
+          onContextMenu={(event) =>
+            openStandardCtx(event, item.emoji, item.skinTone as SkinTone)
+          }
+          title={`:${item.emoji.shortName}:`}
+        >
+          <SpriteEmoji
+            sheetX={item.sheetX}
+            sheetY={item.sheetY}
+            title={`:${item.emoji.shortName}:`}
+          />
+        </EmojiBtn>
+      ) : (
+        <EmojiBtn
+          key={key}
+          onClick={() => {
+            const live = allCustom.find((emoji) => emoji.id === item.id);
+            if (live) handleSelectCustomEmoji(live);
+          }}
+          onContextMenu={(event) => openCustomCtxFromRecent(event, item)}
+          title={`:${item.name}:`}
+        >
+          <CustomEmojiImg src={item.url} alt={item.name} draggable={false} />
+        </EmojiBtn>
+      );
+
     const clapCoords = CLAP_COORDS[skinTone ?? "default"];
 
     const sidebarItems = [
@@ -584,6 +657,15 @@ export const EmojiPicker = observer(
               id: "recent",
               label: t("picker.recentlyUsed"),
               renderIcon: () => <ClockIcon size={16} />
+            }
+          ]
+        : []),
+      ...(topSpace && topEmojiItems.length > 0
+        ? [
+            {
+              id: "top",
+              label: t("picker.topEmojis", { space: topSpace.name }),
+              renderIcon: () => <TrendUpIcon size={16} />
             }
           ]
         : []),
@@ -894,51 +976,19 @@ export const EmojiPicker = observer(
                           </SectionLabel>
                           <EmojiGrid>
                             {recentItems.map((item, i) =>
-                              item.kind === "standard" ? (
-                                <EmojiBtn
-                                  key={`recent-std-${item.emoji.unified}-${i}`}
-                                  onClick={() =>
-                                    handleSelectEmoji(
-                                      item.emoji,
-                                      item.skinTone as SkinTone
-                                    )
-                                  }
-                                  onContextMenu={(e) =>
-                                    openStandardCtx(
-                                      e,
-                                      item.emoji,
-                                      item.skinTone as SkinTone
-                                    )
-                                  }
-                                  title={`:${item.emoji.shortName}:`}
-                                >
-                                  <SpriteEmoji
-                                    sheetX={item.sheetX}
-                                    sheetY={item.sheetY}
-                                    title={`:${item.emoji.shortName}:`}
-                                  />
-                                </EmojiBtn>
-                              ) : (
-                                <EmojiBtn
-                                  key={`recent-custom-${item.id}`}
-                                  onClick={() => {
-                                    const live = allCustom.find(
-                                      (e) => e.id === item.id
-                                    );
-                                    if (live) handleSelectCustomEmoji(live);
-                                  }}
-                                  onContextMenu={(e) =>
-                                    openCustomCtxFromRecent(e, item)
-                                  }
-                                  title={`:${item.name}:`}
-                                >
-                                  <CustomEmojiImg
-                                    src={item.url}
-                                    alt={item.name}
-                                    draggable={false}
-                                  />
-                                </EmojiBtn>
-                              )
+                              renderShortlistItem(item, `recent-${i}`)
+                            )}
+                          </EmojiGrid>
+                        </div>
+                      )}
+                      {topSpace && topEmojiItems.length > 0 && (
+                        <div data-category="top">
+                          <SectionLabel textColor="muted">
+                            {t("picker.topEmojis", { space: topSpace.name })}
+                          </SectionLabel>
+                          <EmojiGrid>
+                            {topEmojiItems.map((item, i) =>
+                              renderShortlistItem(item, `top-${i}`)
                             )}
                           </EmojiGrid>
                         </div>

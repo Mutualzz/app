@@ -12,8 +12,10 @@ import { canUseSticker } from "@utils/index";
 import { IconButton } from "@components/IconButton";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { useTranslation } from "react-i18next";
+import { useTopExpressions } from "@hooks/useTopExpressions";
 
 const STICKER_SIZE = 72;
+const TOP_STICKERS_SHOWN = 10;
 
 const ScrollArea = styled("div")(({ theme }) => ({
   flex: 1,
@@ -147,6 +149,16 @@ export const StickerPicker = observer(
       .map((id) => allStickers.find((s) => s.id === id))
       .filter((s): s is Expression => !!s);
 
+    const topSpace =
+      !profileMode && channel?.spaceId ? app.spaces.get(channel.spaceId) : null;
+    const { stickers: topStickerIds } = useTopExpressions(topSpace?.id);
+    const topStickers = topStickerIds
+      .map((stickerId) =>
+        allStickers.find((sticker) => sticker.id === stickerId)
+      )
+      .filter((sticker): sticker is Expression => !!sticker)
+      .slice(0, TOP_STICKERS_SHOWN);
+
     const openStickerCtx = (e: MouseEvent, sticker: Expression) => {
       e.preventDefault();
       openContextMenu(e, {
@@ -236,6 +248,17 @@ export const StickerPicker = observer(
                   </SectionLabel>
                   <StickerGrid>
                     {favoriteStickers.map((sticker) => renderSticker(sticker))}
+                  </StickerGrid>
+                </>
+              )}
+
+              {topSpace && topStickers.length > 0 && (
+                <>
+                  <SectionLabel textColor="muted">
+                    {t("picker.topStickers", { space: topSpace.name })}
+                  </SectionLabel>
+                  <StickerGrid>
+                    {topStickers.map((sticker) => renderSticker(sticker))}
                   </StickerGrid>
                 </>
               )}

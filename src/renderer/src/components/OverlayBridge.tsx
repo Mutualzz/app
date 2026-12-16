@@ -55,8 +55,9 @@ function buildVoiceSnapshot(app: AppStore): OverlayVoiceSnapshot {
         nameColor: state.member?.highestRole?.color ?? null,
         avatarUrl: resolveOverlayAvatarUrl(state.member, state.user),
         speaking:
-          voice.isUserSpeaking(state.userId) &&
-          !(isSelf && voice.effectiveSelfMute),
+          (voice.isUserSpeaking(state.userId) &&
+            !(isSelf && voice.effectiveSelfMute)) ||
+          voice.isUserPlayingSound(state.userId),
         selfMuted: isSelf ? voice.selfMute : state.selfMute,
         selfDeafened: isSelf ? voice.selfDeaf : state.selfDeaf,
         spaceMuted: state.spaceMute,

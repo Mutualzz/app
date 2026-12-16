@@ -23,8 +23,8 @@ import { DiscordImportSettings } from "./pages/user/DiscordImportSettings";
 import { SpaceProfilesSettings } from "./pages/user/SpaceProfilesSettings";
 import { UserAccountSettings } from "./pages/user/UserAccountSettings";
 import { UserApplicationsSettings } from "./pages/user/UserApplicationsSettings";
-import UserEmojisTab from "./pages/user/expressions/UserEmojisTab";
-import UserStickersTab from "./pages/user/expressions/UserStickersTab";
+import { ExpressionsSettingsPage } from "@components/Settings/expressions/ExpressionsSettingsPage";
+import { ExpressionType } from "@mutualzz/types";
 import { UserPasswordSettings } from "./pages/user/UserPasswordSettings";
 import { UserProfilePageSettings } from "./pages/user/UserProfilePageSettings";
 import { UserCosmeticsSettings } from "./pages/user/UserCosmeticsSettings";
@@ -36,8 +36,11 @@ const pages: Record<string, ReactNode> = {
   "profile/page": <UserProfilePageSettings />,
   "profile/cosmetics": <UserCosmeticsSettings />,
   "profile/spaces": <SpaceProfilesSettings />,
-  "expressions/emojis": <UserEmojisTab />,
-  "expressions/stickers": <UserStickersTab />,
+  "expressions/emojis": <ExpressionsSettingsPage type={ExpressionType.Emoji} />,
+  "expressions/stickers": (
+    <ExpressionsSettingsPage type={ExpressionType.Sticker} />
+  ),
+  "expressions/sounds": <ExpressionsSettingsPage type={ExpressionType.Sound} />,
   account: <UserAccountSettings />,
   "security/password": <UserPasswordSettings />,
   "security/sessions": <UserSessionsSettings />,

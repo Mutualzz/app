@@ -1,6 +1,7 @@
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { ChannelName } from "@components/Channel/ChannelName";
 import { CameraMenuButton } from "@components/Call/CameraMenuButton";
+import { SoundboardPicker } from "@components/Call/stage/SoundboardPicker";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { UserSettingsModal } from "@components/UserSettings/UserSettingsModal";
@@ -326,6 +327,11 @@ export const UserBar = observer(() => {
                 <MonitorArrowUpIcon weight="fill" />
               </IconButton>
             </Tooltip>
+
+            <SoundboardPicker
+              placement="userBar"
+              disabled={app.voice.effectiveSelfDeaf}
+            />
 
             {screenShareEnabled && app.voice.screenShareSupportsAudio && (
               <Tooltip

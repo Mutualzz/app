@@ -10,7 +10,11 @@ import {
 } from "@mutualzz/types";
 import type { AppStore } from "@stores/App.store";
 import { REST } from "@stores/REST.store";
-import { BitField, type ExpressionFlags, expressionFlags } from "@mutualzz/bitfield";
+import {
+  BitField,
+  type ExpressionFlags,
+  expressionFlags
+} from "@mutualzz/bitfield";
 
 export class Expression {
   id: Snowflake;
@@ -27,6 +31,13 @@ export class Expression {
 
   flags: BitField<ExpressionFlags>;
 
+  description: string | null;
+  tags: string | null;
+  volume: number | null;
+  emojiId: Snowflake | null;
+  emojiName: string | null;
+  durationMs: number | null;
+
   constructor(
     private readonly app: AppStore,
     data: APIExpression
@@ -40,6 +51,12 @@ export class Expression {
     this.animated = data.animated;
     this.createdAt = new Date(data.createdAt);
     this.flags = BitField.fromString(expressionFlags, data.flags.toString());
+    this.description = data.description ?? null;
+    this.tags = data.tags ?? null;
+    this.volume = data.volume ?? null;
+    this.emojiId = data.emojiId ?? null;
+    this.emojiName = data.emojiName ?? null;
+    this.durationMs = data.durationMs ?? null;
 
     makeAutoObservable(this, {}, { autoBind: true });
   }
@@ -55,6 +72,10 @@ export class Expression {
 
   get url() {
     return Expression.constructUrl(this.id, this.animated, this.assetHash);
+  }
+
+  get soundUrl() {
+    return REST.makeCDNUrl(CDNRoutes.sound(this.id, this.assetHash));
   }
 
   static constructUrl(
@@ -78,6 +99,12 @@ export class Expression {
     this.spaceId = data.spaceId;
     this.animated = data.animated;
     this.createdAt = new Date(data.createdAt);
+    this.description = data.description ?? null;
+    this.tags = data.tags ?? null;
+    this.volume = data.volume ?? null;
+    this.emojiId = data.emojiId ?? null;
+    this.emojiName = data.emojiName ?? null;
+    this.durationMs = data.durationMs ?? null;
   }
 
   delete() {
@@ -94,7 +121,13 @@ export class Expression {
       spaceId: this.spaceId,
       createdAt: this.createdAt,
       animated: this.animated,
-      flags: this.flags.toBigInt()
+      flags: this.flags.toBigInt(),
+      description: this.description,
+      tags: this.tags,
+      volume: this.volume,
+      emojiId: this.emojiId,
+      emojiName: this.emojiName,
+      durationMs: this.durationMs
     };
   }
 }

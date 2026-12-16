@@ -43,8 +43,8 @@ export const EmojiContextMenu = observer((props: Props) => {
     const variant = tone ? emoji.skinVariations?.[tone] : null;
     const sheetX = variant ? variant.sheetX : emoji.sheetX;
     const sheetY = variant ? variant.sheetY : emoji.sheetY;
-    const favKey = `${emoji.unified}:${tone ?? ""}`;
-    const isFavorited = app.settings?.favoriteEmojis.includes(favKey) ?? false;
+    const isFavorited =
+      app.settings?.isFavoriteEmoji(emoji.unified, tone) ?? false;
 
     return (
       <ContextMenu
@@ -84,8 +84,7 @@ export const EmojiContextMenu = observer((props: Props) => {
   }
 
   const { id, name, url, animated } = props;
-  const favKey = `custom:${id}`;
-  const isFavorited = app.settings?.favoriteEmojis.includes(favKey) ?? false;
+  const isFavorited = app.settings?.isFavoriteEmoji(`custom:${id}`) ?? false;
 
   return (
     <ContextMenu

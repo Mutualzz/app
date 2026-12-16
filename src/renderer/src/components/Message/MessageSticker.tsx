@@ -38,7 +38,7 @@ export const MessageSticker = ({ sticker, size = 160 }: Props) => {
       <StickerWrapper
         type="button"
         size={size}
-        aria-label={sticker.name}
+        aria-label={sticker.description || sticker.name}
         onClick={(event) => {
           if (isOpen) return clearMenu();
           const rect = event.currentTarget.getBoundingClientRect();
@@ -58,7 +58,7 @@ export const MessageSticker = ({ sticker, size = 160 }: Props) => {
       >
         <StickerImage
           src={sticker.url}
-          alt={sticker.name}
+          alt={sticker.description || sticker.name}
           draggable={false}
           title={sticker.name}
         />

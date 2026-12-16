@@ -110,6 +110,7 @@ export const UserContextMenu = observer(
     const streamMuted = app.voice.isScreenStreamMuted(user.id);
     const userVoiceVolume = app.voice.getUserVoiceVolume(user.id);
     const userVoiceMuted = app.voice.isUserVoiceMuted(user.id);
+    const userSoundboardMuted = app.voice.isUserSoundboardMuted(user.id);
     const userVoiceChannelId = app.voiceStates.get(user.id)?.channelId;
     const inSameVoiceChannel =
       Boolean(userVoiceChannelId) &&
@@ -437,6 +438,27 @@ export const UserContextMenu = observer(
               onClick={(event) => {
                 event.stopPropagation();
                 app.voice.toggleUserVoiceMuted(user.id);
+              }}
+            />
+          </Stack>
+        </ContextItem>
+        <ContextItem
+          variant="plain"
+          closeOnClick={false}
+          style={{ flex: 0 }}
+          size="sm"
+          onClick={() => app.voice.toggleUserSoundboardMuted(user.id)}
+        >
+          <Stack justifyContent="space-between" flex={1} alignItems="center">
+            <Typography level="body-xs">
+              {t("voice.controls.muteSoundboard")}
+            </Typography>
+            <Checkbox
+              color="neutral"
+              checked={userSoundboardMuted}
+              onClick={(event) => {
+                event.stopPropagation();
+                app.voice.toggleUserSoundboardMuted(user.id);
               }}
             />
           </Stack>

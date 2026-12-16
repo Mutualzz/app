@@ -2,6 +2,7 @@ import { CameraMenuButton } from "@components/Call/CameraMenuButton";
 import { IconButton } from "@components/IconButton";
 import { HeadphonesOffIcon } from "@components/icons/HeadphonesOffIcon";
 import { Paper } from "@components/Paper";
+import { SoundboardPicker } from "./SoundboardPicker";
 import { Tooltip } from "@components/Tooltip";
 import { useElapsedClock } from "@hooks/useElapsedClock";
 import { useAppStore } from "@hooks/useStores";
@@ -169,6 +170,7 @@ export const CallControls = observer(() => {
           )}
         </ControlButton>
       )}
+      <SoundboardPicker disabled={!connected || deafened} />
       <ControlButton
         label={t("voice.connection.disconnect")}
         color="danger"
