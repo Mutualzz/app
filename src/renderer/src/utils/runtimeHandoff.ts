@@ -80,6 +80,7 @@ const RAW_JSON_KEYS: Record<string, FieldKind> = {
   "mutualzz.gamePreferences": "object",
   "mutualzz.customGameCatalog": "array",
   RecentEmojiStore: "array",
+  "mz-recent-colors": "array",
   "inbox:mentionFilters": "object"
 };
 

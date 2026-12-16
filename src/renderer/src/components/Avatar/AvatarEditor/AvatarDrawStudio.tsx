@@ -132,7 +132,6 @@ const AvatarDrawToolbar = observer(({ draw }: DrawProps) => {
           value={draw.backgroundColor}
           onChange={(color) => draw.setBackgroundColor(color)}
           aria-label={t("profile.avatar.draw.backgroundColor")}
-          allowAlpha
           showRandom
           css={{ width: 160 }}
         />

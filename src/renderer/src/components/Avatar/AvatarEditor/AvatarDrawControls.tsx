@@ -79,7 +79,6 @@ export const AvatarDrawControls = observer(
             value={draw.backgroundColor}
             fullWidth
             onChange={(color) => draw.setBackgroundColor(color)}
-            allowAlpha
             showRandom
           />
         </Stack>

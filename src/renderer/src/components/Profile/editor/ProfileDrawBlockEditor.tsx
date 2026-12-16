@@ -148,7 +148,6 @@ export const ProfileDrawBlockEditor = ({
             size="sm"
             value={backgroundColor}
             onChange={setBackgroundColor}
-            allowAlpha
           />
         </Stack>
       </Stack>

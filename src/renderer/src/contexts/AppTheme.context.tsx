@@ -63,7 +63,20 @@ export const AppTheme = observer(({ children }: PropsWithChildren) => {
       hours: t("datePicker.hours"),
       minutes: t("datePicker.minutes"),
       dayPeriod: t("datePicker.dayPeriod"),
-      done: t("datePicker.done")
+      done: t("datePicker.done"),
+      colorSolid: t("colorPicker.solid"),
+      colorGradient: t("colorPicker.gradient"),
+      colorStop: t("colorPicker.colorStop"),
+      addColorStop: t("colorPicker.addColor"),
+      removeColorStop: t("colorPicker.removeColor"),
+      stopPosition: t("colorPicker.position"),
+      gradientAngle: t("colorPicker.angle"),
+      pickFromScreen: t("colorPicker.pickFromScreen"),
+      themeColors: t("colorPicker.theme"),
+      recentColors: t("colorPicker.recent"),
+      hue: t("colorPicker.hue"),
+      saturation: t("colorPicker.saturation"),
+      changeColorFormat: t("colorPicker.changeFormat")
     }),
     [t]
   );

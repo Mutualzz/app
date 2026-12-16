@@ -403,7 +403,6 @@ export const HoverToolbar = () => {
                         <InputColor
                           value={(activeColor ?? customColor) as ColorLike}
                           allowGradient={false}
-                          allowAlpha={false}
                           onChange={(value) => {
                             const next = String(value);
                             setCustomColor(next);

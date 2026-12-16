@@ -248,7 +248,6 @@ export function InputColorPage() {
   const [pickedColor, setPickedColor] = useState<ColorLike>("#7c5cff");
   const [knobs, updateKnobs] = useKnobs({
     size: "md" as Size,
-    alpha: true,
     gradient: false,
     random: true,
     disabled: false
@@ -264,11 +263,6 @@ export function InputColorPage() {
         knobs={
           <>
             <StyleKnobs values={knobs} onChange={updateKnobs} />
-            <KnobSwitch
-              label="allowAlpha"
-              checked={knobs.alpha}
-              onChange={(alpha) => updateKnobs({ alpha })}
-            />
             <KnobSwitch
               label="allowGradient"
               checked={knobs.gradient}
@@ -293,7 +287,6 @@ export function InputColorPage() {
             value={pickedColor}
             showColorPicker
             size={knobs.size}
-            allowAlpha={knobs.alpha}
             allowGradient={knobs.gradient}
             showRandom={knobs.random}
             disabled={knobs.disabled}
