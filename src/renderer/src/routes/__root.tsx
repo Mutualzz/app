@@ -110,6 +110,15 @@ function RootComponent() {
   const navigate = useNavigate();
   const app = useAppStore();
   const [titleBarHeight, setTitleBarHeight] = useState(0);
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+  const isLandingPage = pathname === "/";
+  const isStatusPage = pathname === "/status";
+
+  useEffect(() => {
+    if (!isLandingPage) app.allowGateway();
+  }, [app, isLandingPage]);
 
   useEffect(() => {
     app.loadSettings();
@@ -121,7 +130,7 @@ function RootComponent() {
     app.rest.on("unauthorized", onUnauthorized);
 
     const dispose = reaction(
-      () => app.token,
+      () => (app.gatewayAllowed ? app.token : null),
       (value) => {
         if (value) {
           app.rest.setToken(value);
@@ -315,10 +324,6 @@ function RootComponent() {
     return unsubscribe;
   }, [navigate, app]);
 
-  const isStatusPage = useRouterState({
-    select: (state) => state.location.pathname === "/status"
-  });
-
   const page = (
     <Stack
       direction="column"
@@ -335,6 +340,8 @@ function RootComponent() {
       </Stack>
     </Stack>
   );
+
+  const skipsLoader = isStatusPage || (isLandingPage && !app.isAppLoading);
 
   const reducedMotion = app.settings?.reducedMotion ?? false;
   const highContrast = app.settings?.highContrast ?? false;
@@ -376,7 +383,7 @@ function RootComponent() {
                           <GlobalKeyboardShortcuts />
                           <OverlayBridge />
                           <LiveAnnouncer />
-                          {isStatusPage ? page : <Loader>{page}</Loader>}
+                          {skipsLoader ? page : <Loader>{page}</Loader>}
                         </>
                       )}
                     </ContextMenuProvider>

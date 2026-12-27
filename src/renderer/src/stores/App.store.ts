@@ -81,6 +81,7 @@ const prefersDark = getPrefersDark();
 
 export class AppStore {
   isGatewayReady = false;
+  gatewayAllowed = false;
   hasBootstrapped = false;
   isAppLoading = true;
   hideSwitcher = false;
@@ -550,6 +551,10 @@ export class AppStore {
         this.memberListVisible = next.defaultMemberListVisible;
       }
     }
+  }
+
+  allowGateway() {
+    this.gatewayAllowed = true;
   }
 
   setGatewayReady(ready: boolean) {

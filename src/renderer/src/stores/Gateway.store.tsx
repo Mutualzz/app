@@ -560,7 +560,7 @@ export class GatewayStore {
   }
 
   private async handleForeground() {
-    if (!this.app.token) return;
+    if (!this.app.token || !this.app.gatewayAllowed) return;
     if (this.foregroundHandling) return;
 
     const now = Date.now();
