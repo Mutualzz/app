@@ -1,4 +1,5 @@
 import { customGamesAsCatalog } from "./customGameCatalog";
+import { exeBaseName, normalizeExePath, processExePath } from "./exePath";
 import type { GameCatalogEntry } from "./gameCatalog.types";
 import { getOfficialGameCatalog } from "./remoteGameCatalog";
 
@@ -13,7 +14,10 @@ export {
   renameCustomGame,
   listCustomGames
 } from "./customGameCatalog";
-export { FALLBACK_GAME_CATALOG, BUILTIN_GAME_CATALOG } from "./builtinGameCatalog";
+export {
+  FALLBACK_GAME_CATALOG,
+  BUILTIN_GAME_CATALOG
+} from "./builtinGameCatalog";
 export {
   ensureRemoteGameCatalog,
   getOfficialGameCatalog,
@@ -51,6 +55,7 @@ export function getGameCatalog(): GameCatalogEntry[] {
     byId.set(entry.id, {
       ...entry,
       exes: entry.exes.map((e) => normalizeExe(e)),
+      ...(entry.paths ? { paths: entry.paths.map(normalizeExePath) } : {}),
       argMatchers: entry.argMatchers?.map((matcher) => ({
         exe: normalizeExe(matcher.exe),
         includes: matcher.includes.map((s) => s.toLowerCase())
@@ -74,6 +79,7 @@ export function getCatalogExeFilter(): string[] {
   const exes = new Set<string>();
   for (const entry of getGameCatalog()) {
     for (const exe of entry.exes) exes.add(normalizeExe(exe));
+    for (const exePath of entry.paths ?? []) exes.add(exeBaseName(exePath));
     for (const matcher of entry.argMatchers ?? []) {
       exes.add(normalizeExe(matcher.exe));
     }
@@ -81,20 +87,37 @@ export function getCatalogExeFilter(): string[] {
   return [...exes];
 }
 
+function pathEndsWith(exePath: string, suffix: string) {
+  return exePath === suffix || exePath.endsWith(`/${suffix}`);
+}
+
 export function processMatchesGame(
-  proc: { name: string; commandLine?: string },
+  proc: { name: string; commandLine?: string; path?: string },
   entry: GameCatalogEntry
 ): boolean {
   const key = processBaseName(proc.name);
   if (!key) return false;
 
-  if (entry.exes.some((exe) => exe === key)) return true;
+  const exePath = processExePath(proc);
+  const pathRules = (entry.paths ?? []).filter(
+    (suffix) => exeBaseName(suffix) === key
+  );
+
+  if (exePath && pathRules.some((suffix) => pathEndsWith(exePath, suffix))) {
+    return true;
+  }
+
+  if (entry.exes.some((exe) => exe === key)) {
+    if (!pathRules.length || !exePath) return true;
+  }
 
   const commandLine = (proc.commandLine ?? "").toLowerCase();
   for (const matcher of entry.argMatchers ?? []) {
     if (matcher.exe !== key) continue;
     if (
-      matcher.includes.some((needle) => commandLine.includes(needle.toLowerCase()))
+      matcher.includes.some((needle) =>
+        commandLine.includes(needle.toLowerCase())
+      )
     ) {
       return true;
     }
@@ -117,8 +140,11 @@ export function matchGamesFromProcesses(
   const withMatchers: GameCatalogEntry[] = [];
 
   for (const entry of catalog) {
-    for (const exe of entry.exes) {
-      const key = normalizeExe(exe);
+    const keys = new Set([
+      ...entry.exes.map((exe) => normalizeExe(exe)),
+      ...(entry.paths ?? []).map((exePath) => exeBaseName(exePath))
+    ]);
+    for (const key of keys) {
       const list = byExe.get(key);
       if (list) list.push(entry);
       else byExe.set(key, [entry]);
@@ -131,7 +157,7 @@ export function matchGamesFromProcesses(
   for (const proc of processes) {
     const key = processBaseName(proc.name);
     for (const entry of byExe.get(key) ?? []) {
-      matched.set(entry.id, entry);
+      if (processMatchesGame(proc, entry)) matched.set(entry.id, entry);
     }
     for (const entry of withMatchers) {
       if (processMatchesGame(proc, entry)) {

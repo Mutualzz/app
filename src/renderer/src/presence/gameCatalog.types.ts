@@ -7,6 +7,7 @@ export interface GameCatalogEntry {
   id: string;
   name: string;
   exes: string[];
+  paths?: string[];
   argMatchers?: GameArgMatcher[];
 }
 

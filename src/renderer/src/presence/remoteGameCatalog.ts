@@ -1,4 +1,5 @@
 import type { GameCatalogEntry } from "./gameCatalog.types";
+import { normalizeExePath } from "./exePath";
 import { FALLBACK_GAME_CATALOG } from "./builtinGameCatalog";
 import {
   applyGameCatalogOverrides,
@@ -42,8 +43,14 @@ function normalizeEntry(entry: GameCatalogEntry): GameCatalogEntry | null {
         .map((exe) => exe.trim().toLowerCase())
         .filter((exe) => exe && !isGenericRuntimeExe(exe))
     : [];
-  if (!id || !name || !exes.length) return null;
-  return { id, name, exes };
+  const paths = Array.isArray(entry.paths)
+    ? entry.paths
+        .filter((exePath): exePath is string => typeof exePath === "string")
+        .map((exePath) => normalizeExePath(exePath))
+        .filter(Boolean)
+    : [];
+  if (!id || !name || (!exes.length && !paths.length)) return null;
+  return { id, name, exes, ...(paths.length ? { paths } : {}) };
 }
 
 function readCached(): RemoteCatalogPayload | null {
