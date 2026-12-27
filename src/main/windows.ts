@@ -10,6 +10,10 @@ import { setupZoom } from "./zoom";
 let mainWindow: BrowserWindow | null = null;
 let closeBlocked = false;
 let quitting = false;
+let reloadRequested = false;
+let leaveConfirmed = false;
+let leavePromptSkipped = false;
+let blockedLeave: "reload" | "quit" | null = null;
 
 export function setCloseBlocked(value: boolean) {
   closeBlocked = value;
@@ -17,6 +21,30 @@ export function setCloseBlocked(value: boolean) {
 
 export function setQuitting(value: boolean) {
   quitting = value;
+}
+
+export function reloadMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  reloadRequested = true;
+  mainWindow.webContents.reload();
+}
+
+export function quitConfirmed(): void {
+  leaveConfirmed = true;
+  app.quit();
+}
+
+export function quitWithoutLeavePrompt(): void {
+  leavePromptSkipped = true;
+  app.quit();
+}
+
+function focusMainWindow(): void {
+  const win = getMainWindow();
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
 }
 
 export function createMainWindow(): BrowserWindow {
@@ -56,8 +84,7 @@ export function createMainWindow(): BrowserWindow {
 
   mainWindow.on("focus", () => {
     globalShortcut.register("CommandOrControl+R", () => {
-      const win = getMainWindow();
-      if (win && !win.isDestroyed()) win.webContents.reload();
+      reloadMainWindow();
     });
   });
 
@@ -116,6 +143,29 @@ export function createMainWindow(): BrowserWindow {
       event.preventDefault();
       mainWindow?.hide();
     }
+  });
+
+  mainWindow.webContents.on("will-prevent-unload", (event) => {
+    if (leaveConfirmed) {
+      event.preventDefault();
+      return;
+    }
+
+    const promptSkipped = leavePromptSkipped;
+    blockedLeave = quitting ? "quit" : reloadRequested ? "reload" : null;
+    quitting = false;
+    reloadRequested = false;
+    leavePromptSkipped = false;
+    if (!blockedLeave || promptSkipped) return;
+
+    focusMainWindow();
+    mainWindow?.webContents.send("window:leave-blocked");
+  });
+
+  mainWindow.webContents.on("did-navigate", () => {
+    reloadRequested = false;
+    leaveConfirmed = false;
+    blockedLeave = null;
   });
 
   mainWindow.on("ready-to-show", () => {
@@ -182,13 +232,7 @@ export function createMainWindow(): BrowserWindow {
 export function setupWindowIPC(): void {
   setupWindowBackground(getMainWindow);
 
-  ipcMain.handle("window:focus", () => {
-    const win = getMainWindow();
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  });
+  ipcMain.handle("window:focus", focusMainWindow);
 
   ipcMain.handle("window:minimize", () => {
     getMainWindow()?.minimize();
@@ -203,6 +247,17 @@ export function setupWindowIPC(): void {
 
   ipcMain.handle("window:close", () => {
     getMainWindow()?.hide();
+  });
+
+  ipcMain.handle("window:confirm-leave", () => {
+    const action = blockedLeave;
+    blockedLeave = null;
+    if (action === "quit") {
+      quitConfirmed();
+    } else if (action === "reload") {
+      leaveConfirmed = true;
+      reloadMainWindow();
+    }
   });
 
   ipcMain.handle("window:is-maximized", () => {

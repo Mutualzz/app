@@ -1,7 +1,7 @@
 import { app, type BrowserWindow, Menu, nativeImage, Tray } from "electron";
 import { EventEmitter } from "events";
 import iconPng from "../../resources/icons/base/icon.png?asset";
-import { setQuitting } from "./windows";
+import { reloadMainWindow, setQuitting } from "./windows";
 import NativeImage = Electron.NativeImage;
 
 const HEADER_OPENS_WINDOW = process.platform === "linux";
@@ -25,6 +25,10 @@ class TrayManager extends EventEmitter {
         },
         { type: "separator" },
         {
+          label: "Reload App",
+          click: () => this.reloadApp()
+        },
+        {
           label: "Quit",
           click: () => {
             setQuitting(true);
@@ -47,6 +51,11 @@ class TrayManager extends EventEmitter {
     if (this.mainWindow.isMinimized()) this.mainWindow.restore();
     this.mainWindow.show();
     this.mainWindow.focus();
+  }
+
+  private reloadApp(): void {
+    this.showMainWindow();
+    reloadMainWindow();
   }
 
   initialize(mainWindow: BrowserWindow): void {
@@ -107,6 +116,10 @@ class TrayManager extends EventEmitter {
           click: () => this.showMainWindow()
         },
         { type: "separator" },
+        {
+          label: "Reload App",
+          click: () => this.reloadApp()
+        },
         {
           label: "Quit",
           click: () => {

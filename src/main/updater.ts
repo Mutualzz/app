@@ -19,6 +19,7 @@ import { get as httpsGet, type RequestOptions } from "https";
 import { type IncomingMessage } from "http";
 import { URL } from "url";
 import { dataDirectory } from "./desktopEntry";
+import { quitConfirmed } from "./windows";
 
 const ALLOWED_HOSTS = new Set(["proxy.mutualzz.com"]);
 const MAX_REDIRECTS = 5;
@@ -329,7 +330,7 @@ export function initUpdaterHandlers() {
 
       await startUpdater();
 
-      app.quit();
+      quitConfirmed();
     }
   );
 }

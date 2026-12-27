@@ -96,6 +96,9 @@ const api = {
     close: () => ipcRenderer.invoke("window:close"),
     isMaximized: () => ipcRenderer.invoke("window:is-maximized"),
     focus: () => ipcRenderer.invoke("window:focus"),
+    confirmLeave: () => ipcRenderer.invoke("window:confirm-leave"),
+    onLeaveBlocked: (callback: () => void) =>
+      on("window:leave-blocked", callback),
     setBackgroundColor: (color: string) =>
       ipcRenderer.send("window:set-background", color)
   },

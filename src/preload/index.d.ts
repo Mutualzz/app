@@ -127,6 +127,8 @@ export interface MutualzzAPI {
     close(): Promise<void>;
     isMaximized(): Promise<boolean>;
     focus(): Promise<void>;
+    confirmLeave(): Promise<void>;
+    onLeaveBlocked(callback: () => void): () => void;
     setBackgroundColor(color: string): void;
   };
   contextMenu: {

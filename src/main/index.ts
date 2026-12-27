@@ -109,8 +109,11 @@ function startElectron() {
 
   app.on("before-quit", () => {
     destroyOverlayWindow();
-    stopGlobalPushToTalk();
     setQuitting(true);
+  });
+
+  app.on("will-quit", () => {
+    stopGlobalPushToTalk();
     stopProcessCache();
     stopRpc();
     stopMediaWatcher();

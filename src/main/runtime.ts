@@ -19,6 +19,7 @@ import {
   updaterDataDir
 } from "./updater";
 import { clampZoomLevel, readSavedZoomLevel, saveZoomLevel } from "./zoom";
+import { quitWithoutLeavePrompt } from "./windows";
 
 export type RuntimeName = "electron" | "rust";
 
@@ -521,7 +522,7 @@ async function switchRuntime(target: unknown, handoffValues: unknown) {
   }
 
   const quitting = waitForQuit();
-  app.quit();
+  quitWithoutLeavePrompt();
   if (!(await quitting)) {
     removeQuietly(pendingPath);
     throw new Error("Quit was cancelled");
