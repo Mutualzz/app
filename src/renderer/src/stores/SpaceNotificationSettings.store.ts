@@ -1,9 +1,12 @@
 import type {
   APISpaceNotificationSettings,
   NotificationLevel,
-  NotificationSuppressOptions,
+  NotificationSuppressOptions
 } from "@mutualzz/types";
-import { resolveEffectiveNotificationLevel } from "@mutualzz/types";
+import {
+  DEFAULT_NOTIFICATION_LEVEL,
+  resolveEffectiveNotificationLevel
+} from "@mutualzz/types";
 import type { PatchSpaceNotificationSettings } from "@mutualzz/validators";
 import { makeAutoObservable, observable } from "mobx";
 import type { ReadState } from "@stores/objects/ReadState";
@@ -31,36 +34,45 @@ export class SpaceNotificationSettingsStore {
     return this.settings.get(spaceId);
   }
 
+  getSpaceLevel(spaceId: string): NotificationLevel {
+    return (
+      this.settings.get(spaceId)?.level ??
+      this.app.spaces.get(spaceId)?.defaultNotificationLevel ??
+      DEFAULT_NOTIFICATION_LEVEL
+    );
+  }
+
   upsert(item: APISpaceNotificationSettings) {
     this.settings.set(item.spaceId, item);
   }
 
   getEffectiveLevel(
     spaceId: string | null | undefined,
-    readState?: ReadState,
+    readState?: ReadState
   ): NotificationLevel {
     const spaceSettings = spaceId ? this.settings.get(spaceId) : undefined;
     return resolveEffectiveNotificationLevel({
       spaceLevel: spaceSettings?.level ?? null,
+      spaceDefaultLevel: spaceId
+        ? (this.app.spaces.get(spaceId)?.defaultNotificationLevel ?? null)
+        : null,
       spaceMutedUntil: spaceSettings?.mutedUntil ?? null,
       channelLevel: readState?.notificationLevel ?? null,
-      channelMutedUntil: readState?.mutedUntil ?? null,
+      channelMutedUntil: readState?.mutedUntil ?? null
     });
   }
 
-  getSuppress(
-    spaceId: string | null | undefined,
-  ): NotificationSuppressOptions {
+  getSuppress(spaceId: string | null | undefined): NotificationSuppressOptions {
     const spaceSettings = spaceId ? this.settings.get(spaceId) : undefined;
     return {
       suppressEveryone: spaceSettings?.suppressEveryone ?? false,
-      suppressRoles: spaceSettings?.suppressRoles ?? false,
+      suppressRoles: spaceSettings?.suppressRoles ?? false
     };
   }
 
   async patch(
     spaceId: string,
-    body: PatchSpaceNotificationSettings,
+    body: PatchSpaceNotificationSettings
   ): Promise<APISpaceNotificationSettings> {
     const result = await this.app.rest.patch<
       APISpaceNotificationSettings,

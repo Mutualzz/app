@@ -1,11 +1,7 @@
 import { ContextItem } from "@components/ContextItem";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import { useAppStore } from "@hooks/useStores";
-import {
-  DEFAULT_NOTIFICATION_LEVEL,
-  isNotificationMuteActive,
-  NotificationLevel
-} from "@mutualzz/types";
+import { isNotificationMuteActive, NotificationLevel } from "@mutualzz/types";
 import type { PatchSpaceNotificationSettings } from "@mutualzz/validators";
 import { Divider, useTheme } from "@mutualzz/ui-web";
 import { formatColor } from "@mutualzz/ui-core";
@@ -35,7 +31,7 @@ export const SpaceNotificationSettingsMenu = observer(({ space }: Props) => {
   const { t } = useTranslation("chat");
   const settings = app.spaceNotifications.get(space.id);
   const isMuted = isNotificationMuteActive(settings?.mutedUntil);
-  const level = settings?.level ?? DEFAULT_NOTIFICATION_LEVEL;
+  const level = app.spaceNotifications.getSpaceLevel(space.id);
   const elevation = app.settings?.preferEmbossed ? 5 : 1;
 
   const patch = (body: PatchSpaceNotificationSettings) => {
