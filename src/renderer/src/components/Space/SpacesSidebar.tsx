@@ -7,6 +7,7 @@ import {
   SidebarRailSlot
 } from "@components/Navigation/SidebarRail";
 import { type PillType, SidebarPill } from "@components/SidebarPill";
+import { UnreadDMRailItem } from "@components/DMChannel/UnreadDMRailItem";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
 import { SpaceInviteModal } from "@components/Space/SpaceInviteModal";
 import { useModal } from "@contexts/Modal.context";
@@ -28,7 +29,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type { CSSObject } from "@emotion/react";
 import { useAppStore } from "@hooks/useStores";
 import { formatColor } from "@mutualzz/ui-core";
-import { Portal, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Portal, Stack, useTheme } from "@mutualzz/ui-web";
 import type { Space } from "@stores/objects/Space";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
@@ -69,8 +70,7 @@ const SortableSpace = observer(
     const pillType: PillType = (() => {
       if (selected) return "active";
       if (isHovered) return "hover";
-      if (space.channels.some((ch) => app.readStates.get(ch.id)?.isUnread))
-        return "unread";
+      if (space.hasUnread()) return "unread";
       if (app.bridgeChat.hasUnreadForSpace(space.id)) return "unread";
       return "none";
     })();
@@ -141,7 +141,6 @@ export const SpacesSidebar = observer(() => {
   const app = useAppStore();
   useBridgeListSync();
   const { openModal } = useModal();
-  const { theme } = useTheme();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -172,7 +171,7 @@ export const SpacesSidebar = observer(() => {
   });
   const onDms = app.mode === "@me";
   const showUnreadDMsPill = !onDms && app.channels.hasUnreadDMs;
-  const dmMentionCount = !onDms ? app.channels.dmMentionCount : 0;
+  const railDMs = app.channels.railDMs;
 
   return (
     <SidebarRailPaper>
@@ -184,40 +183,19 @@ export const SpacesSidebar = observer(() => {
           if (onDms) return;
           navigateToMode(app, navigate, "@me");
         }}
-        badge={
-          dmMentionCount > 0 ? (
-            <Stack
-              alignItems="center"
-              justifyContent="center"
-              css={{
-                position: "absolute",
-                top: -2,
-                right: -2,
-                minWidth: 16,
-                height: 16,
-                borderRadius: 9999,
-                backgroundColor: theme.colors.danger,
-                padding: "0 4px",
-                border: `2px solid ${theme.colors.background}`
-              }}
-            >
-              <Typography
-                level="label-xs"
-                css={{
-                  color: "#fff",
-                  fontSize: 10
-                }}
-              >
-                {dmMentionCount > 99 ? "99+" : dmMentionCount}
-              </Typography>
-            </Stack>
-          ) : undefined
-        }
       />
+
+      {railDMs.length > 0 && (
+        <SidebarRailScroll maxHeight="40%" flexShrink={0} py={0.5}>
+          {railDMs.map((channel) => (
+            <UnreadDMRailItem key={channel.id} channel={channel} />
+          ))}
+        </SidebarRailScroll>
+      )}
 
       <SidebarRailDivider />
 
-      <SidebarRailScroll>
+      <SidebarRailScroll data-tour="space-rail">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -245,37 +223,45 @@ export const SpacesSidebar = observer(() => {
         </DndContext>
       </SidebarRailScroll>
 
-      <Tooltip content={t("sidebar.createSpace")} placement="right">
-        <SidebarRailSlot>
-          <IconButton
-            shape="circle"
-            size={36}
-            variant="soft"
-            onClick={() => openModal("space-invite", <SpaceInviteModal />)}
-          >
-            <PlusCircleIcon weight="fill" />
-          </IconButton>
-        </SidebarRailSlot>
-      </Tooltip>
+      <Stack
+        direction="column"
+        alignItems="center"
+        spacing={2}
+        flexShrink={0}
+        data-tour="create-explore"
+      >
+        <Tooltip content={t("sidebar.createSpace")} placement="right">
+          <SidebarRailSlot>
+            <IconButton
+              shape="circle"
+              size={36}
+              variant="soft"
+              onClick={() => openModal("space-invite", <SpaceInviteModal />)}
+            >
+              <PlusCircleIcon weight="fill" />
+            </IconButton>
+          </SidebarRailSlot>
+        </Tooltip>
 
-      <Tooltip content={t("sidebar.explore")} placement="right">
-        <SidebarRailSlot
-          pill={<SidebarPill type={onExplore ? "active" : "none"} />}
-        >
-          <IconButton
-            shape="circle"
-            size={36}
-            variant={onExplore ? "solid" : "soft"}
-            aria-label={t("sidebar.explore")}
-            onClick={() => {
-              if (onExplore) return;
-              navigate({ to: "/explore" });
-            }}
+        <Tooltip content={t("sidebar.explore")} placement="right">
+          <SidebarRailSlot
+            pill={<SidebarPill type={onExplore ? "active" : "none"} />}
           >
-            <CompassIcon weight="fill" />
-          </IconButton>
-        </SidebarRailSlot>
-      </Tooltip>
+            <IconButton
+              shape="circle"
+              size={36}
+              variant={onExplore ? "solid" : "soft"}
+              aria-label={t("sidebar.explore")}
+              onClick={() => {
+                if (onExplore) return;
+                navigate({ to: "/explore" });
+              }}
+            >
+              <CompassIcon weight="fill" />
+            </IconButton>
+          </SidebarRailSlot>
+        </Tooltip>
+      </Stack>
     </SidebarRailPaper>
   );
 });

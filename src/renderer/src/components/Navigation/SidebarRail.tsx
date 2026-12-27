@@ -101,20 +101,19 @@ export const SidebarRailLogo = observer(
     tooltip,
     active = false,
     unread = false,
-    onClick,
-    badge
+    onClick
   }: {
     tooltip: string;
     active?: boolean;
     unread?: boolean;
     onClick?: () => void;
-    badge?: ReactNode;
   }) => {
     const [isHovered, setIsHovered] = useState(false);
 
     return (
       <Tooltip content={tooltip} placement="right">
         <SidebarRailSlot
+          data-tour="direct-messages"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
           pill={
@@ -133,7 +132,6 @@ export const SidebarRailLogo = observer(
             whileHover={{ scale: onClick ? 1.1 : 1 }}
             onClick={onClick}
           />
-          {badge}
         </SidebarRailSlot>
       </Tooltip>
     );
