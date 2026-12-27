@@ -2,7 +2,7 @@
 
 _Effective Date: December 13, 2026_
 
-Mutualzz (“we,” “our,” or “us”) values your privacy and is committed to protecting your personal information. This Privacy Policy explains how we collect, use, and safeguard your data when you use our website, desktop and mobile apps, voice features, Minecraft bridge tools, and related services (collectively, the “Service”). Use of Mutualzz is also governed by our [Terms of Service](/tos).
+This Privacy Policy explains how Mutualzz (“we,” “our,” or “us”) collects, uses, and safeguards your data when you use our website, desktop and mobile apps, voice features, Minecraft bridge tools, and related services (collectively, the “Service”). Use of Mutualzz is also governed by our [Terms of Service](/tos).
 
 ## 1. Information We Collect
 
@@ -22,7 +22,7 @@ We collect information to provide, improve, and secure Mutualzz. The types of da
 
 - **Usage Data:** Device info, IP address, browser type, operating system, app version, and interactions with the Service.
 - **Voice & Real-Time Media:** When you join voice (or related features such as screen sharing), audio/video is transmitted to other participants for the session. Technical connection metadata (such as join/leave events and quality diagnostics) may be processed to operate the feature.
-- **Cookies & Local Storage:** Cookies, local storage, and similar technologies for authentication, security, preferences, and improving your experience.
+- **Cookies & Local Storage:** Cookies, local storage, and similar technologies for authentication, security, and preferences.
 - **Diagnostic Data:** Crash logs, performance data, and error reports.
 
 ## 2. How We Use Your Information
@@ -116,7 +116,7 @@ We retain your information as long as necessary to provide the Service, comply w
 
 ## 8. Security
 
-We use industry-standard safeguards to protect your data, including encryption in transit where appropriate, access controls, and monitoring. However, no method of storage or transmission is 100% secure.
+We protect your data with encryption in transit where appropriate, access controls, and monitoring. However, no method of storage or transmission is 100% secure.
 
 ## 9. Children’s Privacy
 

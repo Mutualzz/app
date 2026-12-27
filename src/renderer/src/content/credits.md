@@ -6,7 +6,7 @@ Mutualzz is built with the help of artists, open source projects and services. T
 
 ## Badge icons
 
-Badge icons are from [game-icons.net](https://game-icons.net), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). We recoloured and cropped all of them; icons marked “modified” were also edited.
+Badge icons are from [game-icons.net](https://game-icons.net), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). We recolored and cropped all of them; icons marked “modified” were also edited.
 
 - **Founder:** [Pentacle](https://game-icons.net/1x1/skoll/pentacle.html) by Skoll (modified)
 - **Mutualzz Staff:** [Checked shield](https://game-icons.net/1x1/lorc/checked-shield.html) by Lorc

@@ -10,7 +10,7 @@ Later, I started using Claude, an AI coding assistant, to help me build features
 
 ## What this means in practice
 
-- I read and understand every change before it ships. Nothing goes in unreviewed.
+- I read and understand every change before it ships.
 - I test and debug features myself to make sure they actually work.
 - AI helps me write code faster. I still make the decisions about what Mutualzz is and how it works.
 
@@ -29,6 +29,6 @@ Most social apps automatically check uploads to keep their platforms safe. Mutua
 
 ## The code is public
 
-Mutualzz's source code is public, so you can read it and judge it for yourself. I care about communities, so anyone is welcome to contribute by forking the code and opening a pull request. Contributors are credited for their merged work. See the code on [git.mutualzz.com](https://git.mutualzz.com/mutualzz).
+Mutualzz's source code is public, so you can read it and judge it for yourself. Anyone is welcome to contribute by forking the code and opening a pull request. Contributors are credited for their merged work. See the code on [git.mutualzz.com](https://git.mutualzz.com/mutualzz).
 
-I'd rather be upfront about this than hide it. If you have questions, reach out at [contact@mutualzz.com](mailto:contact@mutualzz.com).
+If you have questions, reach out at [contact@mutualzz.com](mailto:contact@mutualzz.com).

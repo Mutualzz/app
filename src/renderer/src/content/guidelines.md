@@ -2,7 +2,7 @@
 
 _Last updated: December 13, 2026_
 
-Mutualzz is a home for the alternative scene: punk, emo, scene, goth, metal and everything in between. These guidelines keep it a place where people can be themselves. They apply everywhere on Mutualzz: the Feed, Spaces, direct messages, profiles, voice and bridges.
+Mutualzz is a home for the alternative scene: punk, emo, scene, goth, metal and everything in between. These guidelines apply everywhere on Mutualzz: the Feed, Spaces, direct messages, profiles, voice and bridges.
 
 The short version: be yourself, and let others be themselves too.
 
@@ -35,7 +35,7 @@ Mutualzz is open to people from 13 years old, so NSFW (sexual or adult) content 
 Alt culture has always had a darker side, and that's okay here.
 
 - Horror aesthetics, dark art, special effects makeup and spooky themes are fine.
-- Talking about mental health, depression or your own struggles is fine. Being honest about how you feel helps people feel less alone.
+- Talking about mental health, depression or your own struggles is fine.
 - Real gore, animal cruelty, and content posted to shock or upset people is not allowed.
 - Don't encourage, glorify or give instructions for self-harm, suicide or eating disorders.
 
