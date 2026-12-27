@@ -12,16 +12,16 @@ import {
 } from "@mutualzz/ui-core";
 import { Box, Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
-import { Paper } from "@renderer/components/Paper";
+import { Paper } from "@components/Paper";
 import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import { useContext } from "react";
 import {
   ProfileBadgeSettingsContext,
   ProfileNameStyleContext
 } from "../shared/profileTheme.utils";
 import { ProfileDisplayName } from "../shared/ProfileDisplayName";
-import { UserBadges } from "@renderer/components/User/UserBadges";
+import { UserBadges } from "@components/User/UserBadges";
 
 const AVATAR_SIZE = 72;
 const AVATAR_OVERLAP = AVATAR_SIZE / 2;

@@ -51,7 +51,7 @@ export const ProfileImageBlockView = ({
             css={mediaCss}
           />
         ) : (
-          <img src={displayUrl} draggable={false} css={mediaCss} />
+          <img src={displayUrl} alt="" draggable={false} css={mediaCss} />
         ))}
     </div>
   );

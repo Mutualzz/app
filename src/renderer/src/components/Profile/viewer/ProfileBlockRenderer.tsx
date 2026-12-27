@@ -19,19 +19,21 @@ import {
   getListeningActivity,
   ProfileNowPlayingBlockView
 } from "@components/Profile/blocks/ProfileNowPlayingBlockView";
+import { useProfileCanvasScale } from "@components/Profile/shared/ProfileCanvasViewport";
 import {
   percentToPixels,
   type CanvasRect
 } from "@components/Profile/viewer/profileLayout.utils";
 import type { APIProfileBlock, ProfileBlockEntrance } from "@mutualzz/types";
 import {
+  alignRectToPixels,
   getProfileBlockAppearanceStyle,
   getProfileBlockRotation,
   supportsProfileBlockFont,
   supportsProfileBlockPadding,
   supportsProfileBlockTextAlign,
   resolveProfileBlockCornerRadius,
-  isProfileBlockOnlyMe
+  isProfileBlockNotShownOnDesktop
 } from "@mutualzz/ui-core";
 import { useTheme } from "@mutualzz/ui-web";
 import type { AccountStore } from "@stores/Account.store";
@@ -140,7 +142,14 @@ export const ProfileBlockRenderer = observer(
     const { theme } = useTheme();
     const app = useAppStore();
     const prefersReducedMotion = useReducedMotion();
-    const rect = percentToPixels(block, canvas);
+    const canvasScale = useProfileCanvasScale();
+    const canvasPixelRect = percentToPixels(block, canvas);
+    const rect = getProfileBlockRotation(block)
+      ? canvasPixelRect
+      : alignRectToPixels(
+          canvasPixelRect,
+          canvasScale * window.devicePixelRatio
+        );
     const { fontFamily: blockFontFamily } = useGoogleFont(
       supportsProfileBlockFont(block.type) ? block.appearance?.font : null,
       profile.userId
@@ -232,7 +241,7 @@ export const ProfileBlockRenderer = observer(
       String(theme.colors.neutral)
     );
     const editorHiddenOpacity =
-      editable && isProfileBlockOnlyMe(block) ? 0.35 : 1;
+      editable && isProfileBlockNotShownOnDesktop(block) ? 0.35 : 1;
     const blockOpacity = editorHiddenOpacity * (appearanceStyle.opacity ?? 1);
     const contentPadding =
       appearanceStyle.padding != null && supportsProfileBlockPadding(block.type)
@@ -263,6 +272,10 @@ export const ProfileBlockRenderer = observer(
     const contentOverrides = {
       ...(appearanceStyle.glass && {
         background: "transparent",
+        boxShadow: "none"
+      }),
+      ...(block.appearance?.hideOutline && {
+        border: "none",
         boxShadow: "none"
       }),
       ...(contentPadding != null && { padding: contentPadding })

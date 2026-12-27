@@ -13,8 +13,8 @@ import { useProfileLinkDisplayLabel } from "@components/Profile/shared/useProfil
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
-import { Paper } from "@renderer/components/Paper";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { Paper } from "@components/Paper";
+import { useAppStore } from "@hooks/useStores";
 import { useTranslation } from "react-i18next";
 
 interface Props {

@@ -7,7 +7,7 @@ import {
   PROFILE_COUNTDOWN_DEFAULT_DAYS,
   roundPercent
 } from "@mutualzz/ui-core";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import dayjs from "dayjs";
 
 export {

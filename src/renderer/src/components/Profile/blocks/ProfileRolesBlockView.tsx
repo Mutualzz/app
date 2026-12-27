@@ -17,7 +17,7 @@ import {
 } from "@mutualzz/ui-core";
 import { Box, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
-import { Paper } from "@renderer/components/Paper";
+import { Paper } from "@components/Paper";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 

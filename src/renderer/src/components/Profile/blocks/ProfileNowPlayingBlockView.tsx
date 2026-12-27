@@ -20,7 +20,7 @@ import type {
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { MusicNotesIcon } from "@phosphor-icons/react";
-import { useLyricLine } from "@renderer/hooks/useLyricLine";
+import { useLyricLine } from "@hooks/useLyricLine";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 

@@ -1,3 +1,4 @@
+import { jxlAccept } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
@@ -83,6 +84,7 @@ import {
   Input,
   Slider,
   Stack,
+  Switch,
   Typography,
   useTheme
 } from "@mutualzz/ui-web";
@@ -276,12 +278,17 @@ export const ProfileBlockInspector = observer(
       draft.blocks.find((block) => selectedBlockIds.includes(block.id)) ?? null;
 
     const updateSelectedAppearance = (
-      appearance: ProfileBlockAppearance | null
+      applyChange: (
+        appearance: ProfileBlockAppearance | null | undefined
+      ) => ProfileBlockAppearance | null
     ) =>
       onBlocksChange(
         draft.blocks.map((block) =>
           selectedBlockIds.includes(block.id)
-            ? ({ ...block, appearance } as APIProfileBlock)
+            ? ({
+                ...block,
+                appearance: applyChange(block.appearance)
+              } as APIProfileBlock)
             : block
         )
       );
@@ -380,7 +387,7 @@ export const ProfileBlockInspector = observer(
                   <ProfileMarkdownField
                     value={draft.bio}
                     maxLength={bioMaxLength}
-                    minHeight={88}
+                    minHeight={22}
                     onChange={(bio) => onDraftChange({ bio })}
                     placeholder={t("profile.editor.bioPlaceholder")}
                   />
@@ -445,7 +452,7 @@ export const ProfileBlockInspector = observer(
                   <input
                     ref={bannerInputRef}
                     type="file"
-                    accept="image/*"
+                    accept={`image/*${jxlAccept()}`}
                     hidden
                     onChange={async (event) => {
                       const file = event.target.files?.[0];
@@ -563,7 +570,7 @@ export const ProfileBlockInspector = observer(
                   <input
                     ref={backgroundInputRef}
                     type="file"
-                    accept="image/*"
+                    accept={`image/*${jxlAccept()}`}
                     hidden
                     onChange={async (event) => {
                       const file = event.target.files?.[0];
@@ -963,7 +970,7 @@ export const ProfileBlockInspector = observer(
                     <ProfileMarkdownField
                       value={selectedBlock.content}
                       maxLength={2000}
-                      minHeight={120}
+                      minHeight={30}
                       onChange={(content) => updateSelectedBlock({ content })}
                       placeholder={t("profile.inspector.writeSomething")}
                     />
@@ -1082,7 +1089,7 @@ export const ProfileBlockInspector = observer(
                           <input
                             ref={imageInputRef}
                             type="file"
-                            accept="image/*"
+                            accept={`image/*${jxlAccept()}`}
                             hidden
                             onChange={async (event) => {
                               const file = event.target.files?.[0];
@@ -1577,6 +1584,23 @@ export const ProfileBlockInspector = observer(
                   ))}
                 </ButtonGroup>
               </ProfileInspectorField>
+
+              <ProfileInspectorField
+                label={t("profile.inspector.hideOnDesktop")}
+                hint={t("profile.inspector.hideOnDesktopHint")}
+                value={
+                  <Switch
+                    size="sm"
+                    checked={!!selectedBlock.hiddenOnDesktop}
+                    aria-label={t("profile.inspector.hideOnDesktop")}
+                    onChange={(event) =>
+                      updateSelectedBlock({
+                        hiddenOnDesktop: event.target.checked || undefined
+                      })
+                    }
+                  />
+                }
+              />
 
               <Stack direction="row" spacing={1} flexWrap="wrap">
                 <Button

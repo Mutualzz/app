@@ -30,6 +30,7 @@ import { UserRolesList } from "@components/Profile/popout/UserRolesList";
 import { SmallActivityStatus } from "@components/SmallActivityStatus";
 import { useGoogleFont } from "@hooks/useGoogleFont";
 import { Box, Skeleton, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { ScrollIcon } from "@phosphor-icons/react";
 import { ProfileConnectionsChips } from "@components/Profile/shared/ProfileConnectionsChips";
 import { RecentActivitiesSection } from "@components/Profile/shared/RecentActivitiesSection";
 import { getNonCustomActivities } from "@mutualzz/client";
@@ -44,7 +45,7 @@ import {
   ProfileThemeScope,
   useProfileScopedTheme
 } from "../shared/ProfileThemeScope";
-import { UserBadges } from "@renderer/components/User/UserBadges";
+import { UserBadges } from "@components/User/UserBadges";
 import type { AvatarCosmeticOverrides } from "@components/Cosmetics/CosmeticDecoration";
 import { CosmeticProfileEffect } from "@components/Cosmetics/CosmeticProfileEffect";
 import {
@@ -69,15 +70,31 @@ export interface ProfilePopoutPreview {
   avatarHash?: string | null;
 }
 
+export type ProfilePopoutEditPart =
+  | "banner"
+  | "avatar"
+  | "name"
+  | "pronouns"
+  | "bio";
+
+export interface ProfilePopoutViewAs {
+  profileHidden: boolean;
+  canDm: boolean;
+  showActivity: boolean;
+  showRecentActivity: boolean;
+}
+
 interface Props {
   user: User | AccountStore;
   member?: SpaceMember;
   preview?: ProfilePopoutPreview;
   cosmeticOverrides?: AvatarCosmeticOverrides;
+  onEditPart?: (part: ProfilePopoutEditPart) => void;
+  viewAs?: ProfilePopoutViewAs;
 }
 
 export const UserProfilePopout = observer(
-  ({ user, member, preview, cosmeticOverrides }: Props) => {
+  ({ user, member, preview, cosmeticOverrides, onEditPart, viewAs }: Props) => {
     const app = useAppStore();
     const navigate = useNavigate();
     const { theme } = useTheme();
@@ -95,8 +112,35 @@ export const UserProfilePopout = observer(
     const denyMessaging =
       !!user.flags?.has("System") ||
       iBlockedThem ||
-      ("viewerCanDm" in user && user.viewerCanDm === false);
+      ("viewerCanDm" in user && user.viewerCanDm === false) ||
+      (!!viewAs && !viewAs.canDm);
     const isPreview = !!preview;
+
+    const editHoverCss = (outlineOffset: number) =>
+      onEditPart
+        ? {
+            cursor: "pointer",
+            "&:hover, &:focus-visible": {
+              outline: `2px dashed ${theme.colors.primary}`,
+              outlineOffset
+            }
+          }
+        : undefined;
+
+    const editTarget = (part: ProfilePopoutEditPart) =>
+      onEditPart
+        ? {
+            role: "button",
+            tabIndex: 0,
+            onClick: () => onEditPart(part),
+            onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              onEditPart(part);
+            }
+          }
+        : {};
+
     const spaceView = useSpaceProfileView(
       user.id,
       isPreview ? null : (member?.spaceId ?? null)
@@ -149,8 +193,9 @@ export const UserProfilePopout = observer(
       queryFn: () => app.profiles.resolve(user.id, true)
     });
 
-    const profileRestricted =
-      !isSelf && profileFetchDone && fetchedProfile === undefined;
+    const profileRestricted = viewAs
+      ? viewAs.profileHidden
+      : !isSelf && profileFetchDone && fetchedProfile === undefined;
     const displayProfile = profileRestricted
       ? undefined
       : (fetchedProfile ?? app.profiles.get(user.id));
@@ -174,6 +219,8 @@ export const UserProfilePopout = observer(
 
     const prefersReducedMotion = usePrefersReducedMotion();
     const presence = profileRestricted ? undefined : app.presence.get(user.id);
+    const showActivity = !viewAs || viewAs.showActivity;
+    const showRecentActivity = !viewAs || viewAs.showRecentActivity;
     const bannerSource = preview
       ? preview.banner
       : viewMember?.banner || displayProfile?.banner;
@@ -247,7 +294,7 @@ export const UserProfilePopout = observer(
     );
     const hasFrame = !!frameSpec?.layers.length;
 
-    const canSubmit = !!content.trim() && !denyMessaging && !sending;
+    const canSubmit = !!content.trim() && !denyMessaging && !sending && !viewAs;
 
     const handleSubmit = () => {
       if (!canSubmit) return;
@@ -290,7 +337,9 @@ export const UserProfilePopout = observer(
                 <Box position="relative" css={{ marginBottom: 40 }}>
                   <Box
                     height={96}
+                    {...editTarget("banner")}
                     css={{
+                      ...editHoverCss(-2),
                       borderTopLeftRadius: 12,
                       borderTopRightRadius: 12,
                       overflow: "hidden",
@@ -304,7 +353,13 @@ export const UserProfilePopout = observer(
                     position="absolute"
                     left={2.5}
                     bottom={0}
-                    css={{ transform: "translateY(50%)", zIndex: 1 }}
+                    {...editTarget("avatar")}
+                    css={{
+                      ...editHoverCss(2),
+                      borderRadius: 9999,
+                      transform: "translateY(50%)",
+                      zIndex: 1
+                    }}
                   >
                     <UserAvatar
                       user={user}
@@ -322,7 +377,7 @@ export const UserProfilePopout = observer(
                         }
                       }}
                       onClick={() => {
-                        if (isPreview) return;
+                        if (onEditPart || isPreview || viewAs) return;
                         void app.profiles.resolve(user.id, true).finally(() => {
                           navigate({
                             to: "/users/$username",
@@ -345,7 +400,11 @@ export const UserProfilePopout = observer(
                         minWidth={0}
                         flexWrap="wrap"
                       >
-                        <Typography level="title-md">
+                        <Typography
+                          level="title-md"
+                          {...editTarget("name")}
+                          css={editHoverCss(2)}
+                        >
                           <ProfileDisplayName
                             nameStyle={profileSource?.displayNameStyle}
                             ownerUserId={user.id}
@@ -353,13 +412,21 @@ export const UserProfilePopout = observer(
                             {displayName}
                           </ProfileDisplayName>
                         </Typography>
-                        {!profileRestricted && shownPronouns ? (
+                        {!profileRestricted && (shownPronouns || onEditPart) ? (
                           <>
                             <Typography level="body-sm" textColor="muted">
                               ·
                             </Typography>
-                            <Typography level="body-sm" textColor="muted">
-                              {shownPronouns}
+                            <Typography
+                              level="body-sm"
+                              textColor="muted"
+                              {...editTarget("pronouns")}
+                              css={editHoverCss(2)}
+                            >
+                              {shownPronouns ||
+                                t(
+                                  "settings:onboarding.steps.profile.addPronouns"
+                                )}
                             </Typography>
                           </>
                         ) : null}
@@ -401,21 +468,54 @@ export const UserProfilePopout = observer(
                       />
                     )}
                     {!profileRestricted && shownBio && (
-                      <ProfileMarkdownContent
-                        value={shownBio}
-                        lineClamp={3}
-                        css={{ marginTop: theme.spacing(2) }}
-                      />
+                      <Box
+                        {...editTarget("bio")}
+                        css={{
+                          ...editHoverCss(2),
+                          marginTop: theme.spacing(2)
+                        }}
+                      >
+                        <ProfileMarkdownContent
+                          value={shownBio}
+                          lineClamp={3}
+                        />
+                      </Box>
+                    )}
+                    {onEditPart && !shownBio && (
+                      <Typography
+                        level="body-sm"
+                        textColor="muted"
+                        {...editTarget("bio")}
+                        css={{
+                          ...editHoverCss(2),
+                          marginTop: theme.spacing(2)
+                        }}
+                      >
+                        {t("settings:onboarding.steps.profile.addBio")}
+                      </Typography>
                     )}
                   </ProfileScrim>
 
+                  {!isPreview && member?.showsPendingRulesBadge && (
+                    <Stack direction="row" alignItems="center" spacing={1.5}>
+                      <ScrollIcon
+                        size={16}
+                        weight="fill"
+                        color={theme.colors.warning}
+                      />
+                      <Typography level="body-xs" textColor="secondary">
+                        {t("space:moderation.pendingRules")}
+                      </Typography>
+                    </Stack>
+                  )}
+
                   {!isPreview && member && <UserRolesList member={member} />}
 
-                  {!profileRestricted && presence && (
+                  {!profileRestricted && presence && showActivity && (
                     <UserPresenceCard presence={presence} />
                   )}
 
-                  {!profileRestricted && (
+                  {!profileRestricted && showRecentActivity && (
                     <RecentActivitiesSection
                       userId={user.id}
                       liveActivities={
@@ -437,23 +537,29 @@ export const UserProfilePopout = observer(
                     />
                   )}
 
-                  {!isSelf && (
+                  {(!isSelf || viewAs) && (
                     <MarkdownInput
                       ref={inputRef}
                       variant="soft"
                       value={content}
                       onChange={setContent}
                       onKeyDown={onKeyDown}
-                      disabled={denyMessaging || sending}
+                      disabled={denyMessaging || sending || !!viewAs}
                       emojiPicker={!denyMessaging}
                       mentions={false}
                       gifPicker={false}
                       timestampPicker={false}
                       stickerPicker={false}
                       placeholder={
-                        denyMessaging
+                        iBlockedThem
                           ? t("composer.placeholder.blocked")
-                          : t("composer.placeholder.dm", { name: displayName })
+                          : denyMessaging
+                            ? t("composer.placeholder.notAccepting", {
+                                name: displayName
+                              })
+                            : t("composer.placeholder.dm", {
+                                name: displayName
+                              })
                       }
                     />
                   )}

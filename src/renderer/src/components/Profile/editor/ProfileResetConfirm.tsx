@@ -27,10 +27,7 @@ export const ProfileResetConfirm = observer(({ onSuccess }: Props) => {
     mutationFn: () =>
       app.profiles.save({
         ...EMPTY_PROFILE_SAVE_PAYLOAD,
-        mobileBlocks:
-          (app.account?.id
-            ? app.profiles.get(app.account.id)?.mobileBlocks
-            : undefined) ?? []
+        mobileLayout: []
       }),
     onSuccess: (result) => {
       if (result) onSuccess();

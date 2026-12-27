@@ -17,7 +17,7 @@ import {
   type BlockAlignment,
   type BlockDistribution
 } from "./utils/profileBlockArrange.utils";
-import { ContextSubmenu } from "@renderer/components/ContextSubmenu";
+import { ContextSubmenu } from "@components/ContextSubmenu";
 import {
   ALIGNMENT_OPTIONS,
   DISTRIBUTION_OPTIONS

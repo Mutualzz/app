@@ -2,8 +2,8 @@ import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Paper, Stack, Typography } from "@mutualzz/ui-web";
 import { StickerIcon, XIcon } from "@phosphor-icons/react";
-import { StickerPicker } from "@renderer/components/Expression/StickerPicker";
-import { IconButton } from "@renderer/components/IconButton";
+import { StickerPicker } from "@components/Expression/StickerPicker";
+import { IconButton } from "@components/IconButton";
 import type { Expression } from "@stores/objects/Expression";
 import { useTranslation } from "react-i18next";
 

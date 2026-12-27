@@ -4,7 +4,7 @@ import {
   SPACE_BIO_MAX_LENGTH,
   SPACE_PRONOUNS_MAX_LENGTH
 } from "@mutualzz/validators";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import type { SpaceProfileSavePayload } from "@stores/Profile.store";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import type { SpaceMemberProfile } from "@stores/objects/SpaceMemberProfile";

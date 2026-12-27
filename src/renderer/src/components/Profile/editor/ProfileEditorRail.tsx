@@ -77,6 +77,7 @@ export const ProfileEditorRail = observer(
           return (
             <Tooltip key={item.panel} content={item.label} placement="right">
               <Stack
+                data-tour={`profile-${item.panel}`}
                 direction="column"
                 alignItems="center"
                 spacing={0.25}

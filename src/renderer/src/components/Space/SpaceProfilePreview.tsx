@@ -10,7 +10,7 @@ import type {
 } from "@mutualzz/types";
 import { SpaceLinkButtons } from "@components/Space/SpaceLinkButtons";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import { findOfficialGameById } from "@renderer/presence/remoteGameCatalog";
+import { findOfficialGameById } from "@presence/remoteGameCatalog";
 import type { Space } from "@stores/objects/Space";
 import {
   DEFAULT_BANNER_ASPECT_RATIO,

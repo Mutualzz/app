@@ -8,7 +8,7 @@ import {
 } from "@mutualzz/ui-core";
 import { Stack, Typography } from "@mutualzz/ui-web";
 import { StickerIcon } from "@phosphor-icons/react";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import { Expression } from "@stores/objects/Expression";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";

@@ -1,5 +1,9 @@
-import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import {
+  MarkdownInput,
+  type MarkdownInputHandle
+} from "@components/Markdown/MarkdownInput/MarkdownInput";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { type Ref } from "react";
 
 interface Props {
   value: string;
@@ -7,6 +11,7 @@ interface Props {
   placeholder?: string;
   maxLength?: number;
   minHeight?: number;
+  ref?: Ref<MarkdownInputHandle>;
 }
 
 export const ProfileMarkdownField = ({
@@ -14,8 +19,11 @@ export const ProfileMarkdownField = ({
   onChange,
   placeholder,
   maxLength,
-  minHeight = 96
+  minHeight = 24,
+  ref
 }: Props) => {
+  const { theme } = useTheme();
+
   const handleChange = (next: string) => {
     if (maxLength != null && next.length > maxLength) return;
     onChange(next);
@@ -24,6 +32,7 @@ export const ProfileMarkdownField = ({
   return (
     <Stack direction="column" spacing={0.5}>
       <MarkdownInput
+        ref={ref}
         value={value}
         onChange={handleChange}
         placeholder={placeholder}
@@ -31,11 +40,7 @@ export const ProfileMarkdownField = ({
         timestampPicker={false}
         stickerPicker={false}
         mentions={false}
-        css={{
-          minHeight,
-          alignItems: "flex-start",
-          width: "100%"
-        }}
+        minHeight={theme.spacing(minHeight)}
       />
       {maxLength != null && (
         <Typography level="body-xs" css={{ opacity: 0.5, textAlign: "right" }}>

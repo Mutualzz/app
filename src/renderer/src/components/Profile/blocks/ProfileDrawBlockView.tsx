@@ -2,8 +2,8 @@ import type { ProfileDrawBlock } from "@mutualzz/types";
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
 import { Stack } from "@mutualzz/ui-web";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { Paper } from "@renderer/components/Paper";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { Paper } from "@components/Paper";
+import { useAppStore } from "@hooks/useStores";
 
 interface Props {
   block: ProfileDrawBlock;

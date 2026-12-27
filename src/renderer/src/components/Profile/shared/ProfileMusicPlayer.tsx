@@ -27,9 +27,9 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Paper } from "@renderer/components/Paper";
-import { useAppStore } from "@renderer/hooks/useStores";
-import { IconButton } from "@renderer/components/IconButton";
+import { Paper } from "@components/Paper";
+import { useAppStore } from "@hooks/useStores";
+import { IconButton } from "@components/IconButton";
 
 interface Props {
   music: APIProfileMusic;

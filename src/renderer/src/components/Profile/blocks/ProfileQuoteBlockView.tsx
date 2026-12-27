@@ -10,8 +10,8 @@ import {
 } from "@mutualzz/ui-core";
 import { Box, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { QuotesIcon } from "@phosphor-icons/react";
-import { useAppStore } from "@renderer/hooks/useStores";
-import { type AppStore } from "@renderer/stores/App.store";
+import { useAppStore } from "@hooks/useStores";
+import { type AppStore } from "@stores/App.store";
 
 interface Props {
   block: ProfileQuoteBlock;

@@ -1,3 +1,4 @@
+import { useLatestRef } from "@hooks/useLatestRef";
 import { Button } from "@components/Button";
 import type { CreatorCosmeticKind } from "@stores/CosmeticCreator.store";
 import { ProfileBlockInspector } from "@components/Profile/editor/ProfileBlockInspector";
@@ -6,6 +7,7 @@ import {
   ProfileEditorRail
 } from "@components/Profile/editor/ProfileEditorRail";
 import { ProfileEditorSidePanel } from "@components/Profile/editor/ProfileEditorSidePanel";
+import { ProfileEditorTour } from "@components/Tour/ProfileEditorTour";
 import { ProfileLayersPanel } from "@components/Profile/editor/ProfileLayersPanel";
 import {
   PROFILE_VERSIONS_QUERY_KEY,
@@ -52,6 +54,7 @@ import {
   isProfileBlockDeleteKey,
   isProfileCopyKey,
   isProfileDuplicateKey,
+  isProfileSelectAllKey,
   isProfileGroupKey,
   isProfileUngroupKey,
   isProfilePasteKey,
@@ -81,6 +84,7 @@ import type {
   APISpaceMemberProfileSnapshot,
   APIUserProfileSnapshot
 } from "@mutualzz/types";
+import { isProfileBlockNotShownOnDesktop } from "@mutualzz/ui-core";
 import { Box, Stack } from "@mutualzz/ui-web";
 import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
@@ -204,8 +208,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
     if (!selectedSpaceId) return createDraftFromProfile(profile);
     return createSpaceDraft(profile, spaceProfile, spaceMember);
   };
-  const buildBaseDraftRef = useRef(buildBaseDraft);
-  buildBaseDraftRef.current = buildBaseDraft;
+  const buildBaseDraftRef = useLatestRef(buildBaseDraft);
 
   const { draft, setDraft, resetDraft, undo, redo, canUndo, canRedo } =
     useProfileDraftHistory(() => {
@@ -287,10 +290,8 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
 
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
-  const profileRef = useRef(profile);
-  profileRef.current = profile;
+  const draftRef = useLatestRef(draft);
+  const profileRef = useLatestRef(profile);
 
   const leaveEditor = useCallback(() => {
     if (canGoBack) router.history.back();
@@ -320,7 +321,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
         goToCreator();
       }
     },
-    [app, selectedSpaceId, navigate, openModal]
+    [app, selectedSpaceId, navigate, openModal, buildBaseDraftRef, draftRef]
   );
 
   const handleBack = useCallback(() => {
@@ -339,7 +340,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
     } else {
       leaveEditor();
     }
-  }, [openModal, leaveEditor]);
+  }, [openModal, leaveEditor, buildBaseDraftRef, draftRef]);
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -356,7 +357,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, []);
+  }, [buildBaseDraftRef, draftRef]);
 
   const selectedBlock =
     selectedBlockIds.length === 1
@@ -410,7 +411,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
         badgeSettings: draft.badgeSettings,
         ...buildProfileMusicSaveFields(draft),
         blocks,
-        mobileBlocks: profileRef.current?.mobileBlocks ?? []
+        mobileLayout: draft.mobileLayout ?? []
       });
       return savedProfile ? { profile: savedProfile } : null;
     },
@@ -467,7 +468,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
       setSelectedBlockIds([]);
       toast.success(t("profile.history.restored"));
     },
-    [setDraft, t, selectedSpaceId]
+    [setDraft, t, selectedSpaceId, profileRef]
   );
 
   const resetSpaceToMain = useCallback(() => {
@@ -480,7 +481,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
       avatar: currentDraft.avatar
     });
     setSelectedBlockIds([]);
-  }, [setDraft]);
+  }, [setDraft, draftRef, profileRef]);
 
   const changeSelectedSpace = useCallback(
     (spaceId: string | null) => {
@@ -560,6 +561,16 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!draft || !isEditing || isEditableInputFocused()) return;
+
+      if (isProfileSelectAllKey(event)) {
+        event.preventDefault();
+        setSelectedBlockIds(
+          draft.blocks
+            .filter((block) => !isProfileBlockNotShownOnDesktop(block))
+            .map((block) => block.id)
+        );
+        return;
+      }
 
       const selectedBlocks = draft.blocks.filter((block) =>
         selectedBlockIds.includes(block.id)
@@ -958,6 +969,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
         </Button>
       )}
       <Button
+        data-tour="profile-save"
         color="primary"
         size="sm"
         loading={saving}
@@ -1079,6 +1091,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
 
             <Box
               ref={viewportRef}
+              data-tour="profile-canvas"
               flex={1}
               minHeight={0}
               minWidth={0}
@@ -1215,6 +1228,7 @@ export const ProfileEditorPage = observer(({ initialSpaceId }: Props) => {
           onDelete={deleteMenuBlock}
         />
       </DndContext>
+      <ProfileEditorTour ready={isEditing} />
     </ProfileLayout>
   );
 });

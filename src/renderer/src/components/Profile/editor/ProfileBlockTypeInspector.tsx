@@ -330,7 +330,7 @@ export const ProfileBlockTypeInspector = observer(
             <ProfileMarkdownField
               value={block.content}
               maxLength={1000}
-              minHeight={100}
+              minHeight={25}
               onChange={(content) => updateSelectedBlock({ content })}
               placeholder={t("profile.widgets.defaults.quoteContent")}
             />

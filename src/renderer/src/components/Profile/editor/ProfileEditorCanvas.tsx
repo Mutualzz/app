@@ -1,3 +1,4 @@
+import { useLatestRef } from "@hooks/useLatestRef";
 import { ProfileBlockHandles } from "@components/Profile/editor/ProfileBlockHandles";
 import { Tooltip } from "@components/Tooltip";
 import { ProfileBlockRenderer } from "@components/Profile/viewer/ProfileBlockRenderer";
@@ -51,7 +52,7 @@ import {
   PROFILE_CANVAS_MAX_UNITS,
   PROFILE_CANVAS_REF_WIDTH,
   PROFILE_FOLD_UNITS,
-  isProfileBlockOnlyMe
+  isProfileBlockNotShownOnDesktop
 } from "@mutualzz/ui-core";
 import { expandSelectionToGroups } from "@components/Profile/editor/utils/profileBlockGroups.utils";
 
@@ -139,20 +140,15 @@ const ProfileEditorCanvasInner = observer(
     const marqueeLayerRef = useRef<HTMLDivElement | null>(null);
     const marqueeRef = useRef<MarqueeState | null>(null);
     const dragRef = useRef<DragState | null>(null);
-    const displayBlocksRef = useRef(blocks);
+    const displayBlocksRef = useLatestRef(displayBlocks);
     const canvasRectRef = useRef<CanvasRect>({ width: 0, height: 0 });
     const canvasScaleRef = useRef(1);
     const isDraggingRef = useRef(false);
     const frameRef = useRef<number | null>(null);
     const pendingMoveRef = useRef<PointerEvent | null>(null);
-    const snapToGridRef = useRef(snapToGrid);
-    const gridStepRef = useRef(gridStep);
-    const selectedBlockIdsRef = useRef(selectedBlockIds);
-
-    snapToGridRef.current = snapToGrid;
-    gridStepRef.current = gridStep;
-    selectedBlockIdsRef.current = selectedBlockIds;
-    displayBlocksRef.current = displayBlocks;
+    const snapToGridRef = useLatestRef(snapToGrid);
+    const gridStepRef = useLatestRef(gridStep);
+    const selectedBlockIdsRef = useLatestRef(selectedBlockIds);
 
     useEffect(() => {
       if (!isDraggingRef.current) {
@@ -203,7 +199,7 @@ const ProfileEditorCanvasInner = observer(
       displayBlocksRef.current
         .filter(
           (item) =>
-            !isProfileBlockOnlyMe(item) && !excludedBlockIds.includes(item.id)
+            !isProfileBlockNotShownOnDesktop(item) && !excludedBlockIds.includes(item.id)
         )
         .map((item) =>
           getRotatedBounds(
@@ -505,7 +501,7 @@ const ProfileEditorCanvasInner = observer(
       const hitIds = displayBlocksRef.current
         .filter(
           (block) =>
-            !isProfileBlockOnlyMe(block) &&
+            !isProfileBlockNotShownOnDesktop(block) &&
             rectsIntersect(
               rect,
               getRotatedBounds(
@@ -740,7 +736,7 @@ export const ProfileEditorCanvas = observer((props: Props) => {
     PROFILE_CANVAS_MAX_UNITS,
     Math.max(
       getProfilePageHeight(
-        props.blocks.filter((block) => !isProfileBlockOnlyMe(block))
+        props.blocks.filter((block) => !isProfileBlockNotShownOnDesktop(block))
       ),
       getProfileContentBottom(props.blocks)
     ) + PROFILE_EDITOR_EXTRA_ROOM

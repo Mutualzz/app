@@ -30,7 +30,7 @@ import {
   useRouter,
   useRouterState
 } from "@tanstack/react-router";
-import { getProfilePageHeight, isProfileBlockOnlyMe } from "@mutualzz/ui-core";
+import { getProfilePageHeight, isProfileBlockNotShownOnDesktop } from "@mutualzz/ui-core";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -137,7 +137,7 @@ export const ProfileViewerPage = observer(
     const displayBlocks =
       pageOverrides?.blocks ?? (profile ? profile.blocks : []);
     const pageHeight = getProfilePageHeight(
-      displayBlocks.filter((block) => !isProfileBlockOnlyMe(block))
+      displayBlocks.filter((block) => !isProfileBlockNotShownOnDesktop(block))
     );
 
     const previewProfileMusic =
@@ -349,7 +349,7 @@ export const ProfileViewerPage = observer(
                     {({ canvasRect }) =>
                       sortBlocksByZIndex(
                         displayBlocks.filter(
-                          (block) => !isProfileBlockOnlyMe(block)
+                          (block) => !isProfileBlockNotShownOnDesktop(block)
                         )
                       ).map((block) => (
                         <ProfileBlockRenderer

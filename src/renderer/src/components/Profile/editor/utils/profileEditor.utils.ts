@@ -1,17 +1,18 @@
-import type {
-  APIProfileBlock,
-  APIProfileMusicSearchTrack,
-  APIProfileTheme,
-  APIDisplayNameStyle,
-  APITypingEmojis,
-  TypingEmojiAnimation,
-  APIUserProfileSnapshot,
-  ProfileBackgroundImageFit,
-  APIBadgeSettings
+import {
+  type APIProfileBlock,
+  type APIProfileMobileLayoutEntry,
+  type APIProfileMusicSearchTrack,
+  type APIProfileTheme,
+  type APIDisplayNameStyle,
+  type APITypingEmojis,
+  type TypingEmojiAnimation,
+  type APIUserProfileSnapshot,
+  type ProfileBackgroundImageFit,
+  type APIBadgeSettings
 } from "@mutualzz/types";
 import { normalizeProfileBlocks } from "@components/Profile/viewer/profileLayout.utils";
 import { removeSingleMemberGroups } from "@components/Profile/editor/utils/profileBlockGroups.utils";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { type Theme } from "@stores/objects/Theme";
 
 export interface ProfileDraftState {
@@ -35,6 +36,7 @@ export interface ProfileDraftState {
   profileMusicTitle: string | null;
   profileMusicAuthorName: string | null;
   blocks: APIProfileBlock[];
+  mobileLayout?: APIProfileMobileLayoutEntry[];
   nickname?: string;
   avatar?: string | null;
 }
@@ -51,7 +53,7 @@ export const buildProfileMusicSaveFields = (draft: ProfileDraftState) => ({
     : draft.profileMusicAuthorName
 });
 
-export type ProfileDraftSource = Omit<APIUserProfileSnapshot, "mobileBlocks">;
+export type ProfileDraftSource = APIUserProfileSnapshot;
 
 const migrateLegacyHiddenBlock = (block: APIProfileBlock): APIProfileBlock =>
   block.hidden ? { ...block, hidden: undefined, visibility: "nobody" } : block;
@@ -116,7 +118,8 @@ export const createDraftFromProfile = (
           (block as { type: string }).type !== "embed" ||
           !!(block as { kind?: string }).kind
       )
-    ).map(migrateLegacyHiddenBlock)
+    ).map(migrateLegacyHiddenBlock),
+    mobileLayout: profile.mobileLayout ?? []
   };
 };
 
@@ -140,7 +143,8 @@ export const createEmptyDraft = (): ProfileDraftState => ({
   profileMusicTrackSelection: null,
   profileMusicTitle: null,
   profileMusicAuthorName: null,
-  blocks: []
+  blocks: [],
+  mobileLayout: []
 });
 
 export const createProfileThemeSnapshot = (theme: Theme): APIProfileTheme => ({
@@ -289,6 +293,9 @@ export const isProfileRedoKey = (event: KeyboardEvent) =>
   isPrimaryModifier(event) &&
   ((event.shiftKey && event.code === "KeyZ") ||
     (!event.shiftKey && event.code === "KeyY"));
+
+export const isProfileSelectAllKey = (event: KeyboardEvent) =>
+  isPrimaryModifier(event) && !event.shiftKey && event.code === "KeyA";
 
 export const isProfileCopyKey = (event: KeyboardEvent) =>
   isPrimaryModifier(event) && !event.shiftKey && event.code === "KeyC";

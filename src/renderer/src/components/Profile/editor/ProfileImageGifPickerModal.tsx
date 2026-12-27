@@ -3,8 +3,8 @@ import { useAppStore } from "@hooks/useStores";
 import { resolveGifImageBlockSrc } from "@mutualzz/ui-core";
 import { Paper, Stack, Typography } from "@mutualzz/ui-web";
 import { GifIcon, XIcon } from "@phosphor-icons/react";
-import { GifPicker } from "@renderer/components/Expression/GifPicker";
-import { IconButton } from "@renderer/components/IconButton";
+import { GifPicker } from "@components/Expression/GifPicker";
+import { IconButton } from "@components/IconButton";
 import { useTranslation } from "react-i18next";
 
 interface Props {

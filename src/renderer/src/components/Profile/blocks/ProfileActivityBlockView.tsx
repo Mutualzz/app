@@ -5,7 +5,7 @@ import {
   profileBlockSurfaceCss
 } from "@components/Profile/shared/ProfileBlockBackgroundFill";
 import { RecentActivitiesSection } from "@components/Profile/shared/RecentActivitiesSection";
-import { Paper } from "@renderer/components/Paper";
+import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
 import type { ProfileActivityBlock, Snowflake } from "@mutualzz/types";
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";

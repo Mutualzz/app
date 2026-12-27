@@ -22,8 +22,8 @@ import {
   PauseIcon,
   PlayIcon
 } from "@phosphor-icons/react";
-import { Paper } from "@renderer/components/Paper";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { Paper } from "@components/Paper";
+import { useAppStore } from "@hooks/useStores";
 import { useElementSize } from "@hooks/useElementSize";
 import type { UserProfile } from "@stores/objects/UserProfile";
 import { useEffect, useRef, useState } from "react";

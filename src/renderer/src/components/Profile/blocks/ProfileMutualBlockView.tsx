@@ -13,7 +13,7 @@ import type { Snowflake } from "@mutualzz/types";
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
 import { Stack, Typography } from "@mutualzz/ui-web";
 import { UsersThreeIcon } from "@phosphor-icons/react";
-import { Paper } from "@renderer/components/Paper";
+import { Paper } from "@components/Paper";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 

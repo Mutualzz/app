@@ -9,7 +9,7 @@ import type { ProfileDraftState } from "@components/Profile/editor/utils/profile
 import type { AccountStore } from "@stores/Account.store";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import type { UserProfile } from "@stores/objects/UserProfile";
-import { getProfilePageHeight, isProfileBlockOnlyMe } from "@mutualzz/ui-core";
+import { getProfilePageHeight, isProfileBlockNotShownOnDesktop } from "@mutualzz/ui-core";
 import { observer } from "mobx-react-lite";
 
 interface Props {
@@ -35,7 +35,7 @@ export const ProfileEditorPagePreview = observer(
     <ProfileCanvasViewport
       zoom={zoom}
       contentHeight={getProfilePageHeight(
-        draft.blocks.filter((block) => !isProfileBlockOnlyMe(block))
+        draft.blocks.filter((block) => !isProfileBlockNotShownOnDesktop(block))
       )}
     >
       <CosmeticHoverScope>
@@ -52,7 +52,7 @@ export const ProfileEditorPagePreview = observer(
           <ProfileCanvasBlocksLayer>
             {({ canvasRect }) =>
               sortBlocksByZIndex(
-                draft.blocks.filter((block) => !isProfileBlockOnlyMe(block))
+                draft.blocks.filter((block) => !isProfileBlockNotShownOnDesktop(block))
               ).map((block) => (
                 <ProfileBlockRenderer
                   key={block.id}

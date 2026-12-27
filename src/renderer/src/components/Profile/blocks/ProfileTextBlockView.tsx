@@ -8,7 +8,7 @@ import type { ProfileTextBlock } from "@mutualzz/types";
 import { resolveProfileBlockCornerRadius } from "@mutualzz/ui-core";
 import { Box, Typography, useTheme } from "@mutualzz/ui-web";
 import { getDisplayNameCss } from "@components/Profile/shared/ProfileDisplayName";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import { useTranslation } from "react-i18next";
 
 export const ProfileTextBlockView = ({

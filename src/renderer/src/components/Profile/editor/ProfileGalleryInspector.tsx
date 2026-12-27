@@ -1,3 +1,5 @@
+import { jxlAccept } from "@utils/jxl";
+import { useLatestRef } from "@hooks/useLatestRef";
 import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
 import { Tooltip } from "@components/Tooltip";
@@ -150,8 +152,7 @@ export const ProfileGalleryInspector = observer(
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [urlDraft, setUrlDraft] = useState("");
-    const imagesRef = useRef(block.images);
-    imagesRef.current = block.images;
+    const imagesRef = useLatestRef(block.images);
 
     const sensors = useSensors(
       useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
@@ -332,7 +333,7 @@ export const ProfileGalleryInspector = observer(
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={`image/*${jxlAccept()}`}
             multiple
             hidden
             onChange={async (event) => {

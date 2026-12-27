@@ -1,3 +1,4 @@
+import { jxlAccept } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
@@ -154,7 +155,7 @@ export const ProfileSpaceFieldsPanel = observer(
           <input
             ref={avatarInputRef}
             type="file"
-            accept="image/*"
+            accept={`image/*${jxlAccept()}`}
             hidden
             onChange={async (event) => {
               const file = event.target.files?.[0];

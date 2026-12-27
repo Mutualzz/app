@@ -19,7 +19,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { APIProfileBlock } from "@mutualzz/types";
-import { formatColor, isProfileBlockOnlyMe } from "@mutualzz/ui-core";
+import {
+  formatColor,
+  isProfileBlockNotShownOnDesktop,
+  isProfileBlockOnlyMe
+} from "@mutualzz/ui-core";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   expandSelectionToGroups,
@@ -109,7 +113,11 @@ const LayerRow = ({
         userSelect: "none",
         position: "relative",
         zIndex: isDragging ? 1 : undefined,
-        opacity: isDragging ? 0.6 : isProfileBlockOnlyMe(block) ? 0.45 : 1,
+        opacity: isDragging
+          ? 0.6
+          : isProfileBlockNotShownOnDesktop(block)
+            ? 0.45
+            : 1,
         background: selected
           ? formatColor(theme.colors.primary, { alpha: 15, format: "hexa" })
           : undefined

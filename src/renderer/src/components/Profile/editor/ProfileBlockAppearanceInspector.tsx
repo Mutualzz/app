@@ -55,7 +55,11 @@ interface Props {
   sections?: ProfileBlockAppearanceSection[];
   blockTypes: string[];
   appearance: ProfileBlockAppearance | null | undefined;
-  onChange: (appearance: ProfileBlockAppearance | null) => void;
+  onChange: (
+    applyChange: (
+      appearance: ProfileBlockAppearance | null | undefined
+    ) => ProfileBlockAppearance | null
+  ) => void;
 }
 
 const NO_SHADOW = "none";
@@ -89,6 +93,8 @@ const normalizeAppearance = (
     }
     if (appearance.borderColor) normalized.borderColor = appearance.borderColor;
   }
+
+  if (appearance.hideOutline) normalized.hideOutline = true;
 
   if (appearance.shadow) {
     normalized.shadow = appearance.shadow;
@@ -136,6 +142,7 @@ export const ProfileBlockAppearanceInspector = observer(
     const showFont = blockTypes.some(supportsProfileBlockFont);
     const hasStyleValues =
       !!current.borderWidth ||
+      !!current.hideOutline ||
       !!current.shadow ||
       current.opacity != null ||
       !!current.blur ||
@@ -147,7 +154,9 @@ export const ProfileBlockAppearanceInspector = observer(
     const app = useAppStore();
 
     const update = (patch: Partial<ProfileBlockAppearance>) =>
-      onChange(normalizeAppearance({ ...current, ...patch }));
+      onChange((blockAppearance) =>
+        normalizeAppearance({ ...blockAppearance, ...patch })
+      );
 
     const colorInput = (
       name: string,
@@ -399,6 +408,34 @@ export const ProfileBlockAppearanceInspector = observer(
                 </>
               )}
             </ProfileInspectorField>
+            <ProfileInspectorField
+              label={t("profile.inspector.blockStyle.outline")}
+              hint={t("profile.inspector.blockStyle.outlineHint")}
+              onReset={
+                current.hideOutline
+                  ? () => update({ hideOutline: undefined })
+                  : undefined
+              }
+            >
+              <ButtonGroup
+                toggleable
+                exclusive
+                size="sm"
+                color="neutral"
+                fullWidth
+                expand
+                value={current.hideOutline ? "hide" : "show"}
+                onChange={(outline: "show" | "hide") =>
+                  update({ hideOutline: outline === "hide" })
+                }
+              >
+                {(["show", "hide"] as const).map((outline) => (
+                  <Button key={outline} value={outline}>
+                    {t(`profile.inspector.blockStyle.outlines.${outline}`)}
+                  </Button>
+                ))}
+              </ButtonGroup>
+            </ProfileInspectorField>
           </>
         )}
 
@@ -453,6 +490,7 @@ export const ProfileBlockAppearanceInspector = observer(
                     borderWidth: undefined,
                     borderStyle: undefined,
                     borderColor: undefined,
+                    hideOutline: undefined,
                     shadow: undefined,
                     shadowColor: undefined,
                     opacity: undefined,

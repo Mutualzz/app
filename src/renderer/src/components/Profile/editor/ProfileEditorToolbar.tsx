@@ -116,6 +116,7 @@ export const ProfileEditorToolbar = observer(
 
     return (
       <Paper
+        data-tour="profile-toolbar"
         direction="row"
         alignItems="center"
         flexShrink={0}

@@ -4,7 +4,7 @@ import type { APIProfileBlock, ProfileDrawBlock } from "@mutualzz/types";
 import { Paper, Stack, Typography } from "@mutualzz/ui-web";
 import { PencilSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { ProfileDrawBlockEditor } from "./ProfileDrawBlockEditor";
-import { IconButton } from "@renderer/components/IconButton";
+import { IconButton } from "@components/IconButton";
 import { useTranslation } from "react-i18next";
 
 interface Props {

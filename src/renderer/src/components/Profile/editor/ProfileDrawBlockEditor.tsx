@@ -1,5 +1,10 @@
 import { Button } from "@components/Button";
-import type { ColorLike } from "@mutualzz/ui-core";
+import {
+  isProfileDrawSketchPaths,
+  isProfileDrawStrokeState,
+  profileDrawStrokesToSketchPaths,
+  type ColorLike
+} from "@mutualzz/ui-core";
 import type { APIProfileBlock, ProfileDrawBlock } from "@mutualzz/types";
 import { InputColor, Slider, Stack, Typography } from "@mutualzz/ui-web";
 import { EraserIcon, PaintBrushIcon } from "@phosphor-icons/react";
@@ -69,7 +74,14 @@ export const ProfileDrawBlockEditor = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
     try {
-      canvas.loadPaths(JSON.parse(block.paths));
+      const parsed: unknown = JSON.parse(block.paths);
+      const sketchPaths = isProfileDrawStrokeState(parsed)
+        ? profileDrawStrokesToSketchPaths(parsed, canvasSize)
+        : isProfileDrawSketchPaths(parsed)
+          ? parsed
+          : null;
+      if (!sketchPaths) return;
+      canvas.loadPaths(sketchPaths);
       loaded.current = true;
       setIsEmpty(false);
     } catch {

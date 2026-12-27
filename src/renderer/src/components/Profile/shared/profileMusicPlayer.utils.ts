@@ -1,7 +1,7 @@
 import type { APIProfileMusic } from "@mutualzz/types";
 import type { ProfileDraftState } from "@components/Profile/editor/utils/profileEditor.utils";
 import type { UserProfile } from "@stores/objects/UserProfile";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import type { AppStore } from "@stores/App.store";
 
 const AUDIO_HASH_PATTERN = /^[a-f0-9_]+$/i;
