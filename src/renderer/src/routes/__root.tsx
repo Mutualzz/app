@@ -14,6 +14,7 @@ import {
   useNavigate,
   useRouterState
 } from "@tanstack/react-router";
+import { isGatewayFreePage } from "@utils/gatewayFreePages";
 import { isElectron } from "@utils/index";
 import { returnToDiscordImport } from "@utils/discordImportReturn";
 import dayjs from "dayjs";
@@ -113,12 +114,12 @@ function RootComponent() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname
   });
-  const isLandingPage = pathname === "/";
+  const isGatewayFree = isGatewayFreePage(pathname);
   const isStatusPage = pathname === "/status";
 
   useEffect(() => {
-    if (!isLandingPage) app.allowGateway();
-  }, [app, isLandingPage]);
+    if (!isGatewayFree) app.allowGateway();
+  }, [app, isGatewayFree]);
 
   useEffect(() => {
     app.loadSettings();
@@ -341,7 +342,7 @@ function RootComponent() {
     </Stack>
   );
 
-  const skipsLoader = isStatusPage || (isLandingPage && !app.isAppLoading);
+  const skipsLoader = isStatusPage || (isGatewayFree && !app.isAppLoading);
 
   const reducedMotion = app.settings?.reducedMotion ?? false;
   const highContrast = app.settings?.highContrast ?? false;
