@@ -10,10 +10,7 @@ import {
 import type { BridgeInventory, InventorySlot } from "@hooks/useBridgeInventory";
 import { Stack, Typography } from "@mutualzz/ui-web";
 import type { InventoryEditOp } from "@mutualzz/validators";
-import {
-  editSlotKeys,
-  projectInventory
-} from "@renderer/hooks/useInventoryEdits";
+import { editSlotKeys, projectInventory } from "@hooks/useInventoryEdits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";

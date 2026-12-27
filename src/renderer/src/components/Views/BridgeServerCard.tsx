@@ -4,7 +4,7 @@ import { Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "../Tooltip";
-import { useBridgeServerLabel } from "@renderer/hooks/useBridgeServerLabel";
+import { useBridgeServerLabel } from "@hooks/useBridgeServerLabel";
 
 import { type BridgeServerStatus, tpsColor } from "@mutualzz/client";
 

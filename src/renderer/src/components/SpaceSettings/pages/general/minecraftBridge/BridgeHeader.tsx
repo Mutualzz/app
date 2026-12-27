@@ -4,7 +4,7 @@ import { DeleteBridgeModal } from "@components/Modals/DeleteBridgeModal";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Divider, Stack, Typography } from "@mutualzz/ui-web";
-import { Button } from "@renderer/components/Button";
+import { Button } from "@components/Button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -17,12 +17,14 @@ export const BridgeHeader = observer(
     spaceId,
     bridge,
     link,
+    canManage,
     onRemoved,
     onError
   }: {
     spaceId: string;
     bridge: BridgeDetail;
     link?: MinecraftLink | null;
+    canManage: boolean;
     onRemoved: (bridgeId: string) => void;
     onError: (message: string | null) => void;
   }) => {
@@ -85,7 +87,7 @@ export const BridgeHeader = observer(
 
     return (
       <SettingsCard spacing={2}>
-        {renaming ? (
+        {canManage && renaming ? (
           <Stack direction="row" spacing={1} alignItems="flex-end">
             <InputWithLabel
               name="bridge-rename"
@@ -127,37 +129,39 @@ export const BridgeHeader = observer(
                 {statusLabel}
               </Typography>
             </Stack>
-            <Stack direction="row" spacing={1} css={{ flexShrink: 0 }}>
-              <Button
-                size="sm"
-                variant="soft"
-                color="neutral"
-                onClick={startRenaming}
-              >
-                {t("minecraftBridge.rename")}
-              </Button>
-              <Button
-                size="sm"
-                variant="soft"
-                color="warning"
-                disabled={archiveMutation.isPending}
-                onClick={() =>
-                  archiveMutation.mutate(bridge.status === 1 ? 0 : 1)
-                }
-              >
-                {bridge.status === 1
-                  ? t("minecraftBridge.restore")
-                  : t("minecraftBridge.archive")}
-              </Button>
-              <Button
-                size="sm"
-                variant="soft"
-                color="danger"
-                onClick={openDelete}
-              >
-                {t("minecraftBridge.delete")}
-              </Button>
-            </Stack>
+            {canManage && (
+              <Stack direction="row" spacing={1} css={{ flexShrink: 0 }}>
+                <Button
+                  size="sm"
+                  variant="soft"
+                  color="neutral"
+                  onClick={startRenaming}
+                >
+                  {t("minecraftBridge.rename")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="soft"
+                  color="warning"
+                  disabled={archiveMutation.isPending}
+                  onClick={() =>
+                    archiveMutation.mutate(bridge.status === 1 ? 0 : 1)
+                  }
+                >
+                  {bridge.status === 1
+                    ? t("minecraftBridge.restore")
+                    : t("minecraftBridge.archive")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="soft"
+                  color="danger"
+                  onClick={openDelete}
+                >
+                  {t("minecraftBridge.delete")}
+                </Button>
+              </Stack>
+            )}
           </Stack>
         )}
 

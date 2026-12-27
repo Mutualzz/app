@@ -4,8 +4,8 @@ import { ListSkeleton } from "@components/Skeletons";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { Button } from "@renderer/components/Button";
-import { PlayerModerationModal } from "@renderer/components/Modals/PlayerModerationModal";
+import { Button } from "@components/Button";
+import { PlayerModerationModal } from "@components/Modals/PlayerModerationModal";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
@@ -20,11 +20,13 @@ const BridgeMemberItem = observer(
   ({
     member,
     spaceId,
-    bridgeId
+    bridgeId,
+    canBan
   }: {
     member: BridgeMemberRow;
     spaceId: string;
     bridgeId: string;
+    canBan: boolean;
   }) => {
     const { t } = useTranslation("settings");
     const { openModal } = useModal();
@@ -53,7 +55,7 @@ const BridgeMemberItem = observer(
             {member.minecraftName ? ` · ${member.minecraftName}` : ""}
           </Typography>
         </Stack>
-        {minecraftUuid && minecraftName && (
+        {canBan && minecraftUuid && minecraftName && (
           <Button
             size="sm"
             variant="soft"
@@ -83,10 +85,12 @@ export const MembersSection = observer(
   ({
     spaceId,
     bridgeId,
+    canBan,
     enabled
   }: {
     spaceId: string;
     bridgeId: string;
+    canBan: boolean;
     enabled: boolean;
   }) => {
     const { t } = useTranslation("settings");
@@ -161,6 +165,7 @@ export const MembersSection = observer(
                 member={member}
                 spaceId={spaceId}
                 bridgeId={bridgeId}
+                canBan={canBan}
               />
             )}
           />

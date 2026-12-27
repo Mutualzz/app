@@ -3,7 +3,7 @@ import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
 import { useAppStore } from "@hooks/useStores";
 import { Divider, Stack, Typography } from "@mutualzz/ui-web";
 import { bridgeBanCommand } from "@mutualzz/validators";
-import { Button } from "@renderer/components/Button";
+import { Button } from "@components/Button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";

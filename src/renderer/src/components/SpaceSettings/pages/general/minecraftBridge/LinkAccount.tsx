@@ -5,7 +5,7 @@ import { Paper } from "@components/Paper";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Divider, Stack, Typography } from "@mutualzz/ui-web";
-import { Button } from "@renderer/components/Button";
+import { Button } from "@components/Button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
@@ -14,7 +14,7 @@ import { toast } from "react-toastify";
 import { useCopyFeedback } from "./BridgeSettingsParts";
 import type { BridgeDetail, MinecraftLink } from "./types";
 
-const LinkAccountModal = observer(
+export const LinkAccountModal = observer(
   ({ spaceId, bridgeId }: { spaceId: string; bridgeId: string }) => {
     const { t } = useTranslation("settings");
     const { t: tCommon } = useTranslation("common");

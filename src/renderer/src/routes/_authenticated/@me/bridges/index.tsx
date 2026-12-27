@@ -1,23 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  type BridgeSummary,
+  useBridgeListSync
+} from "@hooks/useBridgeListSync";
 import { useAppStore } from "@hooks/useStores";
 import { Paper } from "@components/Paper";
 import { ListSkeleton } from "@components/Skeletons";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { CubeIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-
-interface BridgeSummary {
-  id: string;
-  name: string;
-  spaceId?: string;
-  hubConnected?: boolean;
-  onlineCount?: number;
-  unread?: boolean;
-  role?: "admin" | "member";
-}
 
 export const Route = createFileRoute("/_authenticated/@me/bridges/")({
   component: observer(RouteComponent)
@@ -30,10 +23,7 @@ function RouteComponent() {
   const { theme } = useTheme();
   const navigate = useNavigate();
 
-  const bridgesQuery = useQuery({
-    queryKey: ["me", "bridges"],
-    queryFn: () => app.rest.get<BridgeSummary[]>("/@me/bridges")
-  });
+  const bridgesQuery = useBridgeListSync();
 
   const bridges = bridgesQuery.data ?? [];
 

@@ -8,7 +8,7 @@ import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { minecraftServerLabel } from "@mutualzz/client";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { Button } from "@renderer/components/Button";
+import { Button } from "@components/Button";
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -42,6 +42,10 @@ export const SpaceMinecraftBridgeSettings = observer(
     const app = useAppStore();
     const { openModal } = useModal();
     const { navigate } = useSettings();
+    const me = app.spaces.get(spaceId)?.members.me;
+    const canCreate = !!me?.hasPermission("ManageSpace");
+    const canManage = !!me?.hasMinecraftPermission("ManageMinecraftBridge");
+    const canBan = !!me?.hasMinecraftPermission("BanMinecraftPlayers");
     const spaceBridgePath = `/spaces/${spaceId}/bridge`;
 
     const [error, setError] = useState<string | null>(null);
@@ -111,13 +115,19 @@ export const SpaceMinecraftBridgeSettings = observer(
         {!bridge ? (
           <SettingsCard>
             <Typography level="body-md">
-              {t("minecraftBridge.getStartedHint")}
+              {t(
+                canCreate
+                  ? "minecraftBridge.getStartedHint"
+                  : "minecraftBridge.noBridgesMember"
+              )}
             </Typography>
-            <Stack direction="row">
-              <Button onClick={openCreateBridge}>
-                {t("minecraftBridge.create")}
-              </Button>
-            </Stack>
+            {canCreate && (
+              <Stack direction="row">
+                <Button onClick={openCreateBridge}>
+                  {t("minecraftBridge.create")}
+                </Button>
+              </Stack>
+            )}
           </SettingsCard>
         ) : (
           <>
@@ -125,11 +135,12 @@ export const SpaceMinecraftBridgeSettings = observer(
               spaceId={spaceId}
               bridge={bridge}
               link={link}
+              canManage={canManage}
               onRemoved={resetAfterBridgeDelete}
               onError={setError}
             />
 
-            {setupIncomplete && (
+            {canManage && setupIncomplete && (
               <SettingsCard
                 title={t("minecraftBridge.checklist.title")}
                 spacing={1.25}
@@ -156,11 +167,11 @@ export const SpaceMinecraftBridgeSettings = observer(
               </SettingsCard>
             )}
 
-            {freshConfig && (
+            {canManage && freshConfig && (
               <FreshConfigCard bridgeId={bridge.id} config={freshConfig} />
             )}
 
-            {tab === "servers" && (
+            {tab === "servers" && canManage && (
               <Stack direction="column" spacing={3}>
                 <ServersSection
                   spaceId={spaceId}
@@ -181,14 +192,17 @@ export const SpaceMinecraftBridgeSettings = observer(
                 <MembersSection
                   spaceId={spaceId}
                   bridgeId={bridge.id}
+                  canBan={canBan}
                   enabled
                 />
-                <BansSection
-                  spaceId={spaceId}
-                  enabled
-                  serverLabel={serverLabel}
-                  onError={setError}
-                />
+                {canBan && (
+                  <BansSection
+                    spaceId={spaceId}
+                    enabled
+                    serverLabel={serverLabel}
+                    onError={setError}
+                  />
+                )}
               </Stack>
             )}
           </>

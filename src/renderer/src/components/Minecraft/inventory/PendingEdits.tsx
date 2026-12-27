@@ -1,7 +1,7 @@
 import { Button, Stack, Typography } from "@mutualzz/ui-web";
 import type { InventoryEditOp } from "@mutualzz/validators";
 import { ClockIcon } from "@phosphor-icons/react";
-import type { InventoryEdit, SlotRef } from "@renderer/hooks/useInventoryEdits";
+import type { InventoryEdit, SlotRef } from "@hooks/useInventoryEdits";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

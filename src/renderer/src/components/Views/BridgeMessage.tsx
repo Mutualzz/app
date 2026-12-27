@@ -263,16 +263,22 @@ const ADVANCEMENT_FRAME_STYLE = {
 
 const AdvancementCard = ({
   entry,
+  header,
   details
 }: {
   entry: BridgeFeedEntry;
+  header?: boolean;
   details: BridgeAdvancementDetails;
 }) => {
   const { t } = useTranslation("settings");
   const { color, labelKey } = ADVANCEMENT_FRAME_STYLE[details.frame];
 
   return (
-    <MessageBase system css={{ flex: "0 0 auto", maxWidth: "100%" }}>
+    <MessageBase
+      header={header}
+      system
+      css={{ flex: "0 0 auto", maxWidth: "100%" }}
+    >
       <MessageInfo css={{ paddingTop: 2 }}>
         <TrophyIcon weight="fill" size={18} css={{ color }} />
       </MessageInfo>
@@ -386,7 +392,13 @@ export const BridgeMessage = observer(({ entry, header }: Props) => {
   };
 
   if (entry.kind === "advancement" && entry.advancement) {
-    return <AdvancementCard entry={entry} details={entry.advancement} />;
+    return (
+      <AdvancementCard
+        entry={entry}
+        header={header}
+        details={entry.advancement}
+      />
+    );
   }
 
   if (entry.kind !== "chat") {
@@ -394,6 +406,7 @@ export const BridgeMessage = observer(({ entry, header }: Props) => {
 
     return (
       <MessageBase
+        header={header}
         system
         css={{ flex: "0 0 auto", maxWidth: "100%", alignItems: "center" }}
       >
@@ -532,8 +545,8 @@ export const BridgeActivityGroup = observer(
     if (entries.length < COLLAPSE_THRESHOLD) {
       return (
         <Stack direction="column">
-          {entries.map((entry) => (
-            <BridgeMessage key={entry.id} entry={entry} />
+          {entries.map((entry, index) => (
+            <BridgeMessage key={entry.id} entry={entry} header={index === 0} />
           ))}
         </Stack>
       );
@@ -553,6 +566,7 @@ export const BridgeActivityGroup = observer(
     return (
       <Stack direction="column">
         <MessageBase
+          header
           system
           onClick={onToggle}
           css={{

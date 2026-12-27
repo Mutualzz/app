@@ -16,6 +16,7 @@ interface InventoryViewProps {
   isLoading: boolean;
   live: boolean;
   emptyMessage: string | null;
+  emptyAction?: ReactNode;
   actions?: ReactNode;
   labelFor: (serverId: string) => string;
   editingFor?: (serverId: string) => ServerEditing | undefined;
@@ -29,6 +30,7 @@ export const InventoryView = observer(
     isLoading,
     live,
     emptyMessage,
+    emptyAction,
     actions,
     labelFor,
     editingFor
@@ -46,7 +48,9 @@ export const InventoryView = observer(
         spacing={4}
       >
         <Typography level="h5" fontWeight="bold">
-          {t("minecraftBridge.inventoryTitle", { name })}
+          {name
+            ? t("minecraftBridge.inventoryTitle", { name })
+            : t("minecraftBridge.inventoryButton")}
         </Typography>
         {actions}
 
@@ -55,22 +59,28 @@ export const InventoryView = observer(
             {emptyMessage}
           </Typography>
         )}
-        <Stack direction="row" spacing={5} alignItems="flex-start">
-          <Stack direction="column" spacing={4}>
-            {inventories.map((snapshot) => (
-              <ServerInventory
-                key={snapshot.serverId}
-                snapshot={snapshot}
-                live={live}
-                serverLabel={labelFor(snapshot.serverId)}
-                editing={editingFor?.(snapshot.serverId)}
+        {!isLoading && emptyAction}
+        {(inventories.length > 0 || minecraftUuid) && (
+          <Stack direction="row" spacing={5} alignItems="flex-start">
+            <Stack direction="column" spacing={4}>
+              {inventories.map((snapshot) => (
+                <ServerInventory
+                  key={snapshot.serverId}
+                  snapshot={snapshot}
+                  live={live}
+                  serverLabel={labelFor(snapshot.serverId)}
+                  editing={editingFor?.(snapshot.serverId)}
+                />
+              ))}
+            </Stack>
+            {minecraftUuid && (
+              <PlayerModel
+                uuid={minecraftUuid}
+                armor={armorOf(inventories[0])}
               />
-            ))}
+            )}
           </Stack>
-          {minecraftUuid && (
-            <PlayerModel uuid={minecraftUuid} armor={armorOf(inventories[0])} />
-          )}
-        </Stack>
+        )}
       </Paper>
     );
   }

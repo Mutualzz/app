@@ -1,14 +1,14 @@
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
 import type { BridgeFeedEntry } from "@stores/BridgeChat.store";
-import { Input, Stack, Typography } from "@mutualzz/ui-web";
+import { Input, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { BridgeChatHeader } from "./BridgeChatHeader";
-import { BridgeDateSeparator } from "./BridgeDateSeparator";
+import { MessageDateSeparator } from "@components/Message/MessageDateSeparator";
 import { BridgeMemberList } from "./BridgeMemberList";
 import {
   type ActivityFamily,
@@ -118,6 +118,8 @@ export const BridgeChatView = observer(({ bridgeId }: Props) => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
   const queryClient = useQueryClient();
+  const { theme } = useTheme();
+  const hasWallpaper = Boolean(theme.backgroundImageUrl);
   const [message, setMessage] = useState("");
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
     () => new Set()
@@ -140,9 +142,7 @@ export const BridgeChatView = observer(({ bridgeId }: Props) => {
   const bridgesQuery = useQuery({
     queryKey: ["me", "bridges", bridgeId],
     queryFn: () => app.rest.get<BridgeDetail>(`/@me/bridges/${bridgeId}`),
-    // Gateway covers live chat/players; slow poll only for hubConnected.
-    staleTime: 30_000,
-    refetchInterval: 60_000
+    staleTime: 30_000
   });
 
   const historyQuery = useQuery({
@@ -181,7 +181,14 @@ export const BridgeChatView = observer(({ bridgeId }: Props) => {
       lastAckedId: bridge.lastAckedId ?? null,
       unread: Boolean(bridge.unread)
     });
-  }, [bridge, bridgeId, app.bridgeChat]);
+  }, [
+    bridgeId,
+    bridge?.id,
+    bridge?.lastMessageId,
+    bridge?.lastAckedId,
+    bridge?.unread,
+    app.bridgeChat
+  ]);
 
   // Debounced ack — patch local cache only (never invalidate all bridge queries).
   useEffect(() => {
@@ -328,29 +335,30 @@ export const BridgeChatView = observer(({ bridgeId }: Props) => {
         hubConnected={hubConnected}
         role={bridge?.role}
       />
-      <Stack direction="row" flex="1 1 auto" overflow="hidden" minWidth={0}>
-        <Stack
+      <Stack direction="row" flex="1 1 auto" overflow="hidden" minHeight={0}>
+        <Paper
+          surfaceRole={hasWallpaper ? "content" : undefined}
+          elevation={0}
           direction="column"
           flex="1 1 auto"
           position="relative"
           overflow="hidden"
+          minHeight={0}
           minWidth={0}
+          borderLeft="0 !important"
+          borderRight="0 !important"
+          borderBottom="0 !important"
+          borderRadius={0}
+          css={
+            hasWallpaper
+              ? {
+                  paddingLeft: theme.spacing(3),
+                  paddingRight: theme.spacing(3.5),
+                  paddingBottom: theme.spacing(3.5)
+                }
+              : undefined
+          }
         >
-          {!hubConnected && (
-            <Paper
-              variant="soft"
-              color="warning"
-              mx={1.5}
-              mt={1}
-              px={1.5}
-              py={1}
-              borderRadius={8}
-            >
-              <Typography level="body-sm">
-                {t("minecraftBridge.hubWaitingBanner")}
-              </Typography>
-            </Paper>
-          )}
           {entries.length === 0 ? (
             <Stack p={2.5} direction="column" spacing={1} flex={1}>
               <Typography level="title-md" fontWeight="bold">
@@ -380,28 +388,39 @@ export const BridgeChatView = observer(({ bridgeId }: Props) => {
               }}
               increaseViewportBy={{ top: 400, bottom: 200 }}
               components={{ Header: () => <div style={{ height: 12 }} /> }}
-              itemContent={(_, row) =>
-                row.type === "date" ? (
-                  <BridgeDateSeparator date={row.date} />
-                ) : row.type === "activity" ? (
-                  <BridgeActivityGroup
-                    family={row.family}
-                    entries={row.entries}
-                    expanded={expandedGroups.has(row.key)}
-                    onToggle={() => toggleGroup(row.key)}
-                  />
-                ) : (
-                  <BridgeMessage entry={row.entry} header={row.header} />
-                )
-              }
+              itemContent={(_, row) => (
+                <div css={{ display: "flow-root" }}>
+                  {row.type === "date" ? (
+                    <MessageDateSeparator date={row.date} />
+                  ) : row.type === "activity" ? (
+                    <BridgeActivityGroup
+                      family={row.family}
+                      entries={row.entries}
+                      expanded={expandedGroups.has(row.key)}
+                      onToggle={() => toggleGroup(row.key)}
+                    />
+                  ) : (
+                    <BridgeMessage entry={row.entry} header={row.header} />
+                  )}
+                </div>
+              )}
             />
           )}
 
-          <Stack px={1.25} pt={1.25} pb={1.25} flexShrink={0} minWidth={0}>
+          <Stack
+            ml={hasWallpaper ? 0 : 1.25}
+            mr={hasWallpaper ? 0 : 1.75}
+            mb={hasWallpaper ? 0 : 3.5}
+            pt={1.25}
+            flexShrink={0}
+            minWidth={0}
+          >
             <Paper
-              elevation={app.settings?.preferEmbossed ? 5 : 1}
-              px={1.5}
-              py={0.75}
+              surfaceRole={hasWallpaper ? "composer" : undefined}
+              elevation={
+                hasWallpaper ? 0 : app.settings?.preferEmbossed ? 5 : 1
+              }
+              p={1.75}
               borderRadius={6}
               direction="row"
               alignItems="center"
@@ -436,12 +455,11 @@ export const BridgeChatView = observer(({ bridgeId }: Props) => {
               />
             </Paper>
           </Stack>
-        </Stack>
+        </Paper>
         {app.memberListVisible && (
           <BridgeMemberList
             bridgeId={bridgeId}
             spaceId={bridge?.spaceId}
-            canViewInventories={bridge?.role === "admin"}
             serverStatuses={bridge?.serverStatuses}
             moderationServers={bridge?.moderationServers}
           />

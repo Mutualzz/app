@@ -4,10 +4,14 @@ import {
   usePlayerBridgeInventory
 } from "@hooks/useBridgeInventory";
 import { useAppStore } from "@hooks/useStores";
-import { Button } from "@mutualzz/ui-web";
-import { useModal } from "@renderer/contexts/Modal.context";
-import { useBridgeServerLabel } from "@renderer/hooks/useBridgeServerLabel";
-import { useInventoryEdits } from "@renderer/hooks/useInventoryEdits";
+import { LinkAccountModal } from "@components/SpaceSettings/pages/general/minecraftBridge/LinkAccount";
+import { Button, Stack, Typography } from "@mutualzz/ui-web";
+import { useModal } from "@contexts/Modal.context";
+import {
+  useBridgeConnection,
+  useBridgeServerLabel
+} from "@hooks/useBridgeServerLabel";
+import { useInventoryEdits } from "@hooks/useInventoryEdits";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -18,6 +22,8 @@ import type { ServerEditing } from "../Minecraft/inventory/inventoryUtils";
 export const BridgeInventoryModal = observer(
   ({ bridgeId }: { bridgeId: string }) => {
     const { t } = useTranslation("settings");
+    const { openModal } = useModal();
+    const { spaceId, hubConnected } = useBridgeConnection(bridgeId);
     const { link, inventories, isLoading, live } =
       useMyBridgeInventory(bridgeId);
     const labelFor = useBridgeServerLabel(bridgeId);
@@ -36,6 +42,30 @@ export const BridgeInventoryModal = observer(
         isLoading={isLoading}
         live={live}
         emptyMessage={emptyMessage}
+        emptyAction={
+          !link &&
+          spaceId && (
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Button
+                size="sm"
+                disabled={!hubConnected}
+                onClick={() =>
+                  openModal(
+                    "link-minecraft",
+                    <LinkAccountModal spaceId={spaceId} bridgeId={bridgeId} />
+                  )
+                }
+              >
+                {t("minecraftBridge.linkAccount")}
+              </Button>
+              {!hubConnected && (
+                <Typography level="body-xs" textColor="muted">
+                  {t("minecraftBridge.hubDisconnected")}
+                </Typography>
+              )}
+            </Stack>
+          )
+        }
         labelFor={labelFor}
       />
     );

@@ -2,11 +2,12 @@ import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
 import { Tooltip } from "@components/Tooltip";
 import { useAppStore } from "@hooks/useStores";
-import { ButtonGroup, Stack, Typography } from "@mutualzz/ui-web";
+import { resolveWallpaperDivider } from "@mutualzz/ui-core";
+import { ButtonGroup, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { BackpackIcon, CubeIcon, UsersIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
-import { useModal } from "@renderer/contexts/Modal.context";
+import { useModal } from "@contexts/Modal.context";
 import { BridgeInventoryModal } from "../Modals/BridgeInventoryModal";
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 export const BridgeChatHeader = observer(
   ({ bridgeId, name, onlineCount, hubConnected, role }: Props) => {
     const app = useAppStore();
+    const { theme } = useTheme();
     const { t } = useTranslation("settings");
     const { openModal } = useModal();
 
@@ -51,6 +53,14 @@ export const BridgeChatHeader = observer(
         boxShadow="0 !important"
         alignItems="center"
         justifyContent="space-between"
+        css={
+          theme.backgroundImageUrl
+            ? {
+                background: "transparent",
+                borderBottom: `1px solid ${resolveWallpaperDivider(theme)}`
+              }
+            : undefined
+        }
       >
         <Stack
           direction="row"

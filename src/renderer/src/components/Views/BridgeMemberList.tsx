@@ -21,7 +21,6 @@ const KNOWN_PAGE_SIZE = 50;
 interface Props {
   bridgeId: string;
   spaceId?: string;
-  canViewInventories?: boolean;
   serverStatuses?: BridgeServerStatus[];
   moderationServers?: string[];
 }
@@ -265,13 +264,7 @@ const PlayerRow = observer(
 );
 
 export const BridgeMemberList = observer(
-  ({
-    bridgeId,
-    spaceId,
-    canViewInventories,
-    serverStatuses,
-    moderationServers
-  }: Props) => {
+  ({ bridgeId, spaceId, serverStatuses, moderationServers }: Props) => {
     const { t } = useTranslation("settings");
     const app = useAppStore();
     const { openModal } = useModal();
@@ -297,7 +290,13 @@ export const BridgeMemberList = observer(
       return () => clearTimeout(timer);
     }, [searchInput]);
 
-    const canSeeAll = Boolean(canViewInventories && spaceId);
+    const me = spaceId ? app.spaces.get(spaceId)?.members.me : null;
+    const canManageInventories = Boolean(
+      me?.hasMinecraftPermission("ManageMinecraftInventories")
+    );
+    const canSeeOffline =
+      canManageInventories ||
+      Boolean(me?.hasMinecraftPermission("BanMinecraftPlayers"));
     const knownQuery = useInfiniteQuery({
       queryKey: ["bridges", bridgeId, "inventories", "known", search],
       queryFn: ({ pageParam }) =>
@@ -314,7 +313,7 @@ export const BridgeMemberList = observer(
       initialPageParam: 0,
       getNextPageParam: (lastPage, pages) =>
         lastPage.hasMore ? pages.length * KNOWN_PAGE_SIZE : undefined,
-      enabled: canSeeAll
+      enabled: canSeeOffline
     });
 
     const offlineTotal = knownQuery.data?.pages[0]?.total ?? 0;
@@ -336,13 +335,11 @@ export const BridgeMemberList = observer(
           })
         }
       ];
-      if (visiblePlayers.length === 0) {
+      if (search && visiblePlayers.length === 0) {
         list.push({
           type: "empty",
           key: "online-empty",
-          label: search
-            ? t("minecraftBridge.playersNoResults")
-            : t("minecraftBridge.onlineNone")
+          label: t("minecraftBridge.playersNoResults")
         });
       }
       for (const player of visiblePlayers) {
@@ -383,7 +380,7 @@ export const BridgeMemberList = observer(
     };
 
     const inventoryAction = (uuid: string, name: string) =>
-      canSeeAll && spaceId
+      canManageInventories && spaceId
         ? () =>
             openModal(
               "bridge-inventory",
@@ -399,9 +396,14 @@ export const BridgeMemberList = observer(
     const moderationAction = (
       action: "kick" | "ban",
       uuid: string,
-      name: string
+      name: string,
+      linkedUserId?: string
     ) =>
-      canSeeAll && spaceId
+      spaceId &&
+      me?.canActOnMinecraftPlayer(
+        action === "kick" ? "KickMinecraftPlayers" : "BanMinecraftPlayers",
+        linkedUserId
+      )
         ? () =>
             openModal(
               "player-moderation",
@@ -420,15 +422,17 @@ export const BridgeMemberList = observer(
         case "heading":
           return (
             <Typography
-              textColor="muted"
-              mt={row.key === "offline-heading" ? 2 : 0}
+              level="label-xs"
+              mt={row.key === "offline-heading" ? 6 : 0}
+              mb={1}
+              px={1}
             >
               {row.label}
             </Typography>
           );
         case "empty":
           return (
-            <Typography level="body-sm" textColor="muted" mt={1}>
+            <Typography level="body-sm" textColor="muted" px={1}>
               {row.label}
             </Typography>
           );
@@ -444,10 +448,20 @@ export const BridgeMemberList = observer(
               )}
               onKick={
                 moderationServers?.includes(row.player.serverId)
-                  ? moderationAction("kick", row.player.uuid, row.player.name)
+                  ? moderationAction(
+                      "kick",
+                      row.player.uuid,
+                      row.player.name,
+                      row.player.linkedUser?.id
+                    )
                   : undefined
               }
-              onBan={moderationAction("ban", row.player.uuid, row.player.name)}
+              onBan={moderationAction(
+                "ban",
+                row.player.uuid,
+                row.player.name,
+                row.player.linkedUser?.id
+              )}
             />
           );
         case "offline":
@@ -479,21 +493,18 @@ export const BridgeMemberList = observer(
 
     return (
       <Paper
-        elevation={app.settings?.preferEmbossed ? 5 : 0}
+        surfaceRole="chrome"
+        elevation={0}
         direction="column"
         flex="0 0 240px"
         overflowX="hidden"
         borderTop="0 !important"
         borderRight="0 !important"
         borderBottom="0 !important"
-        px={1.75}
-        py={1.25}
+        px={2}
+        py={2}
       >
-        <div
-          css={{
-            marginBottom: 8
-          }}
-        >
+        <Stack mb={3}>
           <Input
             size="sm"
             fullWidth
@@ -503,7 +514,7 @@ export const BridgeMemberList = observer(
             startDecorator={<MagnifyingGlassIcon />}
             type="text"
           />
-        </div>
+        </Stack>
         <Virtuoso
           style={{ flex: 1, minHeight: 0 }}
           data={rows}

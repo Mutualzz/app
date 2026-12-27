@@ -5,7 +5,7 @@ import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { minecraftServerLabel } from "@mutualzz/client";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { Button } from "@renderer/components/Button";
+import { Button } from "@components/Button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useState } from "react";

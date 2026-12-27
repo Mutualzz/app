@@ -6,7 +6,7 @@ import type { InventorySlot } from "@hooks/useBridgeInventory";
 import { useAppStore } from "@hooks/useStores";
 import { Typography, useTheme } from "@mutualzz/ui-web";
 import { CircleNotchIcon, ClockIcon } from "@phosphor-icons/react";
-import type { SlotContainer } from "@renderer/hooks/useInventoryEdits";
+import type { SlotContainer } from "@hooks/useInventoryEdits";
 import { useCallback } from "react";
 import { SlotIcon } from "./ItemIcons";
 import { itemName, SLOT_SIZE, type SlotEditing } from "./inventoryUtils";

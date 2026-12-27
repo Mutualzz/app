@@ -6,9 +6,9 @@ import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 
 export const Route = createFileRoute(
-  "/_authenticated/spaces/$spaceId/bridges/$bridgeId",
+  "/_authenticated/spaces/$spaceId/bridges/$bridgeId"
 )({
-  component: observer(RouteComponent),
+  component: observer(RouteComponent)
 });
 
 function RouteComponent() {
@@ -17,7 +17,6 @@ function RouteComponent() {
 
   useEffect(() => {
     app.spaces.setActive(spaceId);
-    app.spaces.setSidebarTab(spaceId, "bridges");
   }, [app.spaces, spaceId]);
 
   return (

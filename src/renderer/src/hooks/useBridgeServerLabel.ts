@@ -26,6 +26,20 @@ export const useBridgeServerLabel = (bridgeId: string) => {
     );
 };
 
+export const useBridgeConnection = (bridgeId: string) => {
+  const app = useAppStore();
+  const { data } = useQuery({
+    queryKey: ["me", "bridges", bridgeId],
+    queryFn: () =>
+      app.rest.get<{ spaceId?: string; hubConnected?: boolean }>(
+        `/@me/bridges/${bridgeId}`
+      ),
+    staleTime: 15_000
+  });
+
+  return { spaceId: data?.spaceId, hubConnected: data?.hubConnected };
+};
+
 export const useBridgeModerationServers = (bridgeId: string) => {
   const app = useAppStore();
   const { data } = useQuery({
