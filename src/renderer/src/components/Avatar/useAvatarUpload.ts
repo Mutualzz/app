@@ -1,3 +1,4 @@
+import { isCroppedByServer } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { useAppStore } from "@hooks/useStores";
 import type { HttpException } from "@mutualzz/types";
@@ -75,7 +76,7 @@ export const useAvatarUpload = (onSaved?: () => void) => {
 
     const formData = new FormData();
     formData.append("avatar", fileToUpload);
-    if (fileToUpload.type === "image/gif")
+    if (isCroppedByServer(fileToUpload))
       formData.append("crop", JSON.stringify(croppedAreaPixels));
     updateAvatar(formData);
   };

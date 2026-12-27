@@ -255,7 +255,7 @@ export const ForumPostComposer = observer(
                   ].slice(0, MAX_ATTACHMENTS)
                 );
               }}
-              css={{ maxHeight: "40vh", overflowY: "auto" }}
+              maxHeight="40vh"
             />
             {files.length > 0 && (
               <Stack direction="column" spacing={1}>

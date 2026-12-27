@@ -1,3 +1,4 @@
+import { canPreviewImage, withJxlType } from "@utils/jxl";
 import { Paper } from "@components/Paper";
 import { IconButton } from "@components/IconButton";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -53,6 +54,8 @@ const ACCEPTED_MIME_TYPE_LIST = [
   "image/png",
   "image/gif",
   "image/webp",
+  "image/jxl",
+  ".jxl",
   "video/mp4",
   "video/webm"
 ];
@@ -92,7 +95,7 @@ export const PostComposer = observer(
     const previewUrls = useMemo(
       () =>
         files.map((file) =>
-          file.type.startsWith("image/") ? URL.createObjectURL(file) : null
+          canPreviewImage(file) ? URL.createObjectURL(file) : null
         ),
       [files]
     );
@@ -152,11 +155,13 @@ export const PostComposer = observer(
     const addFiles = (incoming: FileList | File[] | null | undefined) => {
       if (!incoming) return;
 
-      const next = Array.from(incoming).filter(
-        (file) =>
-          (!file.type || ACCEPTED_MIME_TYPE_SET.has(file.type)) &&
-          file.size <= MAX_FILE_SIZE
-      );
+      const next = Array.from(incoming)
+        .map(withJxlType)
+        .filter(
+          (file) =>
+            (!file.type || ACCEPTED_MIME_TYPE_SET.has(file.type)) &&
+            file.size <= MAX_FILE_SIZE
+        );
       if (next.length === 0) return;
 
       setFiles((prev) => [...prev, ...next].slice(0, MAX_FILES));

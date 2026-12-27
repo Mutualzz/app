@@ -1,3 +1,4 @@
+import { isAnimatedUpload } from "@utils/jxl";
 import type { Area } from "react-easy-crop";
 
 export const cropImage = async (
@@ -8,11 +9,11 @@ export const cropImage = async (
   flip = false
 ): Promise<File> => {
   // Only crop static images, since Canvas clamps gifs to one animation (we handle gifs on server side)
-  if (file.type === "image/gif") return file;
+  if (await isAnimatedUpload(file)) return file;
 
   const image = new Image();
   image.src = imageSrc;
-  await new Promise((resolve) => (image.onload = resolve));
+  await image.decode();
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
@@ -42,7 +43,11 @@ export const cropImage = async (
     canvas.toBlob(
       (blob) =>
         blob
-          ? resolve(new File([blob], file.name, { type: "image/png" }))
+          ? resolve(
+              new File([blob], file.name.replace(/\.jxl$/i, ".png"), {
+                type: "image/png"
+              })
+            )
           : reject(new Error("Canvas is empty")),
       "image/png"
     )

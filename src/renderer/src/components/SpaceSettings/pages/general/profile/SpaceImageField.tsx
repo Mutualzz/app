@@ -1,3 +1,4 @@
+import { imageExtensions } from "@utils/jxl";
 import { FileUploader } from "@mateie/react-drag-drop-files";
 import { formatColor } from "@mutualzz/ui-core";
 import { Button, Stack, useTheme } from "@mutualzz/ui-web";
@@ -91,7 +92,7 @@ export const SpaceImageField = ({
       </Stack>
       <Stack direction="row" spacing={1} flexWrap="wrap">
         <FileUploader
-          types={["png", "gif", "webp", "jpeg", "jpg"]}
+          types={imageExtensions()}
           handleChange={onUpload}
           disabled={disabled}
         >
