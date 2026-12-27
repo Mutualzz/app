@@ -8,13 +8,23 @@ import { useMutation } from "@tanstack/react-query";
 import { useModal } from "@contexts/Modal.context";
 import {
   buildOverwriteDraftMap,
+  type ChannelAccessContext,
+  createEmptyOverwriteDraft,
+  getChannelAccess,
   getDirtyOverwriteKeys,
+  getInheritedOverwriteState,
   getState,
+  grantChannelAccess,
+  hasOverwriteChanges,
+  isOverwriteMapSynced,
   makeKey,
-  overwriteDraftsEqual,
   overwriteKey,
   parseKey,
-  serializeOverwriteDraft,
+  rebaseOverwriteDrafts,
+  revokeChannelAccess,
+  serializeOverwriteDraftMap,
+  setChannelPrivate,
+  setOverwriteDraft,
   toggleOverwriteState,
   type OverwriteDraft,
   type OverwriteState
@@ -44,19 +54,21 @@ import {
   useTheme
 } from "@mutualzz/ui-web";
 import { Paper } from "@components/Paper";
+import { ChannelAccessCard } from "@components/ChannelSettings/ChannelAccessCard";
+import { SettingsCard } from "@components/Settings/SettingsCard";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
-import { SettingsSection } from "@components/UserSettings/SettingsField";
+import {
+  SettingsActionRow,
+  SettingsSection
+} from "@components/UserSettings/SettingsField";
 import { IconButton } from "@components/IconButton";
 import { PermissionEditorControls } from "@components/Permissions/PermissionEditorControls";
-import {
-  dynamicElevation,
-  formatColor,
-  mixTransparent,
-  typographyColorVar
-} from "@mutualzz/ui-core";
+import { dynamicElevation, formatColor } from "@mutualzz/ui-core";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import {
+  CaretDownIcon,
+  CaretRightIcon,
   CheckIcon,
   MinusIcon,
   PlusIcon,
@@ -64,6 +76,7 @@ import {
   TrashIcon,
   XIcon
 } from "@phosphor-icons/react";
+import { Tooltip } from "@components/Tooltip";
 import { UserAvatar } from "@components/User/UserAvatar";
 
 interface Props {
@@ -142,14 +155,17 @@ const PermissionRow = ({
   label,
   description,
   draft,
+  inherited,
   onChange
 }: {
   flag: PermissionFlag;
   label: string;
   description?: ReactNode;
   draft: OverwriteDraft;
+  inherited: OverwriteState;
   onChange: (next: OverwriteDraft) => void;
 }) => {
+  const { t } = useTranslation("space");
   const current = getState(draft, flag);
 
   const toggle = (next: OverwriteState) => {
@@ -170,6 +186,18 @@ const PermissionRow = ({
         {description && (
           <Typography level="body-sm" textColor="muted">
             {description}
+          </Typography>
+        )}
+        {current === "neutral" && inherited !== "neutral" && (
+          <Typography
+            level="body-xs"
+            color={inherited === "allow" ? "success" : "danger"}
+          >
+            {t(
+              inherited === "allow"
+                ? "channels.permissions.inheritedAllow"
+                : "channels.permissions.inheritedDeny"
+            )}
           </Typography>
         )}
       </Stack>
@@ -215,7 +243,7 @@ const TargetItem = ({
   selected: boolean;
   dirty: boolean;
   onClick: () => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }) => {
   const { theme } = useTheme();
 
@@ -283,18 +311,20 @@ const TargetItem = ({
           />
         )}
       </Stack>
-      <IconButton
-        size="sm"
-        variant="plain"
-        color="danger"
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove();
-        }}
-        css={{ flexShrink: 0 }}
-      >
-        <TrashIcon size={12} weight="fill" />
-      </IconButton>
+      {onRemove && (
+        <IconButton
+          size="sm"
+          variant="plain"
+          color="danger"
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
+          css={{ flexShrink: 0 }}
+        >
+          <TrashIcon size={12} weight="fill" />
+        </IconButton>
+      )}
     </Stack>
   );
 };
@@ -302,14 +332,15 @@ const TargetItem = ({
 const MEMBER_PICKER_PAGE_SIZE = 50;
 const TARGET_LIST_WIDTH = 190;
 const CONTROLS_HEIGHT = 80;
-const panelDivider = `1px solid ${mixTransparent(typographyColorVar("primary"), 12)}`;
 
 const AddOverwritePicker = observer(
   ({
+    title,
     space,
     existing,
     onAdd
   }: {
+    title: string;
     space: Space;
     existing: Set<string>;
     onAdd: (id: string, kind: "role" | "member") => void;
@@ -358,9 +389,7 @@ const AddOverwritePicker = observer(
         p={4}
       >
         <Stack direction="column" spacing={0.5}>
-          <Typography level="h5">
-            {t("channels.permissions.addOverwrite")}
-          </Typography>
+          <Typography level="h5">{title}</Typography>
           <Typography level="body-sm" textColor="muted">
             {t("channels.permissions.selectTargetHint")}
           </Typography>
@@ -480,10 +509,9 @@ export const ChannelPermissionsSettings = observer(
 
     const [drafts, setDrafts] = useState<DraftMap>(buildDrafts);
     const [bases, setBases] = useState<DraftMap>(buildDrafts);
-    const [selectedKey, setSelectedKey] = useState<string | null>(() => {
-      const first = channel.overwrites[0];
-      return first ? overwriteKey(first) : null;
-    });
+    const everyoneKey = makeKey(space.id, "role");
+    const [selectedKey, setSelectedKey] = useState(everyoneKey);
+    const [showAdvanced, setShowAdvanced] = useState(false);
 
     const overwriteFingerprint = useMemo(
       () =>
@@ -497,126 +525,111 @@ export const ChannelPermissionsSettings = observer(
     );
 
     useEffect(() => {
-      setBases((prevBases) => {
-        const synced = buildDrafts();
+      const synced = buildDrafts();
 
-        setDrafts((prevDrafts) => {
-          const next = new Map(synced);
-
-          for (const [key, draft] of prevDrafts.entries()) {
-            const oldBase = prevBases.get(key);
-            if (oldBase && !overwriteDraftsEqual(draft, oldBase)) {
-              next.set(key, draft);
-            } else if (!oldBase && !synced.has(key)) {
-              next.set(key, draft);
-            }
-          }
-
-          return next;
-        });
-
-        return synced;
-      });
-
-      setSelectedKey((prev) => {
-        if (prev && (drafts.has(prev) || buildDrafts().has(prev))) return prev;
-        const first = channel.overwrites[0];
-        return first ? overwriteKey(first) : null;
-      });
+      setBases(synced);
+      setDrafts((previous) => rebaseOverwriteDrafts(previous, bases, synced));
     }, [overwriteFingerprint, channel.id]);
 
     const dirtyKeys = getDirtyOverwriteKeys(drafts, bases);
 
+    const category =
+      channel.type === ChannelType.Category ? null : channel.parent;
+    const accessContext: ChannelAccessContext = channel.accessContext ?? {
+      spaceId: space.id,
+      roles: [],
+      parentDrafts: null
+    };
+    const categoryName = markdownToPlainText(category?.name ?? "");
+    const access = getChannelAccess(drafts, accessContext);
+    const isSynced = isOverwriteMapSynced(drafts);
+
     const { mutate: saveOverwrites, isPending: saving } = useMutation({
       mutationKey: ["save-channel-overwrites", channel.id],
-      mutationFn: async () => {
-        for (const key of dirtyKeys) {
-          const draft = drafts.get(key);
-          if (!draft) continue;
-
-          const { id, kind } = parseKey(key);
-          const data = await app.rest.put<APIChannel>(
-            `/channels/${channel.id}/permissions/${id}?type=${kind}`,
-            serializeOverwriteDraft(draft)
-          );
-
-          space.updateChannel(data);
-          setBases((previous) => new Map(previous).set(key, { ...draft }));
-        }
+      mutationFn: () =>
+        app.rest.put<APIChannel>(
+          `/channels/${channel.id}/permissions`,
+          serializeOverwriteDraftMap(drafts)
+        ),
+      onSuccess: (data) => {
+        space.updateChannel(data);
+        space.members.me?.invalidateChannelPermCache();
       },
-      onSettled: () => space.members.me?.invalidateChannelPermCache?.(),
       onError: (error) =>
         toast.error(error.message || t("profile.genericError"))
     });
 
-    const { mutate: deleteOverwrite } = useMutation({
-      mutationKey: ["delete-channel-overwrite", channel.id],
-      mutationFn: async (key: string) => {
-        // If this key was never saved to the DB, don't hit the API
-        if (!bases.has(key)) return null;
-
-        const { id, kind } = parseKey(key);
-        return app.rest.delete<APIChannel>(
-          `/channels/${channel.id}/permissions/${id}?type=${kind}`
-        );
-      },
-      onSuccess: (data, key) => {
-        if (data) {
-          space.updateChannel(data);
-        }
-
-        setDrafts((prev) => {
-          const next = new Map(prev);
-          next.delete(key);
-          return next;
-        });
-        setBases((prev) => {
-          const next = new Map(prev);
-          next.delete(key);
-          return next;
-        });
-
-        if (selectedKey === key) {
-          const remaining = [...drafts.keys()].filter((k) => k !== key);
-          setSelectedKey(remaining[0] ?? null);
-        }
-
-        space.members.me?.invalidateChannelPermCache?.();
-      }
-    });
+    const updateDraft = (key: string, next: OverwriteDraft) => {
+      setDrafts((previous) => setOverwriteDraft(previous, key, next, space.id));
+    };
 
     const addOverwrite = (id: string, kind: "role" | "member") => {
       const key = makeKey(id, kind);
-      setDrafts((prev) => {
-        if (prev.has(key)) return prev;
-        const next = new Map(prev);
-        next.set(key, { allow: 0n, deny: 0n });
-        return next;
-      });
+      if (!drafts.has(key)) updateDraft(key, createEmptyOverwriteDraft());
       setSelectedKey(key);
     };
 
-    const updateDraft = (key: string, next: OverwriteDraft) => {
-      setDrafts((prev) => new Map(prev).set(key, next));
+    const removeOverwrite = (key: string) => {
+      setDrafts((previous) => {
+        const next = new Map(previous);
+        next.delete(key);
+        return next;
+      });
     };
 
-    const resetOverwrites = () => {
-      setDrafts(new Map(bases));
-      setSelectedKey((previous) =>
-        previous && bases.has(previous)
-          ? previous
-          : ([...bases.keys()].at(0) ?? null)
+    const changePrivate = (isPrivate: boolean) => {
+      const next = setChannelPrivate(drafts, isPrivate, accessContext);
+      const me = space.members.me;
+      if (!isPrivate || !me) {
+        setDrafts(next);
+        return;
+      }
+
+      const isAlwaysAllowed =
+        me.userId === space.ownerId || me.hasPermission("Administrator");
+      const keepsAccess = getChannelAccess(next, accessContext).entries.some(
+        ({ id, kind }) =>
+          kind === "member" ? id === me.userId : me.memberRoleIds.includes(id)
+      );
+      setDrafts(
+        isAlwaysAllowed || keepsAccess
+          ? next
+          : grantChannelAccess(next, makeKey(me.userId, "member"))
       );
     };
 
+    const openAccessPicker = () =>
+      openModal(
+        "add-channel-overwrite",
+        <AddOverwritePicker
+          title={t("channels.permissions.addTargets")}
+          space={space}
+          existing={
+            new Set([
+              everyoneKey,
+              makeKey(space.ownerId, "member"),
+              ...access.entries.map((entry) => entry.key)
+            ])
+          }
+          onAdd={(id, kind) =>
+            setDrafts((previous) =>
+              grantChannelAccess(previous, makeKey(id, kind))
+            )
+          }
+        />
+      );
+
     useSettingsDraft({
-      dirty: dirtyKeys.size > 0,
+      dirty: hasOverwriteChanges(drafts, bases),
       saving,
       onSave: saveOverwrites,
-      onReset: resetOverwrites
+      onReset: () => setDrafts(new Map(bases))
     });
 
-    const targetEntries: TargetEntry[] = [...drafts.keys()].map((key) => {
+    const targetEntries: TargetEntry[] = [
+      everyoneKey,
+      ...[...drafts.keys()].filter((key) => key !== everyoneKey)
+    ].map((key) => {
       const { id, kind } = parseKey(key);
       if (kind === "role") {
         const role = space.roles.get(id);
@@ -684,135 +697,165 @@ export const ChannelPermissionsSettings = observer(
       setPermissionSearch("");
     }, [selectedKey]);
 
-    const existingKeys = new Set(drafts.keys());
-    const selectedDraft = selectedKey ? drafts.get(selectedKey) : null;
-    const selectedEntry = selectedKey
-      ? targetEntries.find((entry) => entry.key === selectedKey)
-      : null;
+    const existingKeys = new Set([everyoneKey, ...drafts.keys()]);
+    const activeKey = existingKeys.has(selectedKey) ? selectedKey : everyoneKey;
+    const activeDraft = drafts.get(activeKey) ?? createEmptyOverwriteDraft();
+    const activeEntry = targetEntries.find((entry) => entry.key === activeKey);
 
     return (
-      <Stack
-        direction="row"
-        flex={1}
-        minWidth={0}
-        height="100%"
-        minHeight={0}
-        css={{ borderTop: panelDivider }}
-      >
-        <Stack
-          direction="column"
-          flexShrink={0}
-          spacing={2}
-          width={TARGET_LIST_WIDTH}
-          py={2.5}
-          px={2}
-          css={{ borderRight: panelDivider, overflowY: "auto" }}
-        >
-          <Stack
-            direction="row"
-            justifyContent="space-between"
-            alignItems="center"
-            px={0.5}
-          >
-            <Typography level="body-xs" textColor="muted">
-              {t("channels.overwrites")}
-            </Typography>
-            <IconButton
-              size="sm"
-              variant="plain"
-              onClick={() =>
-                openModal(
-                  "add-channel-overwrite",
-                  <AddOverwritePicker
-                    space={space}
-                    existing={existingKeys}
-                    onAdd={(id, kind) => {
-                      addOverwrite(id, kind);
-                    }}
-                  />
-                )
-              }
-            >
-              <PlusIcon size={13} />
-            </IconButton>
-          </Stack>
-
-          <Stack direction="column" spacing={0.5}>
-            {targetEntries.length === 0 && (
-              <Typography
-                level="body-xs"
-                textColor="muted"
-                textAlign="center"
-                py={2}
-              >
-                {t("channels.permissions.noOverwritesYet")}
-              </Typography>
-            )}
-            {targetEntries.map((entry) => (
-              <TargetItem
-                key={entry.key}
-                entry={entry}
-                selected={selectedKey === entry.key}
-                dirty={dirtyKeys.has(entry.key)}
-                onClick={() => setSelectedKey(entry.key)}
-                onRemove={() => deleteOverwrite(entry.key)}
+      <Stack direction="column" spacing={3} pt={1}>
+        {category && (
+          <SettingsCard>
+            {isSynced ? (
+              <Stack direction="column" spacing={0.5}>
+                <Typography level="body-md" fontWeight="bold">
+                  {t("channels.permissions.synced", { category: categoryName })}
+                </Typography>
+                <Typography level="body-sm" textColor="muted">
+                  {t("channels.permissions.syncedHint")}
+                </Typography>
+              </Stack>
+            ) : (
+              <SettingsActionRow
+                title={t("channels.permissions.notSynced", {
+                  category: categoryName
+                })}
+                description={t("channels.permissions.notSyncedHint")}
+                actionLabel={t("channels.permissions.sync")}
+                actionColor="primary"
+                actionDisabled={saving}
+                onClick={() => setDrafts(new Map())}
               />
-            ))}
-          </Stack>
-        </Stack>
+            )}
+          </SettingsCard>
+        )}
 
-        <Stack
-          direction="column"
-          spacing={2.5}
-          px={4}
-          py={2.5}
-          flex={1}
-          minWidth={0}
-          minHeight={0}
-          overflow="auto"
+        <ChannelAccessCard
+          space={space}
+          channel={channel}
+          access={access}
+          disabled={saving}
+          onPrivateChange={changePrivate}
+          onAdd={openAccessPicker}
+          onRemove={(key) =>
+            setDrafts((previous) =>
+              revokeChannelAccess(previous, key, accessContext)
+            )
+          }
+        />
+
+        <button
+          type="button"
+          aria-expanded={showAdvanced}
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          css={{
+            alignSelf: "flex-start",
+            padding: 0,
+            background: "none",
+            border: "none",
+            color: "inherit",
+            cursor: "pointer"
+          }}
         >
-          {!selectedKey || !selectedDraft ? (
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <Typography level="title-sm" fontWeight={700}>
+              {t("channels.permissions.advanced")}
+            </Typography>
+            <IconSlot size={14}>
+              {showAdvanced ? (
+                <CaretDownIcon weight="bold" />
+              ) : (
+                <CaretRightIcon weight="bold" />
+              )}
+            </IconSlot>
+          </Stack>
+        </button>
+
+        {showAdvanced && (
+          <Stack direction="row" alignItems="flex-start" spacing={3}>
             <Stack
-              flex={1}
-              alignItems="center"
-              justifyContent="center"
               direction="column"
+              flexShrink={0}
               spacing={2}
+              width={TARGET_LIST_WIDTH}
+              css={{ position: "sticky", top: 0 }}
             >
-              <IconSlot size={40}>
-                <ShieldIcon weight="thin" />
-              </IconSlot>
-              <Typography textColor="muted" textAlign="center" level="body-sm">
-                {t("channels.permissions.selectTargetHintLeft")}
-              </Typography>
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
+                px={0.5}
+              >
+                <Typography level="body-xs" textColor="muted">
+                  {t("channels.overwrites")}
+                </Typography>
+                <Tooltip content={t("channels.permissions.addOverwrite")}>
+                  <IconButton
+                    size="sm"
+                    variant="plain"
+                    aria-label={t("channels.permissions.addOverwrite")}
+                    onClick={() =>
+                      openModal(
+                        "add-channel-overwrite",
+                        <AddOverwritePicker
+                          title={t("channels.permissions.addOverwrite")}
+                          space={space}
+                          existing={existingKeys}
+                          onAdd={addOverwrite}
+                        />
+                      )
+                    }
+                  >
+                    <PlusIcon size={13} />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+
+              <Stack direction="column" spacing={0.5}>
+                {targetEntries.map((entry) => (
+                  <TargetItem
+                    key={entry.key}
+                    entry={entry}
+                    selected={activeKey === entry.key}
+                    dirty={dirtyKeys.has(entry.key)}
+                    onClick={() => setSelectedKey(entry.key)}
+                    onRemove={
+                      entry.key === everyoneKey
+                        ? undefined
+                        : () => removeOverwrite(entry.key)
+                    }
+                  />
+                ))}
+              </Stack>
             </Stack>
-          ) : (
+
             <Stack
               ref={permissionsRootRef}
               direction="column"
               spacing={2.5}
               flex={1}
+              minWidth={0}
             >
               <Stack direction="row" alignItems="center" spacing={1.5}>
-                {selectedEntry?.kind === "role" ? (
+                {activeEntry?.kind === "role" ? (
                   <IconSlot size={16}>
-                    <ShieldIcon weight="fill" color={selectedEntry.color} />
+                    <ShieldIcon weight="fill" color={activeEntry.color} />
                   </IconSlot>
                 ) : (
                   <UserAvatar
-                    user={selectedEntry?.user}
+                    user={activeEntry?.user}
                     size={20}
                     disableContextMenu
                   />
                 )}
                 <Typography level="title-sm" fontWeight={700}>
-                  {selectedEntry?.kind === "role" ? (
+                  {activeEntry?.kind === "role" ? (
                     <RoleName
-                      name={selectedEntry.label}
-                      spaceId={selectedEntry.spaceId}
+                      name={activeEntry.label}
+                      spaceId={activeEntry.spaceId}
                     />
                   ) : (
-                    selectedEntry?.label
+                    activeEntry?.label
                   )}
                 </Typography>
               </Stack>
@@ -851,8 +894,13 @@ export const ChannelPermissionsSettings = observer(
                         <PermissionRow
                           key={item.flag}
                           {...item}
-                          draft={selectedDraft}
-                          onChange={(next) => updateDraft(selectedKey, next)}
+                          draft={activeDraft}
+                          inherited={getInheritedOverwriteState(
+                            accessContext.parentDrafts,
+                            activeKey,
+                            item.flag
+                          )}
+                          onChange={(next) => updateDraft(activeKey, next)}
                         />
                       ))}
                     </SettingsSection>
@@ -860,8 +908,8 @@ export const ChannelPermissionsSettings = observer(
                 ))
               )}
             </Stack>
-          )}
-        </Stack>
+          </Stack>
+        )}
       </Stack>
     );
   }
