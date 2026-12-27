@@ -1,9 +1,12 @@
+import { ChannelIconField } from "@components/Channel/ChannelIconField";
+import { useChannelIconDraft } from "@components/Channel/useChannelIconDraft";
 import { Paper } from "@components/Paper";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType, type HttpException } from "@mutualzz/types";
 import { Button, Stack, Typography } from "@mutualzz/ui-web";
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
+import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
 import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -21,7 +24,16 @@ export const CategoryCreateModal = observer(({ space }: Props) => {
   const { t } = useTranslation("space");
   const { t: tCommon } = useTranslation("common");
   const [name, setName] = useState("");
-  const [errors, setErrors] = useState<{ name?: string }>({});
+  const [errors, setErrors] = useState<{
+    name?: string;
+    icon?: string;
+    iconEmojiId?: string;
+    iconEmojiName?: string;
+  }>({});
+  const iconDraft = useChannelIconDraft();
+  const [isPrivate, setIsPrivate] = useState(false);
+  const canMakePrivate = !!space.members.me?.hasPermission("ManageRoles");
+  const iconError = errors.icon ?? errors.iconEmojiId ?? errors.iconEmojiName;
 
   const { mutate: createCategory, isPending: isCreating } = useMutation({
     mutationKey: ["create-category", space.id, name],
@@ -30,6 +42,8 @@ export const CategoryCreateModal = observer(({ space }: Props) => {
       formData.append("name", name);
       formData.append("type", ChannelType.Category.toString());
       formData.append("spaceId", space.id);
+      if (isPrivate && canMakePrivate) formData.append("private", "true");
+      await iconDraft.appendTo(formData);
 
       return app.rest.postFormData("channels", formData);
     },
@@ -51,14 +65,17 @@ export const CategoryCreateModal = observer(({ space }: Props) => {
       surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={8}
-      width="20vw"
+      width={440}
+      maxWidth="90vw"
+      maxHeight="85vh"
+      overflow="auto"
       direction="column"
       minHeight={250}
       justifyContent="space-between"
       onKeyDown={(e) => e.key === "Enter" && createCategory()}
       px={5}
     >
-      <Stack direction="column" my="auto" spacing={1.25}>
+      <Stack direction="column" my="auto" py={5} spacing={4}>
         <Stack direction="column" spacing={1.25}>
           <Typography>{t("channels.createCategory.name")}</Typography>
           <MarkdownInput
@@ -76,6 +93,24 @@ export const CategoryCreateModal = observer(({ space }: Props) => {
           />
           {errors.name && <Typography color="danger">{errors.name}</Typography>}
         </Stack>
+        <Stack direction="column" spacing={1.25}>
+          <ChannelIconField
+            space={space}
+            type={ChannelType.Category}
+            draft={iconDraft}
+            disabled={isCreating}
+          />
+          {iconError && <Typography color="danger">{iconError}</Typography>}
+        </Stack>
+        {canMakePrivate && (
+          <SettingsToggleRow
+            title={t("channels.permissions.privateCategory")}
+            description={t("channels.permissions.privateCategoryHint")}
+            checked={isPrivate}
+            disabled={isCreating}
+            onChange={setIsPrivate}
+          />
+        )}
       </Stack>
       <Stack mb={2.5} spacing={1.25}>
         <Button

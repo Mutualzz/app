@@ -6,39 +6,25 @@ import {
   ChannelType,
   type HttpException
 } from "@mutualzz/types";
-import { formatColor, styled } from "@mutualzz/ui-core";
-import {
-  Box,
-  Checkbox,
-  Divider,
-  IconSlot,
-  Radio,
-  Slider,
-  Stack,
-  Typography,
-  useTheme
-} from "@mutualzz/ui-web";
+import { Box, IconSlot, Stack, Typography } from "@mutualzz/ui-web";
 import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { ChannelIcon } from "./ChannelIcon";
+import { ChannelIconField } from "./ChannelIconField";
+import { useChannelIconDraft } from "./useChannelIconDraft";
 import { Button } from "@components/Button";
-import Cropper, { type Area, type Point } from "react-easy-crop";
-import { IconButton } from "@components/IconButton";
-import { cropImage } from "@utils/cropImage";
 import {
-  ArrowClockwiseIcon,
   ChatsTeardropIcon,
   HashIcon,
-  MagnifyingGlassIcon,
-  SpeakerSimpleHighIcon,
-  UploadSimpleIcon
+  SpeakerSimpleHighIcon
 } from "@phosphor-icons/react";
-import { Tooltip } from "@components/Tooltip";
+import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
+import { RadioCard } from "@components/RadioCard";
 import { useTranslation } from "react-i18next";
 
 interface Props {
@@ -47,49 +33,16 @@ interface Props {
   parent?: Channel;
 }
 
-const TypeCard = styled("button")<{ selected: boolean }>(
-  ({ theme, selected }) => ({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.spacing(2.5),
-    width: "100%",
-    padding: theme.spacing(2.5),
-    borderRadius: 10,
-    border: `1px solid ${
-      selected
-        ? theme.colors.primary
-        : formatColor(theme.colors.neutral, { alpha: 24, format: "hexa" })
-    }`,
-    background: selected
-      ? formatColor(theme.colors.primary, { alpha: 14, format: "hexa" })
-      : "transparent",
-    color: theme.typography.colors.primary,
-    font: "inherit",
-    textAlign: "left",
-    cursor: "pointer",
-    transition: "background 120ms ease, border-color 120ms ease",
-
-    "&:hover:not(:disabled)": {
-      background: selected
-        ? formatColor(theme.colors.primary, { alpha: 20, format: "hexa" })
-        : formatColor(theme.colors.neutral, { alpha: 10, format: "hexa" })
-    },
-
-    "&:disabled": {
-      cursor: "not-allowed",
-      opacity: 0.6
-    }
-  })
-);
-
 interface Errors {
   name?: string;
   type?: string;
+  icon?: string;
+  iconEmojiId?: string;
+  iconEmojiName?: string;
 }
 
 export const ChannelCreateModal = observer(({ space, parent }: Props) => {
   const app = useAppStore();
-  const { theme } = useTheme();
   const navigate = useNavigate();
   const { closeModal } = useModal();
   const { t } = useTranslation("space");
@@ -97,23 +50,15 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
   const [name, setName] = useState("");
   const [type, setType] = useState<ChannelType>(ChannelType.Text);
 
+  const [isPrivate, setIsPrivate] = useState(false);
+  const isInPrivateCategory = parent?.isPrivate ?? false;
+  const canMakePrivate = !!space.members.me?.hasAnyPermission(
+    ["ManageRoles"],
+    parent
+  );
+
   const [errors, setErrors] = useState<Errors>({});
-  const iconInputRef = useRef<HTMLInputElement>(null);
-
-  const [imageFile, setImageFile] = useState<string | null>(null);
-  const [originalFile, setOriginalFile] = useState<File | null>(null);
-  const [croppedAreaPixels, setCroppedAreaPixels] =
-    useState<Partial<Area> | null>(null);
-
-  const [crop, setCrop] = useState<Point>({
-    x: 0,
-    y: 0
-  });
-
-  const [roundedIcon, setRoundedIcon] = useState(false);
-
-  const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0);
+  const iconDraft = useChannelIconDraft();
 
   const { mutate: createChannel, isPending: creating } = useMutation({
     mutationKey: ["create-channel", space.id, parent?.id, name, type],
@@ -147,30 +92,6 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
     }
   });
 
-  const onUpload = async (file: File | File[]) => {
-    const fileToUse = Array.isArray(file) ? file[0] : file;
-    const url = URL.createObjectURL(fileToUse);
-    if (imageFile) URL.revokeObjectURL(imageFile);
-    setImageFile(url);
-    setOriginalFile(fileToUse);
-    setErrors({});
-  };
-
-  const onClear = () => {
-    if (imageFile) URL.revokeObjectURL(imageFile);
-    setImageFile(null);
-    setOriginalFile(null);
-    setCroppedAreaPixels(null);
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
-    setRotation(0);
-    setRoundedIcon(false);
-  };
-
-  const onCropComplete = useCallback((_: any, croppedAreaPixels: Area) => {
-    setCroppedAreaPixels(croppedAreaPixels);
-  }, []);
-
   const handleName = (value: string) => {
     setErrors({});
     setName(value);
@@ -182,29 +103,14 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
       return;
     }
 
-    let iconFile: File | null = originalFile;
-
-    if (originalFile && imageFile && croppedAreaPixels) {
-      iconFile = await cropImage(
-        imageFile,
-        originalFile,
-        croppedAreaPixels as Area,
-        rotation
-      );
-    }
-
     const formData = new FormData();
     formData.append("name", name);
     formData.append("type", type.toString());
     if (parent) formData.append("parentId", parent.id);
-    if (iconFile) {
-      formData.append("icon", iconFile);
-      if (iconFile.type === "image/gif") {
-        formData.append("crop", JSON.stringify(croppedAreaPixels));
-      }
-    }
+    if (isPrivate && canMakePrivate && !isInPrivateCategory)
+      formData.append("private", "true");
+    await iconDraft.appendTo(formData);
     if (space.id) formData.append("spaceId", space.id);
-    if (roundedIcon) formData.append("rounded", "true");
 
     createChannel(formData);
   };
@@ -270,33 +176,15 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
           aria-label={t("channels.create.type")}
         >
           {typeOptions.map((option) => (
-            <TypeCard
+            <RadioCard
               key={option.type}
-              type="button"
-              role="radio"
-              aria-checked={type === option.type}
               selected={type === option.type}
               disabled={creating}
-              onClick={() => setType(option.type)}
-            >
-              <IconSlot size={20}>{option.icon}</IconSlot>
-              <Stack direction="column" spacing={0.5} flex={1} minWidth={0}>
-                <Typography level="body-md" weight={600}>
-                  {option.label}
-                </Typography>
-                <Typography level="body-xs" textColor="muted">
-                  {option.description}
-                </Typography>
-              </Stack>
-              <Radio
-                variant="outlined"
-                color={type === option.type ? "primary" : "neutral"}
-                checked={type === option.type}
-                tabIndex={-1}
-                aria-hidden
-                readOnly
-              />
-            </TypeCard>
+              onSelect={() => setType(option.type)}
+              icon={option.icon}
+              title={option.label}
+              description={option.description}
+            />
           ))}
         </Stack>
         {errors.type && (
@@ -337,135 +225,32 @@ export const ChannelCreateModal = observer(({ space, parent }: Props) => {
       </Stack>
 
       <Stack direction="column" spacing={1.25}>
-        <Stack direction="row" alignItems="center" spacing={2}>
-          <Stack direction="column" spacing={0.5} flex={1} minWidth={0}>
-            <Typography level="body-sm" weight={500}>
-              {t("channels.create.icon")}
-            </Typography>
-            <Typography level="body-xs" textColor="muted">
-              {t("channels.create.iconHint")}
-            </Typography>
-          </Stack>
-          {imageFile ? (
-            <Button
-              size="sm"
-              color="danger"
-              variant="soft"
-              onClick={onClear}
-              disabled={creating}
-            >
-              {t("channels.removeIcon")}
-            </Button>
-          ) : (
-            <>
-              <input
-                ref={iconInputRef}
-                type="file"
-                accept="image/png,image/gif,image/webp,image/jpeg"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void onUpload(file);
-                  event.target.value = "";
-                }}
-              />
-              <Button
-                size="sm"
-                color="neutral"
-                variant="soft"
-                startDecorator={<UploadSimpleIcon weight="bold" />}
-                disabled={creating}
-                onClick={() => iconInputRef.current?.click()}
-              >
-                {t("channels.create.upload")}
-              </Button>
-            </>
-          )}
-        </Stack>
-        {imageFile && (
-          <Stack direction="column" alignItems="center" spacing={2}>
-            <Stack
-              alignItems="center"
-              justifyContent="center"
-              position="relative"
-              width={200}
-              height={200}
-              borderRadius={8}
-              overflow="hidden"
-              css={{
-                pointerEvents: creating ? "none" : "all",
-                filter: creating ? "blur(4px)" : "none"
-              }}
-            >
-              <Cropper
-                image={imageFile}
-                crop={crop}
-                zoom={zoom}
-                rotation={rotation}
-                aspect={1}
-                cropShape={roundedIcon ? "round" : "rect"}
-                showGrid={false}
-                onCropChange={setCrop}
-                onZoomChange={setZoom}
-                onCropComplete={onCropComplete}
-                style={{
-                  containerStyle: {
-                    width: "100%",
-                    height: "100%",
-                    background: theme.colors.surface
-                  },
-                  cropAreaStyle: {
-                    border: `2px solid ${theme.colors.neutral}`
-                  }
-                }}
-              />
-            </Stack>
-            <Stack
-              direction="row"
-              alignItems="center"
-              width="100%"
-              spacing={2.5}
-            >
-              <Stack
-                flex={1}
-                minWidth={0}
-                spacing={2}
-                alignItems="center"
-                direction="row"
-              >
-                <MagnifyingGlassIcon />
-                <Slider
-                  min={1}
-                  max={3}
-                  step={0.01}
-                  value={zoom}
-                  onChange={(_, value) => setZoom(value as number)}
-                  valueLabelDisplay="auto"
-                  valueLabelFormat={(value) => `${value.toFixed(2)}x`}
-                  disabled={creating}
-                />
-              </Stack>
-              <Divider orientation="vertical" />
-              <Tooltip content={t("channels.create.rotate")}>
-                <IconButton
-                  onClick={() => setRotation((previous) => previous + 90)}
-                  aria-label={t("channels.create.rotate")}
-                  size="sm"
-                  disabled={creating}
-                >
-                  <ArrowClockwiseIcon />
-                </IconButton>
-              </Tooltip>
-              <Checkbox
-                checked={roundedIcon}
-                onChange={() => setRoundedIcon(!roundedIcon)}
-                disabled={creating}
-                label={t("channels.create.rounded")}
-              />
-            </Stack>
-          </Stack>
+        <ChannelIconField
+          space={space}
+          type={type}
+          draft={iconDraft}
+          disabled={creating}
+        />
+        {(errors.icon ?? errors.iconEmojiId ?? errors.iconEmojiName) && (
+          <Typography level="body-sm" color="danger">
+            {errors.icon ?? errors.iconEmojiId ?? errors.iconEmojiName}
+          </Typography>
         )}
       </Stack>
+
+      {(canMakePrivate || isInPrivateCategory) && (
+        <SettingsToggleRow
+          title={t("channels.permissions.private")}
+          description={t(
+            isInPrivateCategory
+              ? "channels.permissions.syncedHint"
+              : "channels.permissions.privateHint"
+          )}
+          checked={isPrivate || isInPrivateCategory}
+          disabled={creating || isInPrivateCategory}
+          onChange={setIsPrivate}
+        />
+      )}
 
       <Stack direction="row" spacing={1.25}>
         <Button
