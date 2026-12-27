@@ -15,7 +15,7 @@ import { MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import {
   findOfficialGameById,
   getOfficialGameCatalog
-} from "@renderer/presence/remoteGameCatalog";
+} from "@presence/remoteGameCatalog";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SpaceProfileField } from "./SpaceProfileField";

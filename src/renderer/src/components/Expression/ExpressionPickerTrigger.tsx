@@ -3,7 +3,7 @@ import { EmojiPicker } from "./EmojiPicker";
 import { TimestampPicker } from "./TimestampPicker";
 import type { Expression } from "@stores/objects/Expression";
 import { ReactEditor, useSlate } from "slate-react";
-import { useExpressionPicker } from "@renderer/hooks/useExpressionPicker";
+import { useExpressionPicker } from "@hooks/useExpressionPicker";
 import { type PickerEmoji } from "@utils/emojis/emojiPickerData";
 import { type SkinTone } from "@utils/emojis/emojiSprite";
 import { getEmoji, insertCustomEmoji, insertEmoji } from "@utils/emojis/emojis";
@@ -20,6 +20,7 @@ interface Props {
   gifTab?: boolean;
   stickerTab?: boolean;
   timestampPicker?: boolean;
+  alignTop?: boolean;
 }
 
 export const ExpressionPickerTrigger = ({
@@ -28,7 +29,8 @@ export const ExpressionPickerTrigger = ({
   stickerPicker,
   gifTab = gifPicker,
   stickerTab = stickerPicker,
-  timestampPicker
+  timestampPicker,
+  alignTop = false
 }: Props) => {
   const { t } = useTranslation("chat");
   const editor = useSlate();
@@ -89,7 +91,11 @@ export const ExpressionPickerTrigger = ({
   };
 
   return (
-    <Stack spacing={0.75} alignItems="center" css={{ alignSelf: "center" }}>
+    <Stack
+      spacing={0.75}
+      alignItems="center"
+      css={{ alignSelf: alignTop ? "flex-start" : "center" }}
+    >
       {timestampPicker && <TimestampPicker />}
       {stickerPicker && (
         <IconButton

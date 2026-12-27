@@ -10,6 +10,7 @@ import { Divider, Portal } from "@mutualzz/ui-web";
 import {
   ArrowRightIcon,
   CalendarPlusIcon,
+  ChatsCircleIcon,
   FileArrowUpIcon
 } from "@phosphor-icons/react";
 import { useSchedulePresetLabel } from "./useSchedulePresetLabel";
@@ -25,6 +26,7 @@ interface Props {
   onUploadFile: () => void;
   onSchedule: (time: Date) => void;
   onScheduleCustom: () => void;
+  onCreateThread?: () => void;
 }
 
 export const ComposerPlusMenu = observer(
@@ -33,7 +35,8 @@ export const ComposerPlusMenu = observer(
     canAttachFiles,
     onUploadFile,
     onSchedule,
-    onScheduleCustom
+    onScheduleCustom,
+    onCreateThread
   }: Props) => {
     const app = useAppStore();
     const { t } = useTranslation("chat");
@@ -50,6 +53,14 @@ export const ComposerPlusMenu = observer(
               startDecorator={<FileArrowUpIcon weight="fill" />}
             >
               {t("scheduledMessages.uploadFile")}
+            </ContextItem>
+          )}
+          {onCreateThread && (
+            <ContextItem
+              onClick={onCreateThread}
+              startDecorator={<ChatsCircleIcon weight="fill" />}
+            >
+              {t("threads.create")}
             </ContextItem>
           )}
           <ContextSubmenu

@@ -1,3 +1,4 @@
+import { isCroppedByServer } from "@utils/jxl";
 import { observer } from "mobx-react-lite";
 import { useAppStore } from "@hooks/useStores";
 import { useModal } from "@contexts/Modal.context";
@@ -150,7 +151,7 @@ export const ExpressionEditor = observer(({ expression, file }: Props) => {
     formData.append("name", finalName);
     formData.append("type", expression.type.toString());
     if (expression.spaceId) formData.append("spaceId", expression.spaceId);
-    if (file.type === "image/gif")
+    if (isCroppedByServer(expressionFile))
       formData.append("crop", JSON.stringify(croppedAreaPixels));
 
     createExpression(formData);

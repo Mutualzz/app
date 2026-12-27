@@ -1,3 +1,4 @@
+import { imageExtensions } from "@utils/jxl";
 import { observer } from "mobx-react-lite";
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
@@ -170,10 +171,7 @@ const GroupDMChannelInfo = observer(
             </Stack>
           </Stack>
         ) : (
-          <FileUploader
-            types={["png", "gif", "webp", "jpeg", "jpg"]}
-            handleChange={onUpload}
-          >
+          <FileUploader types={imageExtensions()} handleChange={onUpload}>
             <Stack
               alignItems="center"
               justifyContent="center"

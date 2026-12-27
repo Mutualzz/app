@@ -2,6 +2,7 @@ import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { UserAvatar } from "@components/User/UserAvatar";
 import {
+  nameClipCss,
   resolveNameStyle,
   UserDisplayName
 } from "@components/User/UserDisplayName";
@@ -63,6 +64,7 @@ const IncomingCallContent = observer(({ channelId }: Props) => {
             fontWeight="bold"
             overflow="hidden"
             textOverflow="ellipsis"
+            css={nameClipCss}
             whiteSpace="nowrap"
           >
             <UserDisplayName

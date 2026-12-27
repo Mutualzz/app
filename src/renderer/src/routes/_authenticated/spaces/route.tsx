@@ -15,7 +15,8 @@ import {
 import { PanelResizeBar } from "@components/PanelResizeBar";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
-import { NsfwLockedNotice } from "@renderer/components/NsfwLockedNotice";
+import { NsfwLockedNotice } from "@components/NsfwLockedNotice";
+import { useSpaceOnboardingGate } from "@components/SpaceOnboarding/useSpaceOnboarding";
 
 export const Route = createFileRoute("/_authenticated/spaces")({
   component: observer(RouteComponent)
@@ -34,6 +35,7 @@ function RouteComponent() {
   const activeSpace = app.spaces.active;
   const isSpaceLockedDown = activeSpace?.isInLockdown ?? false;
   const isSpaceNsfwLocked = activeSpace?.isNsfwLocked ?? false;
+  const { show: isOnboarding } = useSpaceOnboardingGate(activeSpace);
 
   useEffect(() => {
     if (app.mode !== "spaces") app.setMode("spaces");
@@ -59,43 +61,56 @@ function RouteComponent() {
 
   return (
     <Stack width="100%" height="100%" direction="row">
-      <Paper
-        surfaceRole="chrome"
-        variant="plain"
-        elevation={app.settings?.preferEmbossed ? 1 : 0}
-        position="relative"
-        width={app.channelListWidth}
-        minWidth={MIN_WIDTH}
-        maxWidth={MAX_WIDTH}
-        direction="column"
-        flexShrink={0}
-        height="100%"
-      >
-        <Stack flex={1} minHeight={0} direction="row">
+      {isOnboarding ? (
+        <Paper
+          surfaceRole="chrome"
+          variant="plain"
+          elevation={app.settings?.preferEmbossed ? 1 : 0}
+          direction="column"
+          flexShrink={0}
+          height="100%"
+        >
           <SpacesSidebar />
-          <Stack
-            position="relative"
-            flex={1}
-            minWidth={0}
-            height="100%"
-            direction="row"
-          >
-            {isSpaceNsfwLocked ? <Stack flex={1} /> : <ChannelList />}
-            <PanelResizeBar
-              edge="right"
-              width={app.channelListWidth}
-              onResize={(width) => app.setChannelListWidth(width)}
-              onReset={() => app.resetChannelListWidth()}
-              disabled={isSpaceLockedDown}
-            />
-            {activeSpace && (
-              <SpaceLockdownOverlay space={activeSpace} showMessage={false} />
-            )}
+        </Paper>
+      ) : (
+        <Paper
+          surfaceRole="chrome"
+          variant="plain"
+          elevation={app.settings?.preferEmbossed ? 1 : 0}
+          position="relative"
+          width={app.channelListWidth}
+          minWidth={MIN_WIDTH}
+          maxWidth={MAX_WIDTH}
+          direction="column"
+          flexShrink={0}
+          height="100%"
+        >
+          <Stack flex={1} minHeight={0} direction="row">
+            <SpacesSidebar />
+            <Stack
+              position="relative"
+              flex={1}
+              minWidth={0}
+              height="100%"
+              direction="row"
+            >
+              {isSpaceNsfwLocked ? <Stack flex={1} /> : <ChannelList />}
+              <PanelResizeBar
+                edge="right"
+                width={app.channelListWidth}
+                onResize={(width) => app.setChannelListWidth(width)}
+                onReset={() => app.resetChannelListWidth()}
+                disabled={isSpaceLockedDown}
+              />
+              {activeSpace && (
+                <SpaceLockdownOverlay space={activeSpace} showMessage={false} />
+              )}
+            </Stack>
           </Stack>
-        </Stack>
 
-        <UserBar />
-      </Paper>
+          <UserBar />
+        </Paper>
+      )}
 
       <Stack height="100%" width="100%" minWidth={0} position="relative">
         {isSpaceNsfwLocked ? <NsfwLockedNotice kind="space" /> : <Outlet />}

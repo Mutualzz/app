@@ -13,7 +13,7 @@ import type {
   OverlayVoiceAvatarSize,
   OverlayVoiceMembersFilter,
   OverlayVoiceNameDisplay
-} from "@renderer/overlay/types";
+} from "@overlay/types";
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { normalizeKeyboardShortcut } from "@utils/keyboardShortcuts";
 import {

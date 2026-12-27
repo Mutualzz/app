@@ -1,6 +1,6 @@
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { ChannelName } from "@components/Channel/ChannelName";
-import { ChannelIcon } from "@components/Channel/ChannelIcon";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { useAppStore } from "@hooks/useStores";
 import { type Snowflake } from "@mutualzz/types";
 import { dynamicElevation } from "@mutualzz/ui-core";
@@ -174,7 +174,7 @@ export const ChannelPicker = observer(
             boxShadow="none !important"
           >
             <Stack spacing={1.25} alignItems="center">
-              <ChannelIcon type={channel.type} />
+              <ChannelEntityIcon channel={channel} />
               <Typography level="body-sm" fontWeight={600}>
                 <ChannelName name={channel.name} spaceId={channel.spaceId} />
               </Typography>

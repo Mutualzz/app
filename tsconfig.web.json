@@ -18,7 +18,7 @@
       ],
       "@assets": ["./src/renderer/src/assets"],
       "@assets/*": ["./src/renderer/src/assets/*"],
-      "@app-types": ["./src/renderer/src/types/index.d.ts"],
+      "@app-types": ["./src/renderer/src/types/index.ts"],
       "@app-types/*": ["./src/renderer/src/types/*"],
       "@components/*": ["./src/renderer/src/components/*"],
       "@contexts/*": ["./src/renderer/src/contexts/*"],
@@ -26,8 +26,14 @@
       "@logger": ["./src/renderer/src/Logger.ts"],
       "@seo": ["./src/renderer/src/seo.ts"],
       "@stores/*": ["./src/renderer/src/stores/*"],
+      "@utils": ["./src/renderer/src/utils"],
       "@utils/*": ["./src/renderer/src/utils/*"],
-      "@storages/*": ["./src/renderer/src/storages/*"]
+      "@storages/*": ["./src/renderer/src/storages/*"],
+      "@i18n": ["./src/renderer/src/i18n"],
+      "@i18n/*": ["./src/renderer/src/i18n/*"],
+      "@presence": ["./src/renderer/src/presence"],
+      "@presence/*": ["./src/renderer/src/presence/*"],
+      "@overlay/*": ["./src/renderer/src/overlay/*"]
     }
   }
 }

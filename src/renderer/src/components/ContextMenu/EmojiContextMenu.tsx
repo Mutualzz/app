@@ -1,9 +1,9 @@
 import { ContextMenu } from "@components/ContextMenu";
 import { ContextItem } from "@components/ContextItem";
 import { useAppStore } from "@hooks/useStores";
-import type { SkinTone } from "@renderer/utils/emojis/emojiSprite";
-import { getSpriteStyle } from "@renderer/utils/emojis/emojiSprite";
-import type { PickerEmoji } from "@renderer/utils/emojis/emojiPickerData";
+import type { SkinTone } from "@utils/emojis/emojiSprite";
+import { getSpriteStyle } from "@utils/emojis/emojiSprite";
+import type { PickerEmoji } from "@utils/emojis/emojiPickerData";
 import { observer } from "mobx-react-lite";
 import { Divider, Stack, Typography } from "@mutualzz/ui-web";
 import styled from "@emotion/styled";

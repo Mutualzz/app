@@ -9,6 +9,7 @@ import { CategoryCreateModal } from "../Channel/Category/CategoryCreateModal";
 import { ChannelCreateModal } from "../Channel/ChannelCreateModal";
 import { generateMenuIDs } from "@contexts/ContextMenu.context";
 import { ContextItem } from "@components/ContextItem";
+import { ShowAllChannelsItems } from "./ChannelFollowItems";
 import {
   ClipboardIcon,
   HashIcon,
@@ -34,6 +35,8 @@ export const ChannelListContextMenu = observer(({ space }: Props) => {
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       key={space.id}
     >
+      <ShowAllChannelsItems space={space} />
+      {(canManageChannels || canInvite) && <Divider css={{ opacity: 0.5 }} />}
       {canManageChannels && (
         <>
           <ContextItem

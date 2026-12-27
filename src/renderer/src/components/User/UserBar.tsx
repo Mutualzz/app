@@ -32,7 +32,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Tooltip } from "@components/Tooltip";
 import { useTranslation } from "react-i18next";
 import { NoiseSuppressionPopover } from "@components/User/NoiseSuppressionPopover";
-import { useVoiceControls } from "@renderer/hooks/useVoiceControls";
+import { useVoiceControls } from "@hooks/useVoiceControls";
 
 export const UserBar = observer(() => {
   const app = useAppStore();
@@ -507,6 +507,7 @@ export const UserBar = observer(() => {
 
           <Tooltip placement="top" content={t("voice.controls.settings")}>
             <IconButton
+              data-tour="settings"
               onClick={() => openModal("user-settings", <UserSettingsModal />)}
               variant="plain"
             >

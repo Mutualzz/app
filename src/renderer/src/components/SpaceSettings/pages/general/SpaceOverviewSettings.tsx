@@ -1,22 +1,31 @@
+import { imageExtensions } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { SettingsToggleRow } from "@components/UserSettings/SettingsField";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
-import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { SpaceIcon } from "@components/Space/SpaceIcon";
+import { ChannelName } from "@components/Channel/ChannelName";
+import { systemChannelFlags as systemChannelFlagBits } from "@mutualzz/bitfield";
 import { useAppStore } from "@hooks/useStores";
 import { FileUploader } from "@mateie/react-drag-drop-files";
-import type { APISpace, HttpException } from "@mutualzz/types";
+import {
+  type APISpace,
+  DEFAULT_NOTIFICATION_LEVEL,
+  type HttpException,
+  NotificationLevel
+} from "@mutualzz/types";
+import { RadioCard } from "@components/RadioCard";
 import {
   Button,
   Divider,
   Input,
+  Option,
+  Select,
   Slider,
   Stack,
   Typography,
   useTheme
 } from "@mutualzz/ui-web";
 import { SpaceProfileField } from "./profile/SpaceProfileField";
-import { SpaceLanguageField } from "./profile/SpaceLanguageField";
 import { IconButton } from "@components/IconButton";
 import type { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
@@ -36,6 +45,8 @@ interface Props {
   space: Space;
 }
 
+const NO_SYSTEM_CHANNEL = "none";
+
 export const SpaceOverviewSettings = observer(({ space }: Props) => {
   const { t } = useTranslation("space");
   const { t: tCommon } = useTranslation("common");
@@ -44,8 +55,13 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
   const { theme } = useTheme();
 
   const [name, setName] = useState(space.name);
-  const [description, setDescription] = useState(space.description ?? "");
-  const [locale, setLocale] = useState(space.locale);
+  const [systemChannelId, setSystemChannelId] = useState(space.systemChannelId);
+  const [systemChannelFlags, setSystemChannelFlags] = useState(
+    space.systemChannelFlags
+  );
+  const [defaultNotificationLevel, setDefaultNotificationLevel] = useState(
+    space.defaultNotificationLevel
+  );
 
   const [imageFile, setImageFile] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -60,10 +76,25 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
 
   const hasChanges =
     name.trim() !== space.name ||
-    (description ?? "") !== (space.description ?? "") ||
     imageFile !== null ||
     removeIcon ||
-    locale !== space.locale;
+    systemChannelId !== space.systemChannelId ||
+    systemChannelFlags !== space.systemChannelFlags ||
+    defaultNotificationLevel !== space.defaultNotificationLevel;
+
+  const textChannels = space.channels.filter(
+    (channel) => channel.isTextChannel
+  );
+
+  const isFlagOn = (flag: keyof typeof systemChannelFlagBits) =>
+    (systemChannelFlags & systemChannelFlagBits[flag]) !== 0;
+
+  const setFlag = (flag: keyof typeof systemChannelFlagBits, on: boolean) =>
+    setSystemChannelFlags((current) =>
+      on
+        ? current | systemChannelFlagBits[flag]
+        : current & ~systemChannelFlagBits[flag]
+    );
 
   const onClearImage = () => {
     setImageFile(null);
@@ -78,7 +109,6 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
     mutationFn: () => {
       const formData = new FormData();
       formData.append("name", name.trim());
-      formData.append("description", description);
 
       if (removeIcon) {
         formData.append("icon", "");
@@ -91,15 +121,28 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
           formData.append("crop", JSON.stringify(croppedAreaPixels));
       }
 
-      if (locale !== space.locale) formData.append("locale", locale ?? "");
+      if (systemChannelId !== space.systemChannelId)
+        formData.append("systemChannelId", systemChannelId ?? "");
+
+      if (systemChannelFlags !== space.systemChannelFlags)
+        formData.append("systemChannelFlags", String(systemChannelFlags));
+
+      if (defaultNotificationLevel !== space.defaultNotificationLevel)
+        formData.append(
+          "defaultNotificationLevel",
+          String(defaultNotificationLevel)
+        );
 
       return app.rest.patchFormData<APISpace>(`/spaces/${space.id}`, formData);
     },
     onSuccess: (updated) => {
       space.update(updated);
       setName(updated.name);
-      setDescription(updated.description ?? "");
-      setLocale(updated.locale ?? null);
+      setSystemChannelId(updated.systemChannelId ?? null);
+      setSystemChannelFlags(updated.systemChannelFlags ?? 0);
+      setDefaultNotificationLevel(
+        updated.defaultNotificationLevel ?? DEFAULT_NOTIFICATION_LEVEL
+      );
       onClearImage();
       setRemoveIcon(false);
       setError(null);
@@ -129,8 +172,9 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
 
   const resetOverview = () => {
     setName(space.name);
-    setDescription(space.description ?? "");
-    setLocale(space.locale);
+    setSystemChannelId(space.systemChannelId);
+    setSystemChannelFlags(space.systemChannelFlags);
+    setDefaultNotificationLevel(space.defaultNotificationLevel);
     onClearImage();
     setRemoveIcon(false);
     setError(null);
@@ -262,10 +306,7 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
               </Button>
             </>
           ) : (
-            <FileUploader
-              types={["png", "gif", "webp", "jpeg", "jpg"]}
-              handleChange={onUpload}
-            >
+            <FileUploader types={imageExtensions()} handleChange={onUpload}>
               <Stack
                 position="relative"
                 css={{ cursor: "pointer" }}
@@ -323,33 +364,80 @@ export const SpaceOverviewSettings = observer(({ space }: Props) => {
       </Stack>
     </SpaceProfileField>,
 
-    <SpaceProfileField key="description" label={t("profile.description")}>
-      <MarkdownInput
-        value={description}
-        onChange={(val) => setDescription(val)}
-        disabled={saving}
-        placeholder={t("profile.descriptionPlaceholder")}
-        emoticons={false}
-        emojiPicker={false}
-        gifPicker={false}
-        timestampPicker={false}
-        stickerPicker={false}
-        mentions={false}
-        css={{
-          minHeight: 80,
-          padding: theme.spacing(1),
-          borderRadius: 8,
-          alignItems: "flex-start"
-        }}
-      />
+    <SpaceProfileField
+      key="systemMessages"
+      label={t("systemMessages.channel")}
+      description={t("systemMessages.channelDescription")}
+    >
+      <Stack direction="column" spacing={2}>
+        <Select
+          color="neutral"
+          value={systemChannelId ?? NO_SYSTEM_CHANNEL}
+          disabled={saving}
+          onValueChange={(value) =>
+            setSystemChannelId(
+              value === NO_SYSTEM_CHANNEL ? null : String(value)
+            )
+          }
+        >
+          <Option value={NO_SYSTEM_CHANNEL}>{t("systemMessages.none")}</Option>
+          {textChannels.map((channel) => (
+            <Option key={channel.id} value={channel.id}>
+              <ChannelName
+                prefix="#"
+                name={channel.name}
+                spaceId={channel.spaceId}
+              />
+            </Option>
+          ))}
+        </Select>
+        <SettingsToggleRow
+          title={t("systemMessages.joinMessages")}
+          checked={!isFlagOn("SuppressJoinNotifications")}
+          disabled={saving || !systemChannelId}
+          onChange={(checked) => setFlag("SuppressJoinNotifications", !checked)}
+        />
+        <SettingsToggleRow
+          title={t("systemMessages.waveButton")}
+          description={t("systemMessages.waveButtonDescription")}
+          checked={!isFlagOn("SuppressJoinNotificationReplies")}
+          disabled={
+            saving || !systemChannelId || isFlagOn("SuppressJoinNotifications")
+          }
+          onChange={(checked) =>
+            setFlag("SuppressJoinNotificationReplies", !checked)
+          }
+        />
+      </Stack>
     </SpaceProfileField>,
 
-    <SpaceLanguageField
-      key="language"
-      locale={locale}
-      onChange={setLocale}
-      disabled={saving}
-    />
+    <SpaceProfileField
+      key="defaultNotifications"
+      label={t("defaultNotifications.title")}
+      description={t("defaultNotifications.description")}
+    >
+      <Stack
+        direction="column"
+        spacing={1.25}
+        role="radiogroup"
+        aria-label={t("defaultNotifications.title")}
+      >
+        <RadioCard
+          selected={defaultNotificationLevel === NotificationLevel.All}
+          disabled={saving}
+          onSelect={() => setDefaultNotificationLevel(NotificationLevel.All)}
+          title={t("defaultNotifications.all")}
+        />
+        <RadioCard
+          selected={defaultNotificationLevel === NotificationLevel.Mentions}
+          disabled={saving}
+          onSelect={() =>
+            setDefaultNotificationLevel(NotificationLevel.Mentions)
+          }
+          title={t("defaultNotifications.mentions")}
+        />
+      </Stack>
+    </SpaceProfileField>
   ];
 
   return (

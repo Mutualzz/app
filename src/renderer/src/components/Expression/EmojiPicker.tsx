@@ -24,13 +24,13 @@ import {
   PICKER_CATEGORIES,
   type PickerEmoji,
   searchEmojis
-} from "@renderer/utils/emojis/emojiPickerData";
+} from "@utils/emojis/emojiPickerData";
 import {
   getSpriteStyle,
   SKIN_TONE_MODIFIERS,
   type SkinTone
-} from "@renderer/utils/emojis/emojiSprite";
-import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
+} from "@utils/emojis/emojiSprite";
+import { useRecentEmojis } from "@hooks/useRecentEmojis";
 import { useTopExpressions } from "@hooks/useTopExpressions";
 import { ExpressionType } from "@mutualzz/types";
 import { pickerCategoryKeys } from "@mutualzz/i18n";

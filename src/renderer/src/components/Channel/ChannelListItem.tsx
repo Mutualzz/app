@@ -4,7 +4,6 @@ import { useDroppable, type DraggableAttributes } from "@dnd-kit/core";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 import { useAppStore } from "@hooks/useStores";
 import {
-  Avatar,
   type PaperProps,
   IconSlot,
   Stack,
@@ -17,7 +16,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { ChannelCreateModal } from "./ChannelCreateModal";
-import { ChannelIcon } from "./ChannelIcon";
+import { ChannelEntityIcon } from "./ChannelEntityIcon";
 import { ChannelType } from "@mutualzz/types";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { ChannelMemberItem } from "@components/Channel/ChannelMemberItem";
@@ -216,26 +215,20 @@ export const ChannelListItem = observer(
                     <LockIcon weight="fill" />
                   </IconSlot>
                 ) : (
-                  <>
-                    {channel.icon && channel.iconUrl ? (
-                      <Avatar
-                        src={channel.iconUrl}
-                        size={16}
-                        shape={
-                          channel.flags.has("RoundedIcon") ? "circle" : "square"
-                        }
-                      />
-                    ) : (
-                      <IconSlot size={16}>
-                        <ChannelIcon
-                          voiceActive={isActiveVoiceChannel}
-                          type={channel.type}
-                        />
-                      </IconSlot>
-                    )}
-                  </>
+                  <IconSlot size={16}>
+                    <ChannelEntityIcon
+                      channel={channel}
+                      voiceActive={isActiveVoiceChannel}
+                    />
+                  </IconSlot>
                 )}
               </>
+            )}
+
+            {isCategory && (channel.iconEmoji || channel.iconUrl) && (
+              <IconSlot size={14}>
+                <ChannelEntityIcon channel={channel} />
+              </IconSlot>
             )}
 
             <Typography

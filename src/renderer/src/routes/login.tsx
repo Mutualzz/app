@@ -26,11 +26,8 @@ import i18n from "../i18n";
 import { useModal } from "@contexts/Modal.context";
 import { SuccessForgotSent } from "@components/Modals/SuccessForgotSent";
 import { isElectron, openExternalLink } from "@utils/index";
-import { Button } from "@renderer/components/Button";
-import {
-  type OAuthStart,
-  rememberOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+import { Button } from "@components/Button";
+import { type OAuthStart, rememberOAuthVerifier } from "@utils/oauthVerifier";
 
 export const Route = createFileRoute("/login")({
   component: observer(Login),

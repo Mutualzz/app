@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import { Tooltip } from "@components/Tooltip";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { useAppStore } from "@hooks/useStores";
@@ -20,7 +21,7 @@ export const roleIconSource = (role: Role) => {
   const emojiData = getEmoji(role.unicodeEmoji);
   if (!emojiData) return null;
 
-  return `${TWEMOJI_URL}/${emojiData.hexcode.toLowerCase()}.svg`;
+  return `${TWEMOJI_URL}/${twemojiFileName(emojiData.hexcode)}.svg`;
 };
 
 export const RoleIcon = observer(

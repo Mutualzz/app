@@ -40,7 +40,7 @@ import {
   DISCORD_IMPORT_GUILD_EVENT,
   rememberDiscordImportStart,
   takePendingDiscordImportGuild
-} from "@renderer/utils/discordImportReturn";
+} from "@utils/discordImportReturn";
 import type { DiscordImportResult } from "@stores/Gateway.store";
 import { Invite } from "@stores/objects/Invite";
 import { useMutation } from "@tanstack/react-query";
@@ -50,10 +50,7 @@ import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  type OAuthStart,
-  rememberOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+import { type OAuthStart, rememberOAuthVerifier } from "@utils/oauthVerifier";
 
 interface PreviewChannel {
   id: string;

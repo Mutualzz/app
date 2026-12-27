@@ -8,7 +8,7 @@ import {
 } from "@components/UserSettings/SettingsField";
 import { useTranslation } from "react-i18next";
 import { SpeakerHighIcon } from "@phosphor-icons/react";
-import type { SoundToggleId } from "@renderer/utils/soundToggles";
+import type { SoundToggleId } from "@utils/soundToggles";
 
 interface Props {
   section: "alerts" | "sounds";

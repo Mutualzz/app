@@ -12,7 +12,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useAppStore } from "@hooks/useStores";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { StaffUserSetPasswordConfirm } from "@renderer/components/Modals/StaffUserSetPasswordConfirm";
+import { StaffUserSetPasswordConfirm } from "@components/Modals/StaffUserSetPasswordConfirm";
 
 interface Props {
   user: APIPrivateUser;

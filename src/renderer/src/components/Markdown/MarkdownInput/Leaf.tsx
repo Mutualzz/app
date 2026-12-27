@@ -3,7 +3,7 @@ import { Typography, useTheme } from "@mutualzz/ui-web";
 import type { ColorLike } from "@mutualzz/ui-core";
 import type { RenderLeafProps } from "slate-react";
 import { type DisplayNameEffect } from "@mutualzz/types";
-import { getDisplayNameCss } from "@renderer/components/Profile/shared/ProfileDisplayName";
+import { getDisplayNameCss } from "@components/Profile/shared/ProfileDisplayName";
 
 export const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
   const { theme } = useTheme();

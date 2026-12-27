@@ -32,13 +32,13 @@ import {
   removeCustomGame,
   renameCustomGame,
   type GameCatalogEntry
-} from "@renderer/presence/gameCatalog";
+} from "@presence/gameCatalog";
 import {
   buildIgdbIconUrl,
   cacheCustomIconImageId,
   getCachedCustomIconImageId,
   resolveBuiltinIconUrl
-} from "@renderer/presence/gameIcon";
+} from "@presence/gameIcon";
 import {
   getGamePreference,
   isGameShared,
@@ -46,10 +46,10 @@ import {
   setGameOverlay,
   setGameShare,
   touchGamePlayed
-} from "@renderer/presence/gamePreferences";
+} from "@presence/gamePreferences";
 import { isElectron } from "@utils/index";
 import { isOverlaySupported } from "@utils/overlay";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

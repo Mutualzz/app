@@ -5,13 +5,14 @@ import {
   Stack,
   Typography
 } from "@mutualzz/ui-web";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 type InputWithLabelProps = Exclude<InputProps, { type: DateTimeType }> & {
   name: string;
   description?: ReactNode;
   label?: ReactNode;
   apiError?: ReactNode;
+  ref?: Ref<HTMLInputElement>;
 };
 
 export const InputWithLabel = ({

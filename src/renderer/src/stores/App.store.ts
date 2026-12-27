@@ -38,7 +38,7 @@ import { CallStageStore } from "@stores/CallStage.store";
 import type { CallPlayerCorner } from "@components/Call/player/callPlayer.utils";
 import { SoundStore } from "@stores/Sound.store";
 import { webTokenStorage } from "@storages/webTokenStorage";
-import type { TokenStorage } from "@renderer/types";
+import type { TokenStorage } from "@app-types";
 import { electronTokenStorage } from "@storages/electronTokenStorage";
 import { RelationshipStore } from "@stores/Relationship.store";
 import { ProfileStore } from "@stores/Profile.store";
@@ -49,6 +49,7 @@ import { AnnouncerStore } from "@stores/Announcer.store";
 import type { Message } from "@stores/objects/Message";
 import { PostStore } from "@stores/Post.store";
 import { SpaceNotificationSettingsStore } from "@stores/SpaceNotificationSettings.store";
+import { SpaceChannelFollowsStore } from "@stores/SpaceChannelFollows.store";
 import { BridgeChatStore } from "@stores/BridgeChat.store";
 import {
   normalizeKeyboardShortcut,
@@ -67,11 +68,11 @@ import {
 } from "@mutualzz/client";
 import { toast } from "react-toastify";
 import type { InboxTab } from "@components/NotificationCenter/InboxParts";
-import type { OverlaySettings } from "@renderer/overlay/types";
+import type { OverlaySettings } from "@overlay/types";
 import { DEFAULT_OVERLAY_SETTINGS } from "@utils/overlay";
 import { DesktopNotificationStore } from "./DesktopNotification.store";
 import type { FetchedSpaceMember } from "./SpaceMember.store";
-import { isNewerVersion } from "@renderer/utils/isNewerVersion";
+import { isNewerVersion } from "@utils/isNewerVersion";
 
 const MEMBER_SWEEP_INTERVAL_MS = 5 * 60_000;
 const MUTUAL_SEARCH_DEBOUNCE_MS = 250;
@@ -122,6 +123,7 @@ export class AppStore {
   mode: AppMode | null = null;
   readStates = new ReadStateStore(this);
   spaceNotifications = new SpaceNotificationSettingsStore(this);
+  channelFollows = new SpaceChannelFollowsStore(this);
   joiningSpace?: APISpacePartial | null = null;
   joiningInviteCode?: string | null = null;
   onboardingSpaceId: string | null = null;
@@ -168,6 +170,7 @@ export class AppStore {
   private memberSweepTimer: ReturnType<typeof setInterval> | null = null;
   private mutualSearchTimer: ReturnType<typeof setTimeout> | null = null;
   mutualMemberSearchVersion = 0;
+  inboxRequestedTab: InboxTab | null = null;
   private readonly logger = new Logger({
     tag: "AppStore"
   });
@@ -416,8 +419,6 @@ export class AppStore {
     this.replyMention = val;
   }
 
-  inboxRequestedTab: InboxTab | null = null;
-
   openInbox(tab: InboxTab) {
     this.inboxRequestedTab = tab;
   }
@@ -646,6 +647,7 @@ export class AppStore {
       this.navigation.clear();
       this.spaces.clear();
       this.spaceNotifications.clear();
+      this.channelFollows.clear();
       this.bookmarks.clear();
       this.linkResolver.clear();
       this.reminders.clear();

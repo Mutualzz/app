@@ -10,6 +10,7 @@ import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import {
   AlarmIcon,
   BellIcon,
+  CalendarStarIcon,
   CompassIcon,
   PaperPlaneTiltIcon,
   PlanetIcon,
@@ -36,9 +37,12 @@ import {
   childSafetyAlertText,
   safetyNotificationText,
   cosmeticRemovedText,
+  spaceEventStartedText,
   spaceNotificationText,
   themeFontRemovedText
 } from "./spaceNotificationText";
+import { SpaceEventsModal } from "@components/SpaceEvents/SpaceEventsModal";
+import { useModal } from "@contexts/Modal.context";
 
 const EntryRow = styled("div")(({ theme }) => ({
   display: "flex",
@@ -105,6 +109,7 @@ const NotificationEntry = observer(
     const { t, i18n } = useTranslation("common");
     const navigate = useNavigate();
     const jumpTo = useJumpToMessage();
+    const { openModal } = useModal();
 
     const location = notification.channelId
       ? channelLocationLabel(app.channels.get(notification.channelId), t)
@@ -202,6 +207,30 @@ const NotificationEntry = observer(
             text: spaceNotificationText(notification, i18n.t),
             onOpen: () => navigate({ to: "/staff/discovery" })
           };
+        case "space_event_started": {
+          const { spaceId, eventId } = notification.data;
+          const space = spaceId ? app.spaces.get(spaceId) : undefined;
+          return {
+            leading: (
+              <IconBubble>
+                <CalendarStarIcon weight="fill" />
+              </IconBubble>
+            ),
+            text: spaceEventStartedText(notification, i18n.t),
+            onOpen: space
+              ? () => {
+                  navigate({
+                    to: "/spaces/$spaceId",
+                    params: { spaceId: space.id }
+                  });
+                  openModal(
+                    "space-events",
+                    <SpaceEventsModal space={space} initialEventId={eventId} />
+                  );
+                }
+              : undefined
+          };
+        }
         case "theme_font_removed":
           return {
             leading: (

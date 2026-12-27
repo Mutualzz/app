@@ -163,6 +163,14 @@ export const StaffUserInfoSection = ({ user, onUpdated }: Props) => {
           value={dayjs(user.createdAt).format("MMM D, YYYY h:mm A")}
         />
         <DetailRow
+          label={t("user.info.ageVerified")}
+          value={
+            user.ageVerifiedAt
+              ? dayjs(user.ageVerifiedAt).format("MMM D, YYYY h:mm A")
+              : t("user.info.no")
+          }
+        />
+        <DetailRow
           label={t("user.info.lastSeen")}
           value={
             user.lastSeenAt

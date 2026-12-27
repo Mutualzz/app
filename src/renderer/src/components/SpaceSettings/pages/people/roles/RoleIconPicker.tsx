@@ -1,3 +1,5 @@
+import { imageExtensions } from "@utils/jxl";
+import { twemojiFileName } from "@mutualzz/client";
 import { EmojiPicker } from "@components/Expression/EmojiPicker";
 import { roleIconSource } from "@components/Role/RoleIcon";
 import { SettingsCard } from "@components/Settings/SettingsCard";
@@ -82,7 +84,7 @@ export const RoleIconPicker = observer(
       onChange({
         type: "unicode",
         emoji: selected.emoji,
-        previewUrl: `${TWEMOJI_URL}/${selected.hexcode.toLowerCase()}.svg`
+        previewUrl: `${TWEMOJI_URL}/${twemojiFileName(selected.hexcode)}.svg`
       });
       setPickerOpen(false);
     };
@@ -123,7 +125,7 @@ export const RoleIconPicker = observer(
           </Box>
           <Stack direction="row" spacing={1.5} flexWrap="wrap">
             <FileUploader
-              types={["png", "gif", "webp", "jpeg", "jpg"]}
+              types={imageExtensions()}
               handleChange={handleUpload}
               disabled={disabled}
             >

@@ -5,8 +5,9 @@ import {
   SearchResultsList
 } from "@components/Channel/MessageSearchResultRow";
 import { MessageSearchResultsHeader } from "@components/Channel/MessageSearchResultsHeader";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { useAppStore } from "@hooks/useStores";
-import type { APIMessage } from "@mutualzz/types";
+import type { APIMessage, Snowflake } from "@mutualzz/types";
 import { isMessageSearchQueryReady } from "@mutualzz/validators";
 import { IconSlot, Stack, Typography } from "@mutualzz/ui-web";
 import type { Space } from "@stores/objects/Space";
@@ -62,6 +63,30 @@ function groupMessagesByChannel(messages: APIMessage[]) {
 
   return groups;
 }
+
+const SearchGroupIcon = observer(
+  ({ channelId, size }: { channelId: Snowflake; size?: number }) => {
+    const app = useAppStore();
+    const channel = app.channels.get(channelId);
+    return channel && !channel.isThread ? (
+      <ChannelEntityIcon channel={channel} size={size} weight="bold" />
+    ) : (
+      <HashIcon weight="bold" size={size} />
+    );
+  }
+);
+
+const SearchGroupCategoryIcon = observer(
+  ({ channelId, size }: { channelId: Snowflake; size?: number }) => {
+    const app = useAppStore();
+    const category = app.channels.get(channelId)?.parent;
+    return category?.isCategory ? (
+      <ChannelEntityIcon channel={category} size={size} />
+    ) : (
+      <FolderIcon weight="fill" size={size} />
+    );
+  }
+);
 
 export const ChannelSearchResults = observer(
   ({ space, query, onSelect, onQueryChange }: Props) => {
@@ -147,7 +172,7 @@ export const ChannelSearchResults = observer(
                   minWidth={0}
                 >
                   <IconSlot size={14} css={{ opacity: 0.7 }}>
-                    <HashIcon weight="bold" />
+                    <SearchGroupIcon channelId={group.channelId} />
                   </IconSlot>
                   <Typography
                     level="label-sm"
@@ -169,7 +194,7 @@ export const ChannelSearchResults = observer(
                   flexShrink={0}
                 >
                   <IconSlot size={13} css={{ opacity: 0.55 }}>
-                    <FolderIcon weight="fill" />
+                    <SearchGroupCategoryIcon channelId={group.channelId} />
                   </IconSlot>
                   <Typography level="body-xs" textColor="muted">
                     {group.categoryName ? (

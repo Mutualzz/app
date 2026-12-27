@@ -125,10 +125,10 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
       placeholder,
       value,
       maxLength,
+      minHeight,
+      maxHeight,
       startContent,
-      endContent,
-
-      css
+      endContent
     },
     ref
   ) => {
@@ -709,7 +709,11 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
                 pointerEvents: "none",
                 cursor: "not-allowed"
               }),
-              ...css
+              ...((minHeight || maxHeight) && {
+                minHeight,
+                maxHeight,
+                "& > [data-slate-editor]": { alignSelf: "stretch" }
+              })
             }}
           >
             <HoverToolbar />
@@ -777,6 +781,7 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
                 gifTab={gifTab}
                 stickerTab={stickerTab}
                 timestampPicker={timestampPicker}
+                alignTop={!!minHeight}
               />
             )}
 

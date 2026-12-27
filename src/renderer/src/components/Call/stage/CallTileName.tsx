@@ -3,6 +3,7 @@ import { HeadphonesOffIcon } from "@components/icons/HeadphonesOffIcon";
 import { Paper } from "@components/Paper";
 import { Tooltip } from "@components/Tooltip";
 import {
+  nameClipCss,
   resolveNameStyle,
   UserDisplayName
 } from "@components/User/UserDisplayName";
@@ -112,6 +113,7 @@ export const CallTileName = observer(
           minWidth={0}
           overflow="hidden"
           textOverflow="ellipsis"
+          css={nameClipCss}
           whiteSpace="nowrap"
         >
           {kind === "screen"

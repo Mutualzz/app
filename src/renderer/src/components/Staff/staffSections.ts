@@ -7,6 +7,7 @@ export type StaffSection =
   | "sessions"
   | "notes"
   | "reports"
-  | "audit";
+  | "audit"
+  | "spaceLog";
 
 export { staffSectionTitleKeys, staffSectionTitleKeys as staffSectionTitles };

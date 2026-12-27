@@ -1,31 +1,32 @@
+import { useLatestRef } from "@hooks/useLatestRef";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { useTheme } from "@mutualzz/ui-web";
-import { useAppStore } from "@renderer/hooks/useStores";
-import { useVoiceControls } from "@renderer/hooks/useVoiceControls";
+import { useAppStore } from "@hooks/useStores";
+import { useVoiceControls } from "@hooks/useVoiceControls";
 import type {
   OverlayAction,
   OverlayVoiceMember,
   OverlayVoiceSnapshot
-} from "@renderer/overlay/types";
-import { type AppStore } from "@renderer/stores/App.store";
-import { isElectron } from "@renderer/utils";
-import { openChannelMessage } from "@renderer/utils/openChannelMessage";
-import { toElectronAccelerator } from "@renderer/utils/keyboardShortcuts";
+} from "@overlay/types";
+import { type AppStore } from "@stores/App.store";
+import { isElectron } from "@utils";
+import { openChannelMessage } from "@utils/openChannelMessage";
+import { toElectronAccelerator } from "@utils/keyboardShortcuts";
 import {
   buildOverlayChatSource,
   renderOverlayChatSnapshot,
   resolveOverlayChatChannel
-} from "@renderer/utils/overlayChat";
+} from "@utils/overlayChat";
 import { Snowflake } from "@mutualzz/client";
 import {
   isOverlaySupported,
   resolveOverlayAvatarUrl,
   sendOverlayToast
-} from "@renderer/utils/overlay";
+} from "@utils/overlay";
 import { useNavigate } from "@tanstack/react-router";
 import { comparer, reaction } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 const NO_VOICE_CONTROLS = {
@@ -103,8 +104,7 @@ export const OverlayBridge = observer(() => {
   const { enabled, hotkey, voiceMembers, voiceNames, voiceAvatarSize } =
     app.overlay;
 
-  const runActionRef = useRef<(action: OverlayAction) => void>(() => {});
-  runActionRef.current = (action) => {
+  const runActionRef = useLatestRef((action: OverlayAction) => {
     switch (action.type) {
       case "toggleMute":
         toggleMute();
@@ -133,7 +133,7 @@ export const OverlayBridge = observer(() => {
         return;
       }
     }
-  };
+  });
 
   useEffect(() => {
     if (!isElectron) return;
@@ -278,7 +278,7 @@ export const OverlayBridge = observer(() => {
     return window.api.overlay.onAction((action) =>
       runActionRef.current(action)
     );
-  }, []);
+  }, [runActionRef]);
 
   return null;
 });

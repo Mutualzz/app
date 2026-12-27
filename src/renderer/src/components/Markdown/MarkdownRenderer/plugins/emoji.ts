@@ -1,11 +1,29 @@
+import { twemojiFileName } from "@mutualzz/client";
 import { getEmoji } from "@utils/emojis/emojis";
 import { collapseRepeatedShortcodeColons } from "@utils/markdownToSlate";
 import { TWEMOJI_URL } from "@utils/urls";
 import shortcodeRegex from "emojibase-regex/shortcode";
+import unicodeEmojiRegex from "emojibase-regex";
 import Token from "markdown-it/lib/token.mjs";
 import type { MarkdownItAsync } from "@components/Markdown/MarkdownItAsync";
 
-const emojiRegex = new RegExp(shortcodeRegex.source, "g");
+const emojiRegex = new RegExp(
+  `(?:${shortcodeRegex.source})|(?:${unicodeEmojiRegex.source})`,
+  "g"
+);
+
+const VARIATION_SELECTOR = /\ufe0f/g;
+
+const findEmoji = (match: string) => {
+  if (match.startsWith(":") && match.endsWith(":") && match.length > 2)
+    return getEmoji(match.slice(1, -1));
+
+  return (
+    getEmoji(match) ??
+    getEmoji(match.replace(VARIATION_SELECTOR, "")) ??
+    getEmoji(`${match}\ufe0f`)
+  );
+};
 
 const UNICODE_EMOJI_BETWEEN_COLONS =
   /:((?:\p{Extended_Pictographic}|\u200d|\ufe0f)+):/gu;
@@ -28,12 +46,15 @@ function processEmojiTokens(tokens: Token[]) {
       emojiRegex.lastIndex = 0;
 
       while ((match = emojiRegex.exec(content))) {
-        if (match.index > 0 && content[match.index - 1] === "<") {
+        if (
+          match[0].startsWith(":") &&
+          match.index > 0 &&
+          content[match.index - 1] === "<"
+        ) {
           continue;
         }
 
-        const emojiName = match[0].slice(1, -1);
-        const emojiData = getEmoji(emojiName);
+        const emojiData = findEmoji(match[0]);
 
         if (emojiData) {
           if (lastIndex < match.index) {
@@ -51,7 +72,7 @@ function processEmojiTokens(tokens: Token[]) {
           );
           emojiToken.attrSet(
             "url",
-            `${TWEMOJI_URL}/${emojiData.hexcode.toLowerCase()}.svg`
+            `${TWEMOJI_URL}/${twemojiFileName(emojiData.hexcode)}.svg`
           );
           emojiToken.attrSet("unicode", emojiData.emoji);
           emojiToken.level = token.level;

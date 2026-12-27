@@ -1,3 +1,4 @@
+import { nameClipCss } from "@components/User/UserDisplayName";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
 import { PINNED_PANEL_WIDTH_PX } from "@components/Channel/ChannelPinnedPopover";
 import { useAppStore } from "@hooks/useStores";
@@ -125,7 +126,7 @@ export const MockPinnedPopout = observer(({ person }: Props) => {
                     level="label-sm"
                     weight="bold"
                     textColor={nameColor}
-                    css={singleLine}
+                    css={{ ...singleLine, ...nameClipCss }}
                   >
                     <PreviewName
                       person={person}

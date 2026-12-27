@@ -1,7 +1,7 @@
 import { Stack, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { UserItem } from "./UserItem";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import { useTranslation } from "react-i18next";
 
 export const AllTab = observer(() => {

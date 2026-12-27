@@ -2,10 +2,10 @@ import { ChannelName } from "@components/Channel/ChannelName";
 import { type Snowflake } from "@mutualzz/types";
 import { Typography } from "@mutualzz/ui-web";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
-import { ChannelIcon } from "@renderer/components/Channel/ChannelIcon";
-import { useMenu } from "@renderer/contexts/ContextMenu.context";
-import { useAppStore } from "@renderer/hooks/useStores";
-import { openChannelMessage } from "@renderer/utils/openChannelMessage";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
+import { useMenu } from "@contexts/ContextMenu.context";
+import { useAppStore } from "@hooks/useStores";
+import { openChannelMessage } from "@utils/openChannelMessage";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { type MouseEvent } from "react";
@@ -59,7 +59,7 @@ export const ChannelLink = observer(
         content={
           <>
             {visibleChannel && (
-              <ChannelIcon type={visibleChannel.type} size={14} />
+              <ChannelEntityIcon channel={visibleChannel} size={14} />
             )}
             <Typography
               lineHeight={1}

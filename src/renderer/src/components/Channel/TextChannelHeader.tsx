@@ -11,6 +11,7 @@ import {
 import { resolveWallpaperDivider } from "@mutualzz/ui-core";
 import type { Channel } from "@stores/objects/Channel";
 import { observer } from "mobx-react-lite";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { ChannelPinnedPopover } from "@components/Channel/ChannelPinnedPopover";
 import { ThreadsPopover } from "@components/Thread/ThreadsPopover";
 import { ChannelSearchPanel } from "@components/Channel/ChannelSearchPanel";
@@ -19,7 +20,6 @@ import {
   CaretRightIcon,
   ChatsCircleIcon,
   ChatTeardropTextIcon,
-  ChatsTeardropIcon,
   HashIcon,
   LockKeyIcon,
   UsersIcon
@@ -106,11 +106,7 @@ export const TextChannelHeader = observer(
                   }
                 >
                   <IconSlot size={16}>
-                    {parent.isForum ? (
-                      <ChatsTeardropIcon weight="fill" />
-                    ) : (
-                      <HashIcon />
-                    )}
+                    <ChannelEntityIcon channel={parent} />
                   </IconSlot>
                   <Typography
                     level="label-sm"
@@ -138,8 +134,8 @@ export const TextChannelHeader = observer(
                 <ChatTeardropTextIcon weight="fill" />
               ) : channel?.isThread ? (
                 <ChatsCircleIcon weight="fill" />
-              ) : channel?.isForum ? (
-                <ChatsTeardropIcon weight="fill" />
+              ) : channel ? (
+                <ChannelEntityIcon channel={channel} />
               ) : (
                 <HashIcon />
               )}

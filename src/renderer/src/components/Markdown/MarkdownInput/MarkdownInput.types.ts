@@ -1,4 +1,3 @@
-import type { CSSObject } from "@emotion/react";
 import type {
   Color,
   ColorLike,
@@ -43,6 +42,6 @@ export interface MarkdownInputProps {
 
   placeholder?: string | null;
   maxLength?: number;
-
-  css?: CSSObject;
+  minHeight?: string;
+  maxHeight?: string;
 }

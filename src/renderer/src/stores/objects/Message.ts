@@ -14,6 +14,7 @@ import type {
   APIUser,
   Snowflake
 } from "@mutualzz/types";
+import { MessageType } from "@mutualzz/types";
 import type { AppStore } from "@stores/App.store";
 import { action, makeObservable, observable } from "mobx";
 import { MessageBase } from "./MessageBase";
@@ -159,7 +160,9 @@ export class Message extends MessageBase {
 
   get canDelete() {
     return (
-      this.isMine ||
+      (this.isMine &&
+        this.type !== MessageType.MemberJoin &&
+        this.type !== MessageType.AutoModAlert) ||
       !!this.space?.members.me?.hasPermission("ManageMessages", this.channel)
     );
   }

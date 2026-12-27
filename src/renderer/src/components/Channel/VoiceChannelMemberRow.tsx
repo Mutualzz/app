@@ -1,4 +1,5 @@
 import {
+  nameClipCss,
   resolveNameStyle,
   UserDisplayName
 } from "@components/User/UserDisplayName";
@@ -111,6 +112,7 @@ export const VoiceChannelMemberRow = observer(
             whiteSpace="nowrap"
             overflow="hidden"
             textOverflow="ellipsis"
+            css={nameClipCss}
             level="label-sm"
             textColor={nameColor}
           >

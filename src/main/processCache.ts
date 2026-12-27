@@ -198,8 +198,7 @@ async function scanWindowsNamedProcesses(
     const key = name.toLowerCase();
     if (!wanted.has(key)) continue;
 
-    const isJava = /^(java|javaw)\.exe$/i.test(key);
-    const dedupeKey = isJava ? `${key}:${pid}` : key;
+    const dedupeKey = `${key}:${pid}`;
     if (seen.has(dedupeKey)) continue;
 
     seen.set(dedupeKey, {

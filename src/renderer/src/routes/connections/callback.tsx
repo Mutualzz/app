@@ -6,11 +6,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
-import { readConnectionCallback } from "@renderer/utils/connectionCallback";
-import {
-  isAppOAuthState,
-  takeOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+import { readConnectionCallback } from "@utils/connectionCallback";
+import { isAppOAuthState, takeOAuthVerifier } from "@utils/oauthVerifier";
 
 type ConnectionsCallbackSearch = Record<string, string | undefined>;
 

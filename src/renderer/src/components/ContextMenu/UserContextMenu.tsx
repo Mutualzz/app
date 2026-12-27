@@ -21,6 +21,7 @@ import { type User } from "@stores/objects/User";
 import { toast } from "react-toastify";
 import { MemberKick } from "@components/Modals/MemberKick";
 import { MemberBan } from "@components/Modals/MemberBan";
+import { MemberTimeout } from "@components/Modals/MemberTimeout";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
 import {
   ArrowLeftIcon,
@@ -93,6 +94,9 @@ export const UserContextMenu = observer(
       : false;
     const canBanMember = member
       ? (me?.canManageMember(member, "BanMembers") ?? false)
+      : false;
+    const canTimeOutMember = member
+      ? (me?.canTimeOutMember(member) ?? false)
       : false;
 
     const canMuteMembers = me?.hasPermission("MuteMembers") ?? false;
@@ -201,6 +205,24 @@ export const UserContextMenu = observer(
           `/spaces/${space.id}/members/${member.id}/voice`,
           body
         );
+      }
+    });
+
+    const { mutate: removeTimeout, isPending: removingTimeout } = useMutation({
+      mutationKey: ["member-timeout-remove", space?.id, member?.id],
+      mutationFn: async () => {
+        if (!member) return;
+        await member.updateTimeout(null);
+      },
+      onSuccess: () => {
+        toast.success(
+          tSpace("moderation.timeoutRemoved", {
+            name: member?.user?.displayName ?? member?.user?.username ?? ""
+          })
+        );
+      },
+      onError: (error: Error) => {
+        toast.error(error.message);
       }
     });
 
@@ -344,7 +366,8 @@ export const UserContextMenu = observer(
     const hasVoiceModeration =
       !!voiceState &&
       (canMuteMembers || canDeafenMembers || !!canDisconnectMembers);
-    const hasMemberModeration = !isSelf && (canKickMember || canBanMember);
+    const hasMemberModeration =
+      !isSelf && (canKickMember || canBanMember || canTimeOutMember);
 
     const openProfile = () => {
       clearMenu();
@@ -844,6 +867,36 @@ export const UserContextMenu = observer(
             {hasVoiceModeration && hasMemberModeration && (
               <Divider css={{ opacity: 0.5 }} />
             )}
+            {canTimeOutMember &&
+              (member.isTimedOut ? (
+                <ContextItem
+                  variant="plain"
+                  style={{ flex: 0 }}
+                  size="sm"
+                  color="danger"
+                  disabled={removingTimeout}
+                  onClick={() => removeTimeout()}
+                >
+                  {t("contextMenu.removeTimeout")}
+                </ContextItem>
+              ) : (
+                <ContextItem
+                  variant="plain"
+                  style={{ flex: 0 }}
+                  size="sm"
+                  color="danger"
+                  onClick={() => {
+                    openModal(
+                      `timeout-member-${member.id}`,
+                      <MemberTimeout member={member} />
+                    );
+                  }}
+                >
+                  {t("contextMenu.timeoutMember", {
+                    username: member.user?.username
+                  })}
+                </ContextItem>
+              ))}
             {!isSelf && canKickMember && (
               <ContextItem
                 variant="plain"

@@ -20,6 +20,7 @@ import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
 import { useNavigate } from "@tanstack/react-router";
 import { SpaceActionConfirm } from "@components/Modals/SpaceActionConfirm";
 import { ContextItem } from "@components/ContextItem";
+import { ShowAllChannelsItems } from "./ChannelFollowItems";
 import { useOpenExternalLink } from "@components/Link";
 import { ProfileLinkKindIcon } from "@components/Profile/shared/ProfileLinkKindIcon";
 import { spaceLinkDisplays } from "@components/Space/spaceLinks";
@@ -228,10 +229,15 @@ export const SpaceContextMenu = observer(
       </>
     );
 
+    const channelsGroup = space.members.me && (
+      <ShowAllChannelsItems space={space} />
+    );
+
     const menuGroups: ReactNode[] = [
       readGroup,
       memberGroup,
       linksGroup,
+      channelsGroup,
       settingsGroup,
       copyGroup,
       dangerGroup

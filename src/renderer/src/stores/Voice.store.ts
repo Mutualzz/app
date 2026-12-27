@@ -22,7 +22,7 @@ import type {
   VoiceServerUpdatePayload,
   VoiceStateSyncPayload,
   VoiceTarget
-} from "@renderer/types";
+} from "@app-types";
 import { makePersistable } from "mobx-persist-store";
 import { REST } from "@stores/REST.store";
 import { Logger } from "@mutualzz/logger";
@@ -52,7 +52,7 @@ import {
   createMicProcessedTrack,
   warmRnnoiseAssets
 } from "@utils/rnnoiseFilter";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { isElectron } from "@utils/index";
 import { toast } from "react-toastify";
 

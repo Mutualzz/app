@@ -6,7 +6,7 @@ import { ReminderSubmenu } from "./ReminderSubmenu";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import { generateMenuIDs, useMenu } from "@contexts/ContextMenu.context";
 import { useModal } from "@contexts/Modal.context";
-import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
+import { useRecentEmojis } from "@hooks/useRecentEmojis";
 import { useAppStore } from "@hooks/useStores";
 import { useConfirmDelete } from "@hooks/useConfirmDelete";
 import { Divider, Stack } from "@mutualzz/ui-web";
@@ -29,10 +29,10 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { isElectron } from "@renderer/utils";
+import { isElectron } from "@utils";
 import { useTranslation } from "react-i18next";
 import { buildMessageUrl } from "@utils/appUrl";
-import { isChannelPinnedMessage } from "@mutualzz/client";
+import { isSystemMessageType } from "@mutualzz/client";
 import { Fragment, type ReactNode } from "react";
 
 const EMOJI_SIZE = 24;
@@ -120,7 +120,7 @@ export const MessageContextMenu = observer(({ message }: Props) => {
     clearMenu();
   };
 
-  if (isChannelPinnedMessage(message)) {
+  if (isSystemMessageType(message.type)) {
     return (
       <ContextMenu
         elevation={app.settings?.preferEmbossed ? 5 : 1}

@@ -1,3 +1,4 @@
+import { imageExtensions } from "@utils/jxl";
 import type { AvatarUploadState } from "@components/Avatar/useAvatarUpload";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useAppStore } from "@hooks/useStores";
@@ -23,7 +24,7 @@ export const AvatarUploadCanvas = observer(({ upload }: Props) => {
   if (!upload.imageUrl)
     return (
       <FileUploader
-        types={["png", "gif", "webp", "jpeg", "jpg"]}
+        types={imageExtensions()}
         handleChange={upload.selectFile}
         required
         disabled={upload.saving}

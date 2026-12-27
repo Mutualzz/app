@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import {
   ExpressionType,
   type APITypingEmoji,
@@ -88,7 +89,7 @@ export function typingEmojiSource(slot: APITypingEmoji) {
 
   const standard = getEmoji(slot.value);
   if (standard?.hexcode)
-    return `${TWEMOJI_URL}/${standard.hexcode.toLowerCase()}.svg`;
+    return `${TWEMOJI_URL}/${twemojiFileName(standard.hexcode)}.svg`;
 
   return null;
 }

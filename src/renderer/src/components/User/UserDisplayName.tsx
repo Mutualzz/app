@@ -1,9 +1,15 @@
 import { getDisplayNameCss } from "@components/Profile/shared/ProfileDisplayName";
 import { useGoogleFont } from "@hooks/useGoogleFont";
 import type { APIDisplayNameStyle } from "@mutualzz/types";
+import type { CSSObject } from "@emotion/react";
 import { useTheme } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
+
+export const nameClipCss: CSSObject = {
+  paddingBlock: "0.35em",
+  marginBlock: "-0.35em"
+};
 
 interface NameStyleSource {
   displayNameStyle?: APIDisplayNameStyle | null;

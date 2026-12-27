@@ -46,8 +46,7 @@ const STORE_FIELDS: Record<string, Record<string, FieldKind>> = {
     disabledMusicApps: "array"
   },
   SpaceStore: {
-    mostRecentSpaceId: "nullableString",
-    sidebarTabBySpace: "object"
+    mostRecentSpaceId: "nullableString"
   },
   ChannelStore: {
     collapsedCategories: "object"

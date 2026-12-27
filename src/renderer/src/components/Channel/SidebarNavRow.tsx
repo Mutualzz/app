@@ -8,6 +8,8 @@ interface Props {
   label: string;
   active: boolean;
   unread?: boolean;
+  dimmed?: boolean;
+  trailing?: ReactNode;
   onClick: () => void;
 }
 
@@ -16,6 +18,8 @@ export const SidebarNavRow = ({
   label,
   active,
   unread = false,
+  dimmed = false,
+  trailing,
   onClick
 }: Props) => {
   const { theme } = useTheme();
@@ -35,7 +39,7 @@ export const SidebarNavRow = ({
         event.preventDefault();
         onClick();
       }}
-      css={{ cursor: "pointer" }}
+      css={{ cursor: "pointer", ...(dimmed && !active && { opacity: 0.5 }) }}
     >
       <Paper
         width="100%"
@@ -70,7 +74,10 @@ export const SidebarNavRow = ({
             {label}
           </Typography>
         </Stack>
-        <UnreadIndicator mentionCount={0} unread={unread && !active} />
+        <Stack direction="row" alignItems="center" spacing={1}>
+          {trailing}
+          <UnreadIndicator mentionCount={0} unread={unread && !active} />
+        </Stack>
       </Paper>
     </Stack>
   );

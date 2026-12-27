@@ -1,3 +1,4 @@
+import { useLatestRef } from "@hooks/useLatestRef";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { ChannelNameInText } from "@components/Channel/ChannelNameInText";
 import { Paper } from "@components/Paper";
@@ -14,10 +15,12 @@ import {
   useEffect,
   useRef,
   type KeyboardEvent,
-  useMemo
+  useMemo,
+  useState
 } from "react";
 import useResizeObserver from "use-resize-observer";
 import { MessageListRow } from "@components/Message/MessageListRow";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType } from "@mutualzz/types";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -32,7 +35,7 @@ import { useTranslation } from "react-i18next";
 import { jumpToChannelMessage } from "@utils/jumpToChannelMessage";
 import { IconButton } from "@components/IconButton";
 import { Tooltip } from "@components/Tooltip";
-import { useMenu } from "@renderer/contexts/ContextMenu.context";
+import { useMenu } from "@contexts/ContextMenu.context";
 import { toast } from "react-toastify";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { isGlidingToBottom } from "@utils/sendFlight";
@@ -97,6 +100,11 @@ const SpaceEndMessage = ({
           <ChatTeardropTextIcon size={48} weight="fill" />
         ) : isThread ? (
           <ChatsCircleIcon size={48} weight="fill" />
+        ) : channel ? (
+          <ChannelEntityIcon
+            channel={channel}
+            size={channel.hasCustomIcon ? 36 : 48}
+          />
         ) : (
           <HashIcon size={48} />
         )}
@@ -207,6 +215,49 @@ const MessageListHeader = ({ context }: { context: MessageListContext }) => {
 
 const MessageListFooter = () => <div style={{ height: 30 }} />;
 
+interface InitialView {
+  viewKey: string;
+  location: {
+    index: number | "LAST";
+    align: "start" | "center" | "end";
+    offset?: number;
+  };
+}
+
+interface PrependState {
+  firstItemIndex: number;
+  anchorKey: string | null;
+  anchorIndex: number;
+}
+
+const getNextPrependState = (
+  previous: PrependState,
+  rows: MessageRow[]
+): PrependState => {
+  const currentIndex =
+    previous.anchorKey === null
+      ? -1
+      : rows.findIndex((row) => row.key === previous.anchorKey);
+  const prependedCount =
+    currentIndex === -1 ? 0 : Math.max(0, currentIndex - previous.anchorIndex);
+
+  const anchorIndex = rows.findIndex((row) => row.blockedCount === 0);
+  const anchorKey = anchorIndex === -1 ? null : rows[anchorIndex].key;
+
+  if (
+    prependedCount === 0 &&
+    anchorKey === previous.anchorKey &&
+    anchorIndex === previous.anchorIndex
+  )
+    return previous;
+
+  return {
+    firstItemIndex: previous.firstItemIndex - prependedCount,
+    anchorKey,
+    anchorIndex
+  };
+};
+
 export const MessageList = observer(({ channel: channelProp }: Props) => {
   const app = useAppStore();
   const { theme } = useTheme();
@@ -222,8 +273,11 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
   const scrollerRef = useRef<HTMLElement | null>(null);
   const rowsRef = useRef<MessageRow[]>([]);
 
-  const firstItemIndexRef = useRef(START_INDEX);
-  const prependAnchorRef = useRef<{ key: string; index: number } | null>(null);
+  const [storedPrepend, setStoredPrepend] = useState<PrependState>({
+    firstItemIndex: START_INDEX,
+    anchorKey: null,
+    anchorIndex: -1
+  });
 
   const channel = channelProp ?? app.channels.active;
 
@@ -248,16 +302,11 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
     return canReadHistory ? storeRows : storeRows.slice(1);
   }, [storeRows, isWaiting, canReadHistory]);
 
-  const initialLocationRef = useRef<{
-    viewKey: string;
-    location: {
-      index: number | "LAST";
-      align: "start" | "center" | "end";
-      offset?: number;
-    };
-  } | null>(null);
+  const [storedInitialView, setStoredInitialView] =
+    useState<InitialView | null>(null);
+  let initialView = storedInitialView;
 
-  if (initialLocationRef.current?.viewKey !== viewKey) {
+  if (initialView?.viewKey !== viewKey) {
     const jumpRequest = app.jumpToMessage;
     const jumpIndex =
       jumpRequest && jumpRequest.channelId === channel?.id
@@ -271,7 +320,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
       ? rows.findIndex((row) => row.key === anchor.rowKey)
       : -1;
 
-    initialLocationRef.current = {
+    initialView = {
       viewKey,
       location:
         jumpIndex !== -1
@@ -284,30 +333,15 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
               }
             : { index: "LAST", align: "end" }
     };
+    setStoredInitialView(initialView);
   }
 
-  const isLiveRef = useRef(true);
-  isLiveRef.current = !messages?.historyWindow;
+  const initialLocation = initialView.location;
+  const isLiveRef = useLatestRef(!messages?.historyWindow);
 
-  const firstItemIndex = useMemo(() => {
-    const previousAnchor = prependAnchorRef.current;
-    if (previousAnchor) {
-      const currentIndex = rows.findIndex(
-        (row) => row.key === previousAnchor.key
-      );
-      const prependedCount = currentIndex - previousAnchor.index;
-      if (currentIndex !== -1 && prependedCount > 0)
-        firstItemIndexRef.current -= prependedCount;
-    }
-
-    const anchorIndex = rows.findIndex((row) => row.blockedCount === 0);
-    prependAnchorRef.current =
-      anchorIndex === -1
-        ? null
-        : { key: rows[anchorIndex].key, index: anchorIndex };
-
-    return firstItemIndexRef.current;
-  }, [rows]);
+  const prepend = getNextPrependState(storedPrepend, rows);
+  if (prepend !== storedPrepend) setStoredPrepend(prepend);
+  const { firstItemIndex } = prepend;
 
   useEffect(() => {
     rowsRef.current = rows;
@@ -318,14 +352,13 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
     if (!scroller || !isLiveRef.current || !stickToBottomRef.current) return;
     if (isGlidingToBottom()) return;
     scroller.scrollTop = scroller.scrollHeight;
-  }, []);
+  }, [isLiveRef]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
-    stickToBottomRef.current =
-      initialLocationRef.current?.location.index === "LAST";
+    stickToBottomRef.current = initialLocation.index === "LAST";
 
     let lastScrollTop = scroller.scrollTop;
     let lastScrollHeight = scroller.scrollHeight;
@@ -368,7 +401,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
       scroller.removeEventListener("wheel", handleWheel);
       scroller.removeEventListener("scroll", handleScroll);
     };
-  }, [viewKey, keepPinnedToBottom]);
+  }, [viewKey, keepPinnedToBottom, initialLocation.index, isLiveRef]);
 
   const newestMessage = rows[rows.length - 1]?.message;
   const newestIsSending = !!newestMessage && "status" in newestMessage;
@@ -765,7 +798,7 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
           style={{ flex: 1 }}
           data={rows}
           firstItemIndex={firstItemIndex}
-          initialTopMostItemIndex={initialLocationRef.current?.location}
+          initialTopMostItemIndex={initialLocation}
           computeItemKey={(_, row) => row.key}
           alignToBottom
           atBottomThreshold={50}

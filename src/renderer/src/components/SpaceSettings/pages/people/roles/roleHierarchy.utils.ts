@@ -3,7 +3,7 @@ import type { Space } from "@stores/objects/Space";
 import type { Role } from "@stores/objects/Role";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import { arrayMove } from "@dnd-kit/sortable";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { toast } from "react-toastify";
 
 export interface HierarchyContext {

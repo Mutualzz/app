@@ -42,7 +42,6 @@ const definitions: SettingsCategoryDefinition<ChannelSettingsContext>[] = [
         id: "permissions",
         titleKey: "space:channels.pages.permissions",
         icon: <GearSixIcon weight="fill" />,
-        fullWidth: true,
         isVisible: (context) => has(context, "ManageRoles")
       },
       {

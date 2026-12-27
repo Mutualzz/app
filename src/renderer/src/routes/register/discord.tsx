@@ -13,10 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  getOAuthVerifier,
-  takeOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+import { getOAuthVerifier, takeOAuthVerifier } from "@utils/oauthVerifier";
 
 export const Route = createFileRoute("/register/discord")({
   component: observer(RegisterDiscordPage),

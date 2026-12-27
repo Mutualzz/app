@@ -1,5 +1,5 @@
 import { UserTypingTrio } from "@components/UserTypingTrio";
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import { nameClipCss, UserDisplayName } from "@components/User/UserDisplayName";
 import { observer } from "mobx-react-lite";
 import { useNavigate } from "@tanstack/react-router";
 import { type Channel } from "@stores/objects/Channel";
@@ -171,6 +171,7 @@ export const DMChannelItem = observer(({ channel }: Props) => {
               whiteSpace="nowrap"
               overflow="hidden"
               textOverflow="ellipsis"
+              css={nameClipCss}
               flex="0 1 auto"
               minWidth={0}
             >

@@ -1,7 +1,16 @@
+import { imageExtensions, isCroppedByServer } from "@utils/jxl";
 import { observer } from "mobx-react-lite";
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
-import { Avatar, Checkbox, InputDefault, Slider, Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import {
+  Avatar,
+  Checkbox,
+  InputDefault,
+  Slider,
+  Stack,
+  Typography,
+  useTheme
+} from "@mutualzz/ui-web";
 import { type ChangeEvent, useCallback, useState } from "react";
 import { Button } from "@components/Button";
 import { useModal } from "@contexts/Modal.context";
@@ -12,7 +21,12 @@ import { FileUploader } from "@mateie/react-drag-drop-files";
 import { IconButton } from "@components/IconButton";
 import { Tooltip } from "@components/Tooltip";
 import { cropImage } from "@utils/cropImage";
-import { ArrowClockwiseIcon, CameraIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  CameraIcon,
+  MagnifyingGlassIcon,
+  XIcon
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 interface Props {
@@ -59,7 +73,7 @@ export const GroupDMEditModal = observer(({ channel }: Props) => {
       if (name.trim()) formData.append("name", name.trim());
       if (iconFile) {
         formData.append("icon", iconFile);
-        if (iconFile.type === "image/gif")
+        if (isCroppedByServer(iconFile))
           formData.append("crop", JSON.stringify(croppedAreaPixels));
       }
       if (clearIcon) formData.append("removeIcon", "true");
@@ -113,7 +127,7 @@ export const GroupDMEditModal = observer(({ channel }: Props) => {
 
   return (
     <Paper
-          surfaceRole="modal"
+      surfaceRole="modal"
       elevation={app.settings?.preferEmbossed ? 5 : 1}
       borderRadius={12}
       direction="column"
@@ -244,10 +258,7 @@ export const GroupDMEditModal = observer(({ channel }: Props) => {
                   </IconButton>
                 </Tooltip>
               </Stack>
-              <FileUploader
-                types={["png", "gif", "webp", "jpeg", "jpg"]}
-                handleChange={onUpload}
-              >
+              <FileUploader types={imageExtensions()} handleChange={onUpload}>
                 <Typography
                   level="body-xs"
                   textColor="secondary"
@@ -258,10 +269,7 @@ export const GroupDMEditModal = observer(({ channel }: Props) => {
               </FileUploader>
             </Stack>
           ) : (
-            <FileUploader
-              types={["png", "gif", "webp", "jpeg", "jpg"]}
-              handleChange={onUpload}
-            >
+            <FileUploader types={imageExtensions()} handleChange={onUpload}>
               <Stack
                 alignItems="center"
                 justifyContent="center"
@@ -283,7 +291,9 @@ export const GroupDMEditModal = observer(({ channel }: Props) => {
           )}
 
           <Stack direction="column" spacing={0.75} flex={1}>
-            <Typography level="body-sm">{t("groupDm.manage.groupName")}</Typography>
+            <Typography level="body-sm">
+              {t("groupDm.manage.groupName")}
+            </Typography>
             <InputDefault
               placeholder={t("groupDm.namePlaceholder")}
               value={name}

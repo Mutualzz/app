@@ -21,12 +21,15 @@ import { CSS } from "@dnd-kit/utilities";
 import { useAppStore } from "@hooks/useStores";
 import { ChannelType } from "@mutualzz/types";
 import { formatColor } from "@mutualzz/ui-core";
-import { Portal, Stack, useTheme } from "@mutualzz/ui-web";
+import { Portal, Skeleton, Stack, useTheme } from "@mutualzz/ui-web";
 import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
 import { runInAction } from "mobx";
+import { GuideGetStarted } from "@components/SpaceGuide/GuideGetStarted";
+import { SpaceEventsNavRow } from "@components/SpaceEvents/SpaceEventsNavRow";
+import { useActiveSpaceGuide } from "@components/SpaceGuide/useSpaceGuide";
 import { observer } from "mobx-react-lite";
-import { type UIEvent, useEffect, useRef, useState } from "react";
+import { type UIEvent, useRef, useState } from "react";
 import {
   DEFAULT_BANNER_ASPECT_RATIO,
   SpaceBanner,
@@ -38,17 +41,15 @@ import { VoiceMemberDragOverlay } from "./VoiceMemberDragOverlay";
 import { ChannelListContextMenu } from "@components/ContextMenu/ChannelListContextMenu";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { ChannelListHeader } from "@components/Channel/ChannelListHeader";
-import { BridgeChannelList } from "@components/DMChannel/BridgeChannelList";
+import { SpaceBridgeRows } from "./SpaceBridgeRows";
 import { toast } from "react-toastify";
 import {
   restrictToVerticalAxis,
   restrictToWindowEdges
 } from "@dnd-kit/modifiers";
 import { useTranslation } from "react-i18next";
-import { CubeIcon, HashIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { ListMagnifyingGlassIcon, SignpostIcon } from "@phosphor-icons/react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import type { SpaceSidebarTab } from "@stores/Space.store";
 
 interface SortableChannelItemProps {
   channel: Channel;
@@ -184,6 +185,22 @@ const voiceMemberCollisionDetection: CollisionDetection = (args) => {
   return closestCenter(args);
 };
 
+const NavRowSkeleton = () => (
+  <Stack ml={1.5} mr={2.5} px={1.5}>
+    <Stack
+      direction="row"
+      alignItems="center"
+      spacing={1.5}
+      px={1.5}
+      py={0.5}
+      minHeight={24}
+    >
+      <Skeleton variant="rounded" size={14} />
+      <Skeleton variant="text" width="60%" />
+    </Stack>
+  </Stack>
+);
+
 export const ChannelList = observer(() => {
   const { t } = useTranslation("space");
   const app = useAppStore();
@@ -197,7 +214,8 @@ export const ChannelList = observer(() => {
   } | null>(null);
   const [activeDragType, setActiveDragType] = useState<string | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const onBridgeRoute = pathname.includes("/bridges/");
+  const onBrowseRoute = pathname.endsWith("/browse");
+  const onGuideRoute = pathname.endsWith("/guide");
 
   const inChannel = Boolean(app.channels.activeId);
 
@@ -206,57 +224,18 @@ export const ChannelList = observer(() => {
   );
 
   const space = app.spaces.active;
-  const sidebarTab: SpaceSidebarTab = space
-    ? onBridgeRoute
-      ? "bridges"
-      : app.spaces.getSidebarTab(space.id)
-    : "channels";
-
-  const bridgesQuery = useQuery({
-    queryKey: ["me", "bridges"],
-    queryFn: () =>
-      app.rest.get<
-        {
-          id: string;
-          spaceId?: string;
-          unread?: boolean;
-          lastMessageId?: string | null;
-          lastAckedId?: string | null;
-        }[]
-      >("/@me/bridges"),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-    enabled: Boolean(space?.id)
-  });
-
-  useEffect(() => {
-    if (!bridgesQuery.data) return;
-    app.bridgeChat.setUnreadFromList(bridgesQuery.data);
-  }, [bridgesQuery.data, app.bridgeChat]);
-
-  const setSidebarTab = (tab: SpaceSidebarTab) => {
-    if (!space) return;
-    app.spaces.setSidebarTab(space.id, tab);
-    if (tab === "channels" && onBridgeRoute) {
-      const mostRecent = app.channels.getMostRecentChannelForSpace(space.id);
-      const preferred =
-        (mostRecent?.canRedirect && space.members.me?.canViewChannel(mostRecent)
-          ? mostRecent
-          : null) ?? app.channels.getFirstNavigableChannel(space.id);
-      if (preferred) {
-        navigate({
-          to: "/spaces/$spaceId/$channelId",
-          params: { spaceId: space.id, channelId: preferred.id }
-        });
-      }
-    }
-  };
+  const { onboarding, guide, loading: navLoading } = useActiveSpaceGuide(space);
+  const customizable = !!onboarding?.enabled && onboarding.prompts.length > 0;
 
   if (!space) return null;
 
-  const bridgesUnread = app.bridgeChat.hasUnreadForSpace(space.id);
-
   const visibleChannels = space.visibleChannels;
+
+  const openGuide = () =>
+    navigate({
+      to: "/spaces/$spaceId/guide",
+      params: { spaceId: space.id }
+    });
   const activeChannel = app.channels.active;
 
   const collapsedCategories =
@@ -389,6 +368,7 @@ export const ChannelList = observer(() => {
   return (
     <>
       <Paper
+        data-tour="channel-list"
         surfaceRole="chrome"
         borderRight={inChannel ? "0 !important" : undefined}
         borderBottom="0 !important"
@@ -420,6 +400,12 @@ export const ChannelList = observer(() => {
             direction="column"
             height="100%"
             onScroll={moveBannerOnScroll}
+            onContextMenu={(event) =>
+              openContextMenu(event, {
+                type: "channel-list",
+                space
+              })
+            }
             css={{
               overflowX: "hidden",
               overflowY: "auto",
@@ -440,78 +426,90 @@ export const ChannelList = observer(() => {
             )}
             <Stack
               direction="column"
-              pt={1.25}
+              pt={2.5}
               pb={0.5}
               css={{ gap: "0.375rem" }}
             >
-              <SidebarNavRow
-                icon={<HashIcon weight="fill" />}
-                label={t("sidebar.channels")}
-                active={sidebarTab === "channels"}
-                onClick={() => setSidebarTab("channels")}
-              />
-              <SidebarNavRow
-                icon={<CubeIcon weight="fill" />}
-                label={t("sidebar.bridges")}
-                active={sidebarTab === "bridges"}
-                unread={bridgesUnread}
-                onClick={() => setSidebarTab("bridges")}
-              />
+              {navLoading && <NavRowSkeleton />}
+              {!navLoading && guide && (
+                <>
+                  <GuideGetStarted
+                    space={space}
+                    guide={guide}
+                    onClick={openGuide}
+                  />
+                  <SidebarNavRow
+                    icon={<SignpostIcon weight="bold" />}
+                    label={t("guide.title")}
+                    active={onGuideRoute}
+                    onClick={openGuide}
+                  />
+                </>
+              )}
+              {!navLoading && <SpaceEventsNavRow space={space} />}
+              {!navLoading && (
+                <SidebarNavRow
+                  icon={<ListMagnifyingGlassIcon weight="bold" />}
+                  label={
+                    customizable
+                      ? t("channelsRoles.title")
+                      : t("browseChannels.title")
+                  }
+                  active={onBrowseRoute}
+                  onClick={() =>
+                    navigate({
+                      to: "/spaces/$spaceId/browse",
+                      params: { spaceId: space.id }
+                    })
+                  }
+                />
+              )}
+              <SpaceBridgeRows space={space} />
             </Stack>
-            {sidebarTab === "bridges" ? (
-              <BridgeChannelList spaceId={space.id} />
-            ) : (
-              <Stack
-                onContextMenu={(e) =>
-                  openContextMenu(e, {
-                    type: "channel-list",
-                    space
-                  })
+            <Stack
+              flex={1}
+              flexShrink={0}
+              direction="column"
+              pt="2.5rem"
+              pb="2.5rem"
+            >
+              <DndContext
+                sensors={sensors}
+                collisionDetection={
+                  activeDragType === "voice-member"
+                    ? voiceMemberCollisionDetection
+                    : closestCenter
                 }
-                flex={1}
-                flexShrink={0}
-                direction="column"
-                pt="2.5rem"
-                pb="2.5rem"
+                modifiers={
+                  activeDragType === "channel"
+                    ? [restrictToVerticalAxis, restrictToWindowEdges]
+                    : undefined
+                }
+                onDragStart={handleDragStart}
+                onDragCancel={clearDragState}
+                onDragEnd={handleDragEnd}
               >
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={
-                    activeDragType === "voice-member"
-                      ? voiceMemberCollisionDetection
-                      : closestCenter
-                  }
-                  modifiers={
-                    activeDragType === "channel"
-                      ? [restrictToVerticalAxis, restrictToWindowEdges]
-                      : undefined
-                  }
-                  onDragStart={handleDragStart}
-                  onDragCancel={clearDragState}
-                  onDragEnd={handleDragEnd}
+                <SortableContext
+                  items={flatChannels.map((c) => c.id)}
+                  strategy={verticalListSortingStrategy}
                 >
-                  <SortableContext
-                    items={flatChannels.map((c) => c.id)}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    {flatChannels.map((channel) => (
-                      <SortableChannelItem
-                        key={channel.id}
-                        channel={channel}
-                        space={space}
-                        active={activeChannel?.id === channel.id}
-                        isCollapsed={collapsedCategories.has(channel.id)}
-                        onToggleCollapse={() => toggleCategory(channel.id)}
-                        canMoveChannels={!!canMoveChannels}
-                      />
-                    ))}
-                  </SortableContext>
-                  <DragOverlay dropAnimation={null} zIndex={10000}>
-                    <VoiceMemberDragOverlay space={space} />
-                  </DragOverlay>
-                </DndContext>
-              </Stack>
-            )}
+                  {flatChannels.map((channel) => (
+                    <SortableChannelItem
+                      key={channel.id}
+                      channel={channel}
+                      space={space}
+                      active={activeChannel?.id === channel.id}
+                      isCollapsed={collapsedCategories.has(channel.id)}
+                      onToggleCollapse={() => toggleCategory(channel.id)}
+                      canMoveChannels={!!canMoveChannels}
+                    />
+                  ))}
+                </SortableContext>
+                <DragOverlay dropAnimation={null} zIndex={10000}>
+                  <VoiceMemberDragOverlay space={space} />
+                </DragOverlay>
+              </DndContext>
+            </Stack>
           </Stack>
         </Stack>
       </Paper>

@@ -10,7 +10,7 @@ import { applyChatFontScale } from "@utils/chatFontScale";
 import { isElectron } from "@utils/index";
 import { applyMessageLayout } from "@utils/messageLayout";
 import { useAppStore } from "@hooks/useStores";
-import { clearRecentEmojisStorage } from "@renderer/hooks/useRecentEmojis";
+import { clearRecentEmojisStorage } from "@hooks/useRecentEmojis";
 import {
   messageDisplayLabelKey,
   timestampFormatLabelKey,

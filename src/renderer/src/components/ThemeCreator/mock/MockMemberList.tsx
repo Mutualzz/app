@@ -1,4 +1,5 @@
 import { ListSectionHeader } from "@components/ListSection";
+import { nameClipCss } from "@components/User/UserDisplayName";
 import type { ColorLike } from "@mutualzz/ui-core";
 import {
   Box,
@@ -87,6 +88,7 @@ export const MockMemberList = ({ embossed, people }: Props) => {
                       whiteSpace="nowrap"
                       overflow="hidden"
                       textOverflow="ellipsis"
+                      css={nameClipCss}
                       level="label-sm"
                       textColor={nameColor}
                     >

@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import type { APIMessageReactionEmoji } from "@mutualzz/types";
 import { useAppStore } from "@hooks/useStores";
 import { styled } from "@mutualzz/ui-core";
@@ -26,7 +27,10 @@ export const MessageReactionEmoji = observer(({ emoji, size = 18 }: Props) => {
   const app = useAppStore();
 
   useEffect(() => {
-    if (emoji.type === "expression" && !app.expressions.get(emoji.expression.id)) {
+    if (
+      emoji.type === "expression" &&
+      !app.expressions.get(emoji.expression.id)
+    ) {
       void app.expressions.resolve(emoji.expression.id);
     }
   }, [app.expressions, emoji]);
@@ -58,7 +62,7 @@ export const MessageReactionEmoji = observer(({ emoji, size = 18 }: Props) => {
 
   return (
     <EmojiImage
-      src={`${TWEMOJI_URL}/${emojiValueToUnified(emoji.value).toLowerCase()}.svg`}
+      src={`${TWEMOJI_URL}/${twemojiFileName(emojiValueToUnified(emoji.value))}.svg`}
       alt={emoji.value}
       size={size}
       draggable={false}

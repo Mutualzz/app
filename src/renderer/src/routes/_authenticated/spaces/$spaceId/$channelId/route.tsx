@@ -4,7 +4,7 @@ import { TextChannelView } from "@components/Views/TextChannelView";
 import { ForumChannelView } from "@components/Views/ForumChannelView";
 import { VoiceChannelView } from "@components/Views/VoiceChannelView";
 import { useAppStore } from "@hooks/useStores";
-import { NsfwLockedNotice } from "@renderer/components/NsfwLockedNotice";
+import { NsfwLockedNotice } from "@components/NsfwLockedNotice";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useEffect, useState } from "react";

@@ -18,7 +18,12 @@ import {
   QueuedMessageStatus
 } from "@stores/objects/QueuedMessage";
 import { observer } from "mobx-react-lite";
-import { isSystemMessageType, isSystemUser } from "@mutualzz/client";
+import {
+  isMemberJoinMessage,
+  isSystemMessageType,
+  isSystemUser,
+  memberJoinLineIndex
+} from "@mutualzz/client";
 import { MessageAuthor } from "./MessageAuthor";
 import {
   MessageBase,
@@ -373,13 +378,27 @@ export const Message = observer(
                     />
                   </ReplyAuthorName>
                   <ReplyContentText>
-                    <MarkdownRenderer
-                      role="preview"
-                      textColor="muted"
-                      level="body-xs"
-                      value={repliedMessage.content ?? ""}
-                      spaceId={message.channel?.spaceId ?? null}
-                    />
+                    {isMemberJoinMessage(repliedMessage) ? (
+                      <Typography textColor="muted" level="body-xs">
+                        {t(
+                          `system.memberJoin.lines.${memberJoinLineIndex(repliedMessage.id)}`,
+                          {
+                            name:
+                              repliedMessage.member?.displayName ??
+                              repliedMessage.author?.displayName ??
+                              t("unknown")
+                          }
+                        )}
+                      </Typography>
+                    ) : (
+                      <MarkdownRenderer
+                        role="preview"
+                        textColor="muted"
+                        level="body-xs"
+                        value={repliedMessage.content ?? ""}
+                        spaceId={message.channel?.spaceId ?? null}
+                      />
+                    )}
                   </ReplyContentText>
                 </>
               ) : (

@@ -54,13 +54,13 @@ const MediaSlide = ({
   useEffect(() => {
     if (!isVideo || !videoElement) return;
 
+    let wasVisible = false;
     const observer = new IntersectionObserver(
       ([entry]) => {
         const visible = entry.isIntersecting;
-        setIsVisible((wasVisible) => {
-          if (visible && !wasVisible) setUserPaused(false);
-          return visible;
-        });
+        if (visible && !wasVisible) setUserPaused(false);
+        wasVisible = visible;
+        setIsVisible(visible);
       },
       { threshold: 0.5 }
     );

@@ -25,7 +25,7 @@ import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isElectron } from "@renderer/utils";
+import { isElectron } from "@utils";
 
 export const CUSTOM_STATUS_MODAL_ID = "custom-status";
 

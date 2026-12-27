@@ -3,7 +3,7 @@ import type {
   AppLinkElement,
   ChannelLinkElement,
   TimestampElement
-} from "@renderer/types/slate";
+} from "@app-types/slate";
 import { parseAppUrl } from "./appUrl";
 
 export type TextPill =

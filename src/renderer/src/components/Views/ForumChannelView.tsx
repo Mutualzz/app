@@ -1,3 +1,4 @@
+import { useLatestRef } from "@hooks/useLatestRef";
 import { TextChannelHeader } from "@components/Channel/TextChannelHeader";
 import { ForumPostCard } from "@components/Forum/ForumPostCard";
 import { ForumPostComposer } from "@components/Forum/ForumPostComposer";
@@ -141,7 +142,6 @@ export const ForumChannelView = observer(({ channel }: Props) => {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const loadArchivedRef = useRef<() => void>(() => undefined);
   const canLoadArchived = !isLoading && archivedHasMore && !loadingArchived;
 
   const loadArchived = async () => {
@@ -169,7 +169,7 @@ export const ForumChannelView = observer(({ channel }: Props) => {
     }
   };
 
-  loadArchivedRef.current = () => void loadArchived();
+  const loadArchivedRef = useLatestRef(() => void loadArchived());
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -184,7 +184,7 @@ export const ForumChannelView = observer(({ channel }: Props) => {
     );
     intersection.observe(sentinel);
     return () => intersection.disconnect();
-  }, [canLoadArchived, channel.id, selectedTagKey]);
+  }, [canLoadArchived, channel.id, selectedTagKey, loadArchivedRef]);
 
   const openThread = app.openThreadId
     ? app.channels.get(app.openThreadId)

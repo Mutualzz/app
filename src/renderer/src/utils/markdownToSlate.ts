@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import type { Descendant } from "slate";
 import { getEmoji } from "./emojis/emojis";
 import { TWEMOJI_URL } from "./urls";
@@ -169,7 +170,7 @@ function parseInlineMarkdown(
         nodes.push({
           type: "emoji",
           name: emoji.shortcodes?.[0] ?? shortcode,
-          url: `${TWEMOJI_URL}/${emoji.hexcode.toLowerCase()}.svg`,
+          url: `${TWEMOJI_URL}/${twemojiFileName(emoji.hexcode)}.svg`,
           unicode: emoji.emoji,
           children: [{ text: "" }]
         });

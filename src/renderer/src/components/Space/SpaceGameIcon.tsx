@@ -1,6 +1,6 @@
 import { Stack, useTheme } from "@mutualzz/ui-web";
 import { GameControllerIcon } from "@phosphor-icons/react";
-import { resolveCatalogIconUrl } from "@renderer/presence/gameIcon";
+import { resolveCatalogIconUrl } from "@presence/gameIcon";
 import { useState } from "react";
 
 interface Props {

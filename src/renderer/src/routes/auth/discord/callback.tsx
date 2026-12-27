@@ -16,12 +16,12 @@ import { isElectron } from "@utils/index";
 import {
   returnToDiscordImport,
   takeDiscordImportStart
-} from "@renderer/utils/discordImportReturn";
+} from "@utils/discordImportReturn";
 import {
   isAppOAuthState,
   rememberOAuthVerifier,
   takeOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+} from "@utils/oauthVerifier";
 
 const KNOWN_RESULT_ERRORS: Record<string, string> = {
   access_denied: "discordAuth.cancelled",

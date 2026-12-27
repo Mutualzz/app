@@ -1,11 +1,9 @@
 import { ChannelName } from "@components/Channel/ChannelName";
-import { ChannelIcon } from "@components/Channel/ChannelIcon";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { useSettings } from "@components/Settings/Settings.context";
 import { SettingsIdentityCard } from "@components/Settings/SettingsIdentityCard";
 import { mixTransparent, typographyColorVar } from "@mutualzz/ui-core";
 import { Avatar } from "@mutualzz/ui-web";
-import { ChannelType } from "@mutualzz/types";
-import { FolderIcon } from "@phosphor-icons/react";
 import type { Channel } from "@stores/objects/Channel";
 import { observer } from "mobx-react-lite";
 
@@ -22,7 +20,7 @@ export const ChannelSettingsIdentity = observer(({ channel }: Props) => {
   );
 
   const icon =
-    channel.icon && channel.iconUrl ? (
+    !channel.iconEmoji && channel.iconUrl ? (
       <Avatar
         src={channel.iconUrl}
         size={ICON_SIZE}
@@ -43,11 +41,10 @@ export const ChannelSettingsIdentity = observer(({ channel }: Props) => {
           backgroundColor: mixTransparent(typographyColorVar("primary"), 8)
         }}
       >
-        {channel.type === ChannelType.Category ? (
-          <FolderIcon weight="fill" size={22} />
-        ) : (
-          <ChannelIcon type={channel.type} size={22} />
-        )}
+        <ChannelEntityIcon
+          channel={channel}
+          size={channel.iconEmoji ? 28 : 22}
+        />
       </span>
     );
 

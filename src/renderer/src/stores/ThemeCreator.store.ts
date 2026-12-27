@@ -15,7 +15,7 @@ import {
   baseTypographyLevels,
   type TypographyGroup,
   typographyGroups
-} from "@renderer/components/ThemeCreator/typographyGroups";
+} from "@components/ThemeCreator/typographyGroups";
 
 type ApiErrors = Record<string, string>;
 
@@ -31,11 +31,7 @@ export type ThemeCreatorPage =
   | "wallpaper"
   | "adaptive";
 
-export type ThemeCreatorLoadedType =
-  | "default"
-  | "draft"
-  | "custom"
-  | "library";
+export type ThemeCreatorLoadedType = "default" | "draft" | "custom" | "library";
 
 type ThemeColorKey = Exclude<keyof APITheme["colors"], "common">;
 type ThemeCommonColorKey = keyof APITheme["colors"]["common"];

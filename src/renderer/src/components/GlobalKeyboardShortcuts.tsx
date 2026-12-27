@@ -1,8 +1,9 @@
+import { useLatestRef } from "@hooks/useLatestRef";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { UserSettingsModal } from "@components/UserSettings/UserSettingsModal";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
-import { useOpenChannel } from "@renderer/hooks/useOpenChannel";
+import { useOpenChannel } from "@hooks/useOpenChannel";
 import {
   type RegisterableHotkey,
   type UseHotkeyOptions,
@@ -18,13 +19,13 @@ import {
   toElectronAccelerator
 } from "@utils/keyboardShortcuts";
 import { observer } from "mobx-react-lite";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   QUICK_SWITCHER_MODAL_ID,
   QuickSwitcher
 } from "./QuickSwitcher/QuickSwitcher";
-import { useVoiceControls } from "@renderer/hooks/useVoiceControls";
+import { useVoiceControls } from "@hooks/useVoiceControls";
 import {
   KEYBOARD_SHORTCUTS_HELP_MODAL_ID,
   KeyboardShortcutsHelp
@@ -140,8 +141,7 @@ export const GlobalKeyboardShortcuts = observer(() => {
     { ignoreInputs: true }
   );
 
-  const actionsRef = useRef(actions);
-  actionsRef.current = actions;
+  const actionsRef = useLatestRef(actions);
 
   const globalBindingsKey = JSON.stringify(
     Object.fromEntries(
@@ -171,7 +171,7 @@ export const GlobalKeyboardShortcuts = observer(() => {
       if (!isGlobalShortcutId(id)) return;
       actionsRef.current[id].run();
     });
-  }, []);
+  }, [actionsRef]);
 
   return null;
 });

@@ -1,3 +1,4 @@
+import { jxlAccept } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { Button } from "@components/Button";
 import { InputWithLabel } from "@components/InputWithLabel";
@@ -182,7 +183,7 @@ const ApplicationCard = observer(
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept={`image/png,image/jpeg,image/webp${jxlAccept()}`}
             onChange={handleFile}
             css={{ display: "none" }}
           />

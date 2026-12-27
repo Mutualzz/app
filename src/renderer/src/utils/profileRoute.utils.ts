@@ -1,11 +1,11 @@
 import type { APIUser, APIUserProfile } from "@mutualzz/types";
 import { CDNRoutes, ImageFormat } from "@mutualzz/types";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { REST } from "@stores/REST.store";
 
 async function fetchWithAuth(path: string) {
   const headers: Record<string, string> = {
-    accept: "application/json",
+    accept: "application/json"
   };
 
   if (typeof localStorage !== "undefined") {
@@ -34,7 +34,7 @@ async function fetchOwnUserIfMatch(normalized: string) {
 export const fetchUserByIdentifier = async (identifier: string) => {
   const normalized = identifier.trim().toLowerCase();
   const response = await fetchWithAuth(
-    `users/${encodeURIComponent(normalized)}`,
+    `users/${encodeURIComponent(normalized)}`
   );
 
   if (response.ok) {
@@ -51,7 +51,7 @@ export const fetchUserByIdentifier = async (identifier: string) => {
 export const fetchUserProfileByIdentifier = async (identifier: string) => {
   const normalized = identifier.trim().toLowerCase();
   const response = await fetchWithAuth(
-    `users/${encodeURIComponent(normalized)}/profile`,
+    `users/${encodeURIComponent(normalized)}/profile`
   );
 
   if (response.ok) {
@@ -79,7 +79,7 @@ export const getUserDisplayName = (user: APIUser) =>
 export const buildProfileAvatarUrl = (user: APIUser) => {
   if (user.avatar) {
     return REST.makeCDNUrl(
-      CDNRoutes.userAvatar(user.id, user.avatar, ImageFormat.WebP, 256, true),
+      CDNRoutes.userAvatar(user.id, user.avatar, ImageFormat.WebP, 256, true)
     );
   }
 
@@ -88,14 +88,16 @@ export const buildProfileAvatarUrl = (user: APIUser) => {
       user.defaultAvatar.type,
       "light",
       256,
-      ImageFormat.WebP,
-    ),
+      ImageFormat.WebP
+    )
   );
 };
 
 export const buildProfilePageUrl = (username: string) => {
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://mutualzz.com";
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://mutualzz.com";
   return `${origin}/users/${encodeURIComponent(username.toLowerCase())}`;
 };
 

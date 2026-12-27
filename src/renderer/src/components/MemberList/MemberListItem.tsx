@@ -1,5 +1,6 @@
 import { UserTypingTrio } from "@components/UserTypingTrio";
 import {
+  nameClipCss,
   resolveNameStyle,
   UserDisplayName,
   withRoleNameStyle
@@ -16,7 +17,8 @@ import type { ColorLike } from "@mutualzz/ui-core";
 import { useMenu } from "@contexts/ContextMenu.context";
 import { useAppStore } from "@hooks/useStores";
 import { SmallActivityStatus } from "@components/SmallActivityStatus";
-import { CrownSimpleIcon } from "@phosphor-icons/react";
+import { CrownSimpleIcon, ScrollIcon, TimerIcon } from "@phosphor-icons/react";
+import dayjs from "dayjs";
 import { Tooltip } from "@components/Tooltip";
 import { useTranslation } from "react-i18next";
 import {
@@ -31,6 +33,7 @@ interface Props {
 
 export const MemberListItem = observer(({ member, isOwner }: Props) => {
   const { t } = useTranslation("chat");
+  const { t: tSpace } = useTranslation("space");
   const app = useAppStore();
   const [hovered, setHovered] = useState(false);
   const { theme } = useTheme();
@@ -43,6 +46,13 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
   const presence = app.presence.get(member.userId);
 
   const channelId = app.channels.activeId;
+
+  const viewer = member.space?.members.me;
+  const showTimeout =
+    member.isTimedOut &&
+    !!viewer &&
+    (viewer.userId === member.userId ||
+      viewer.hasPermission("ModerateMembers"));
 
   return (
     <UserProfilePopoutTrigger
@@ -106,6 +116,7 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
                 whiteSpace="nowrap"
                 overflow="hidden"
                 textOverflow="ellipsis"
+                css={nameClipCss}
                 level="label-sm"
                 textColor={nameColor}
               >
@@ -132,6 +143,24 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
               <Tooltip content={t("owner")}>
                 <IconSlot size={14}>
                   <CrownSimpleIcon weight="fill" color={theme.colors.warning} />
+                </IconSlot>
+              </Tooltip>
+            )}
+            {showTimeout && member.timeoutUntil && (
+              <Tooltip
+                content={tSpace("moderation.timedOutUntil", {
+                  date: dayjs(member.timeoutUntil).format("MMM D, YYYY h:mm A")
+                })}
+              >
+                <IconSlot size={14}>
+                  <TimerIcon weight="fill" color={theme.colors.danger} />
+                </IconSlot>
+              </Tooltip>
+            )}
+            {member.showsPendingRulesBadge && (
+              <Tooltip content={tSpace("moderation.pendingRules")}>
+                <IconSlot size={14}>
+                  <ScrollIcon weight="fill" color={theme.colors.warning} />
                 </IconSlot>
               </Tooltip>
             )}

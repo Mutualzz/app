@@ -18,7 +18,7 @@ import {
   formatTrackClock,
   getActivityProgress
 } from "@mutualzz/client";
-import { useLyricLine } from "@renderer/hooks/useLyricLine";
+import { useLyricLine } from "@hooks/useLyricLine";
 
 function activityKey(activities: PresenceActivity[]) {
   return activities.map((a) => `${a.type}:${a.name}`).join("|");

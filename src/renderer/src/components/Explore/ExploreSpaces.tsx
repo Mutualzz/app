@@ -18,7 +18,7 @@ import {
 } from "@mutualzz/ui-web";
 import { formatColor } from "@mutualzz/ui-core";
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
-import { findOfficialGameById } from "@renderer/presence/remoteGameCatalog";
+import { findOfficialGameById } from "@presence/remoteGameCatalog";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";

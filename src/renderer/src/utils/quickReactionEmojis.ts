@@ -1,10 +1,7 @@
 import type { AppStore } from "@stores/App.store";
 import type { Expression } from "@stores/objects/Expression";
-import type { RecentEmoji } from "@renderer/hooks/useRecentEmojis";
-import {
-  ALL_EMOJIS,
-  type PickerEmoji
-} from "@utils/emojis/emojiPickerData";
+import type { RecentEmoji } from "@hooks/useRecentEmojis";
+import { ALL_EMOJIS, type PickerEmoji } from "@utils/emojis/emojiPickerData";
 import type { SkinTone } from "@utils/emojis/emojiSprite";
 import {
   expressionToReactionEmoji,

@@ -1,6 +1,6 @@
 import { UserDisplayName } from "@components/User/UserDisplayName";
 import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import { type Relationship } from "@stores/objects/Relationship";
 import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";

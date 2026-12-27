@@ -2,6 +2,8 @@ import type { SettingsCategoryDefinition } from "@components/Settings/Settings.t
 import { getVisibleSettingsCategories } from "@components/Settings/Settings.utils";
 import type { PermissionFlag } from "@mutualzz/bitfield";
 import {
+  ChartLineIcon,
+  ClipboardTextIcon,
   CompassIcon,
   CubeIcon,
   GavelIcon,
@@ -10,8 +12,12 @@ import {
   PaintBrushIcon,
   PaletteIcon,
   PaperPlaneTiltIcon,
+  RobotIcon,
+  ShieldCheckIcon,
+  SignpostIcon,
   SmileyIcon,
-  TreeStructureIcon
+  TreeStructureIcon,
+  UsersThreeIcon
 } from "@phosphor-icons/react";
 import type { Space } from "@stores/objects/Space";
 
@@ -55,10 +61,22 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
         icon: <HandshakeIcon weight="fill" />,
         isVisible: ({ space, accountId }) =>
           !!accountId && space.ownerId === accountId
+      }
+    ]
+  },
+  {
+    id: "community",
+    titleKey: "space:nav.categories.community",
+    pages: [
+      {
+        id: "community",
+        titleKey: "space:nav.pages.communityOverview",
+        icon: <UsersThreeIcon weight="fill" />,
+        isVisible: hasAny("ManageSpace")
       },
       {
         id: "explore",
-        titleKey: "space:nav.pages.explore",
+        titleKey: "space:nav.pages.discovery",
         icon: <CompassIcon weight="fill" />,
         isVisible: ({ space, accountId }) =>
           !!accountId && space.ownerId === accountId
@@ -102,6 +120,13 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
         titleKey: "space:nav.pages.invites",
         icon: <PaperPlaneTiltIcon weight="fill" />,
         isVisible: hasAny("ManageSpace")
+      },
+      {
+        id: "onboarding",
+        titleKey: "space:nav.pages.onboarding",
+        icon: <SignpostIcon weight="fill" />,
+        isVisible: ({ space }) =>
+          !!space.members.me?.hasAllPermissions(["ManageSpace", "ManageRoles"])
       }
     ]
   },
@@ -110,11 +135,39 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
     titleKey: "space:nav.categories.moderation",
     pages: [
       {
+        id: "safety",
+        titleKey: "space:nav.pages.safety",
+        descriptionKey: "space:safety.description",
+        icon: <ShieldCheckIcon weight="fill" />,
+        isVisible: hasAny("ManageSpace")
+      },
+      {
+        id: "automod",
+        titleKey: "space:nav.pages.automod",
+        descriptionKey: "space:automod.description",
+        icon: <RobotIcon weight="fill" />,
+        isVisible: hasAny("ManageSpace")
+      },
+      {
         id: "bans",
         titleKey: "space:nav.pages.bans",
         descriptionKey: "space:bans.description",
         icon: <GavelIcon weight="fill" />,
         isVisible: hasAny("BanMembers")
+      },
+      {
+        id: "audit-log",
+        titleKey: "space:nav.pages.auditLog",
+        descriptionKey: "space:auditLog.description",
+        icon: <ClipboardTextIcon weight="fill" />,
+        isVisible: hasAny("ViewAuditLog")
+      },
+      {
+        id: "insights",
+        titleKey: "space:nav.pages.insights",
+        descriptionKey: "space:insights.description",
+        icon: <ChartLineIcon weight="fill" />,
+        isVisible: hasAny("ViewSpaceInsights")
       }
     ]
   },
@@ -127,10 +180,21 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
         titleKey: "space:nav.pages.minecraftBridge",
         descriptionKey: "settings:minecraftBridge.intro",
         icon: <CubeIcon weight="fill" />,
-        isVisible: hasAny("ManageSpace"),
         subcategories: [
-          { id: "servers", titleKey: "settings:minecraftBridge.tabs.servers" },
-          { id: "players", titleKey: "settings:minecraftBridge.tabs.players" }
+          {
+            id: "servers",
+            titleKey: "settings:minecraftBridge.tabs.servers",
+            isVisible: hasAny("ManageSpace", "ManageMinecraftBridge")
+          },
+          {
+            id: "players",
+            titleKey: "settings:minecraftBridge.tabs.players",
+            isVisible: hasAny(
+              "ManageSpace",
+              "ManageMinecraftBridge",
+              "BanMinecraftPlayers"
+            )
+          }
         ]
       }
     ]

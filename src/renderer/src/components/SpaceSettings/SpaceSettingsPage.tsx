@@ -5,6 +5,7 @@ import type {
   BridgeTab,
   PluginConfig
 } from "./pages/general/minecraftBridge/types";
+import { SpaceCommunitySettings } from "./pages/general/SpaceCommunitySettings";
 import { SpaceOverviewSettings } from "./pages/general/SpaceOverviewSettings";
 import { SpaceMinecraftBridgeSettings } from "./pages/general/SpaceMinecraftBridgeSettings";
 import { SpacePartnerSettings } from "./pages/general/SpacePartnerSettings";
@@ -12,6 +13,11 @@ import { SpaceDiscoverySettings } from "./pages/general/SpaceDiscoverySettings";
 import { SpaceProfileSettings } from "./pages/general/SpaceProfileSettings";
 import { SpaceThemeSettings } from "./pages/general/SpaceThemeSettings";
 import { SpaceBansSettings } from "./pages/moderation/bans/SpaceBansSettings";
+import { SpaceAuditLogSettings } from "./pages/moderation/SpaceAuditLogSettings";
+import { SpaceInsightsSettings } from "./pages/moderation/insights/SpaceInsightsSettings";
+import { SpaceSafetySettings } from "./pages/moderation/SpaceSafetySettings";
+import { SpaceAutoModSettings } from "./pages/moderation/automod/SpaceAutoModSettings";
+import { SpaceOnboardingSettings } from "./pages/people/onboarding/SpaceOnboardingSettings";
 import { ExpressionsSettingsPage } from "@components/Settings/expressions/ExpressionsSettingsPage";
 import { ExpressionType } from "@mutualzz/types";
 import { SpaceRolesSettings } from "./pages/people/roles/SpaceRolesSettings";
@@ -44,6 +50,7 @@ export const SpaceSettingsPage = ({
   const pages: Record<string, () => ReactNode> = {
     overview: () => <SpaceOverviewSettings space={space} />,
     profile: () => <SpaceProfileSettings space={space} />,
+    community: () => <SpaceCommunitySettings space={space} />,
     partner: () => (isOwner ? <SpacePartnerSettings space={space} /> : null),
     explore: () => (isOwner ? <SpaceDiscoverySettings space={space} /> : null),
     theme: () => <SpaceThemeSettings space={space} />,
@@ -58,7 +65,12 @@ export const SpaceSettingsPage = ({
     ),
     roles: () => <SpaceRolesSettings space={space} />,
     invites: () => <SpaceInvitesSettings space={space} />,
+    onboarding: () => <SpaceOnboardingSettings space={space} />,
+    safety: () => <SpaceSafetySettings space={space} />,
+    automod: () => <SpaceAutoModSettings space={space} />,
     bans: () => <SpaceBansSettings space={space} />,
+    "audit-log": () => <SpaceAuditLogSettings space={space} />,
+    insights: () => <SpaceInsightsSettings space={space} />,
     "minecraft-bridge/servers": () => renderBridge("servers"),
     "minecraft-bridge/players": () => renderBridge("players")
   };

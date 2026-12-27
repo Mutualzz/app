@@ -10,7 +10,7 @@ import {
   SmileyIcon,
   TrashIcon
 } from "@phosphor-icons/react";
-import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
+import { useRecentEmojis } from "@hooks/useRecentEmojis";
 import { getSpriteStyle } from "@utils/emojis/emojiSprite";
 import { getQuickReactionItems } from "@utils/quickReactionEmojis";
 import { observer } from "mobx-react-lite";

@@ -15,7 +15,7 @@ import {
   useRouterState
 } from "@tanstack/react-router";
 import { isElectron } from "@utils/index";
-import { returnToDiscordImport } from "@renderer/utils/discordImportReturn";
+import { returnToDiscordImport } from "@utils/discordImportReturn";
 import dayjs from "dayjs";
 import calendar from "dayjs/plugin/calendar";
 import duration from "dayjs/plugin/duration";
@@ -57,13 +57,12 @@ import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { ToastHost } from "@components/Toast/ToastHost";
 import { toast } from "react-toastify";
 import type { DiscordOAuthExchangeResult } from "@mutualzz/client";
-import { readConnectionCallback } from "@renderer/utils/connectionCallback";
-import {
-  rememberOAuthVerifier,
-  takeOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
-import { UpdateRequiredScreen } from "@renderer/components/UpdateRequired/UpdateRequiredScreen";
-import { OverlayBridge } from "@renderer/components/OverlayBridge";
+import { readConnectionCallback } from "@utils/connectionCallback";
+import { rememberOAuthVerifier, takeOAuthVerifier } from "@utils/oauthVerifier";
+import { UpdateRequiredScreen } from "@components/UpdateRequired/UpdateRequiredScreen";
+import { OverlayBridge } from "@components/OverlayBridge";
+import { AppLeavePrompt } from "@components/AppLeavePrompt";
+import { ProductTourPrompt } from "@components/Tour/ProductTourPrompt";
 
 dayjs.extend(relativeTime);
 dayjs.extend(calendar, calendarStrings);
@@ -105,12 +104,11 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+const logger = new Logger({ tag: "App" });
+
 function RootComponent() {
   const navigate = useNavigate();
   const app = useAppStore();
-  const logger = new Logger({
-    tag: "App"
-  });
   const [titleBarHeight, setTitleBarHeight] = useState(0);
 
   useEffect(() => {
@@ -189,11 +187,7 @@ function RootComponent() {
   useEffect(() => {
     if (!isElectron || !window.api) return;
 
-    const handled = new Set<string>();
-
     const handleDeepLink = async (urlStr: string) => {
-      if (handled.has(urlStr)) return;
-      handled.add(urlStr);
       logger.debug("Deep link received:", urlStr);
 
       try {
@@ -319,7 +313,7 @@ function RootComponent() {
     });
 
     return unsubscribe;
-  }, [navigate, logger, app]);
+  }, [navigate, app]);
 
   const isStatusPage = useRouterState({
     select: (state) => state.location.pathname === "/status"
@@ -374,6 +368,8 @@ function RootComponent() {
                           <IncomingCallCard />
                           <FloatingCallPlayer />
                           <ChangelogPrompt />
+                          <ProductTourPrompt />
+                          <AppLeavePrompt />
                           <ScreenSharePicker />
                           <NavigationTracker />
                           <AppHotkeys />

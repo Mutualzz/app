@@ -5,7 +5,7 @@ import {
   TOGGLE_PREVIEW_SOUND,
   type AppSound,
   type SoundToggleId
-} from "@renderer/utils/soundToggles";
+} from "@utils/soundToggles";
 import { makeAutoObservable, observable, reaction } from "mobx";
 import { makePersistable } from "mobx-persist-store";
 
@@ -43,8 +43,8 @@ import streamStopWav from "@assets/sounds/stream_stop.wav";
 import userJoinWav from "@assets/sounds/user_join.wav";
 import userLeaveWav from "@assets/sounds/user_leave.wav";
 
-export type { AppSound, SoundToggleId } from "@renderer/utils/soundToggles";
-export { SOUND_TOGGLE_IDS } from "@renderer/utils/soundToggles";
+export type { AppSound, SoundToggleId } from "@utils/soundToggles";
+export { SOUND_TOGGLE_IDS } from "@utils/soundToggles";
 
 const OGG_SOURCES: Record<AppSound, string> = {
   message: messageOgg,
@@ -324,8 +324,8 @@ export class SoundStore {
       try {
         audio.pause();
       } catch {
-    // ignore
-}
+        // ignore
+      }
     };
 
     audio.addEventListener("ended", release, { once: true });
@@ -347,8 +347,8 @@ export class SoundStore {
           try {
             audio.pause();
           } catch {
-    // ignore
-}
+            // ignore
+          }
         }
         if (name === "NotAllowedError" && !this.unlocked) {
           this.unlock();
@@ -376,8 +376,8 @@ export class SoundStore {
     try {
       audio.currentTime = 0;
     } catch {
-    // ignore
-}
+      // ignore
+    }
 
     const playResult = audio.play();
     if (!playResult || typeof playResult.then !== "function") return;
@@ -389,8 +389,8 @@ export class SoundStore {
           try {
             audio.pause();
           } catch {
-    // ignore
-}
+            // ignore
+          }
           audio.loop = false;
         }
       },
@@ -417,8 +417,8 @@ export class SoundStore {
       try {
         audio.pause();
       } catch {
-    // ignore
-}
+        // ignore
+      }
     }
   }
 
@@ -428,8 +428,8 @@ export class SoundStore {
       try {
         audio.pause();
       } catch {
-    // ignore
-}
+        // ignore
+      }
     }
   }
 
@@ -446,12 +446,14 @@ export class SoundStore {
       try {
         audio.pause();
       } catch {
-    // ignore
-}
+        // ignore
+      }
     }
     this.loopElements.clear();
     if (this.unlockContext) {
-      void this.unlockContext.close().catch(() => { return; });
+      void this.unlockContext.close().catch(() => {
+        return;
+      });
       this.unlockContext = null;
     }
   }

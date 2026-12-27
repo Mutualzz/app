@@ -115,7 +115,7 @@ const rendererAliases = [
   { find: /^@i18n-locales\//, replacement: `${i18nLocalesSource}/` },
   { find: /^@assets$/, replacement: `${rendererSource}/assets` },
   { find: /^@assets\//, replacement: `${rendererSource}/assets/` },
-  { find: /^@app-types$/, replacement: `${rendererSource}/types/index.d.ts` },
+  { find: /^@app-types$/, replacement: `${rendererSource}/types/index.ts` },
   { find: /^@app-types\//, replacement: `${rendererSource}/types/` },
   { find: /^@components\//, replacement: `${rendererSource}/components/` },
   { find: /^@contexts\//, replacement: `${rendererSource}/contexts/` },

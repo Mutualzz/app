@@ -16,10 +16,10 @@ import {
   SettingsSelectField,
   SettingsToggleRow
 } from "@components/UserSettings/SettingsField";
-import { useModal } from "@renderer/contexts/Modal.context";
+import { useModal } from "@contexts/Modal.context";
 import { toast } from "react-toastify";
-import { NsfwVerificationConfirm } from "@renderer/components/Modals/NsfwVerificationConfirm";
-import { Button } from "@renderer/components/Button";
+import { NsfwVerificationConfirm } from "@components/Modals/NsfwVerificationConfirm";
+import { Button } from "@components/Button";
 
 export const AppPrivacySettings = observer(() => {
   const { t } = useTranslation("settings");
@@ -129,6 +129,16 @@ export const AppPrivacySettings = observer(() => {
             value,
             label: privacyLabel(value)
           }))}
+        />
+
+        <SettingsToggleRow
+          title={t("privacy.shareSpaceInsights")}
+          description={t("privacy.shareSpaceInsightsDescription")}
+          checked={settings.shareSpaceInsights}
+          onChange={(checked) => {
+            settings.setShareSpaceInsights(checked);
+            void settings.sync();
+          }}
         />
 
         <SettingsToggleRow

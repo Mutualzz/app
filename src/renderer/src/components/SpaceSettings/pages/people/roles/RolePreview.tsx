@@ -2,7 +2,7 @@ import { roleIconSource } from "@components/Role/RoleIcon";
 import { RoleName } from "@components/Role/RoleName";
 import { SettingsCard } from "@components/Settings/SettingsCard";
 import { UserAvatar } from "@components/User/UserAvatar";
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import { nameClipCss, UserDisplayName } from "@components/User/UserDisplayName";
 import { useAppStore } from "@hooks/useStores";
 import type { ColorLike } from "@mutualzz/ui-core";
 import { Stack, Typography } from "@mutualzz/ui-web";
@@ -42,7 +42,7 @@ export const RolePreview = observer(({ role, changes, iconChange }: Props) => {
       <Typography
         level="label-sm"
         textColor={changes.color as ColorLike}
-        css={truncated}
+        css={{ ...truncated, ...nameClipCss }}
       >
         <UserDisplayName
           userId={account.id}

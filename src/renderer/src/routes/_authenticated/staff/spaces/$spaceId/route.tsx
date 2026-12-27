@@ -8,6 +8,7 @@ import { StaffLinkSignalSection } from "@components/Staff/linkSignals/StaffLinkS
 import { StaffReportsSection } from "@components/Staff/sections/StaffReportsSection";
 import { StaffSpaceActionsSection } from "@components/Staff/sections/StaffSpaceActionsSection";
 import { StaffSpaceAuditSection } from "@components/Staff/sections/StaffSpaceAuditSection";
+import { SpaceAuditLogList } from "@components/SpaceAuditLog/SpaceAuditLogList";
 import { StaffSpaceFlagsSection } from "@components/Staff/sections/StaffSpaceFlagsSection";
 import { StaffSpaceInfoSection } from "@components/Staff/sections/StaffSpaceInfoSection";
 import { StaffSpaceNotesSection } from "@components/Staff/sections/StaffSpaceNotesSection";
@@ -29,7 +30,8 @@ const sections = [
   "actions",
   "notes",
   "reports",
-  "audit"
+  "audit",
+  "spaceLog"
 ] as const;
 type StaffSpaceSection = (typeof sections)[number];
 
@@ -152,6 +154,11 @@ function StaffSpaceRoute() {
             )}
             {section === "audit" && (
               <StaffSpaceAuditSection spaceId={space.id} />
+            )}
+            {section === "spaceLog" && (
+              <Stack direction="column" maxWidth={720}>
+                <SpaceAuditLogList spaceId={space.id} />
+              </Stack>
             )}
           </>
         )}

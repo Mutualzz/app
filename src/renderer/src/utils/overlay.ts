@@ -6,7 +6,7 @@ import type {
   OverlayVoiceAvatarSize,
   OverlayVoiceMembersFilter,
   OverlayVoiceNameDisplay
-} from "@renderer/overlay/types";
+} from "@overlay/types";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import type { User } from "@stores/objects/User";
 import { isElectron } from "@utils/index";

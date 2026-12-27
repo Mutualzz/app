@@ -24,7 +24,7 @@ import { isElectron } from "@utils/index";
 import { comparer, makeAutoObservable, observable, reaction } from "mobx";
 import { makePersistable } from "mobx-persist-store";
 import { toast } from "react-toastify";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import type { AppStore } from "./App.store";
 import {
   DEFAULT_PUSH_TO_TALK_KEY,
@@ -37,7 +37,7 @@ import {
   type ScreenShareQuality,
   type VoiceInputMode
 } from "@utils/voiceSettings.utils";
-import { MEDIA_APPS } from "@renderer/presence/mediaApps";
+import { MEDIA_APPS } from "@presence/mediaApps";
 
 const SYNC_DEBOUNCE_MS = 2_000;
 const VOICE_APPLY_DEBOUNCE_MS = 150;
@@ -53,6 +53,7 @@ export class AccountSettingsStore {
   pushMentions = true;
   shareActivity = true;
   shareRecentActivity = true;
+  shareSpaceInsights = true;
   spacePositions: ObservableOrderedSet<string>;
   favoriteEmojis = observable.array<string>([]);
   favoriteGifs = observable.array<string>([]);
@@ -61,6 +62,7 @@ export class AccountSettingsStore {
   whoCanDm: APIUserSettings["whoCanDm"] = "everyone";
   profileVisibility: APIUserSettings["profileVisibility"] = "everyone";
   onboardingStep: OnboardingStep | null = null;
+  showTour = false;
   nsfwEnabled = false;
   ageVerificationPending = false;
   ageVerificationChecking = false;
@@ -93,6 +95,7 @@ export class AccountSettingsStore {
   showRoleColorsInMessages =
     DEFAULT_CLIENT_PREFERENCES.showRoleColorsInMessages;
   showRoleIcons = DEFAULT_CLIENT_PREFERENCES.showRoleIcons;
+  profileEditorTourSeen = DEFAULT_CLIENT_PREFERENCES.profileEditorTourSeen;
   updatedAt: Date;
 
   spellcheckEnabled = true;
@@ -126,6 +129,7 @@ export class AccountSettingsStore {
     );
     this.applySyncedSettings(settings);
     this.onboardingStep = settings.onboardingStep ?? null;
+    this.showTour = settings.showTour ?? false;
     this.nsfwEnabled = settings.nsfwEnabled ?? false;
     this.lastSeenChangelogId = settings.lastSeenChangelogId ?? null;
     this.updatedAt = new Date(settings.updatedAt);
@@ -188,6 +192,7 @@ export class AccountSettingsStore {
     this.pushMentions = settings.pushMentions ?? true;
     this.shareActivity = settings.shareActivity ?? true;
     this.shareRecentActivity = settings.shareRecentActivity ?? true;
+    this.shareSpaceInsights = settings.shareSpaceInsights ?? true;
     this.favoriteEmojis.replace(settings.favoriteEmojis ?? []);
     this.favoriteGifs.replace(settings.favoriteGifs ?? []);
     this.favoriteStickers.replace(settings.favoriteStickers ?? []);
@@ -217,6 +222,7 @@ export class AccountSettingsStore {
     this.defaultMemberListVisible = settings.defaultMemberListVisible;
     this.showRoleColorsInMessages = settings.showRoleColorsInMessages;
     this.showRoleIcons = settings.showRoleIcons;
+    this.profileEditorTourSeen = settings.profileEditorTourSeen;
   }
 
   private scheduleSync() {
@@ -440,6 +446,10 @@ export class AccountSettingsStore {
     this.shareRecentActivity = value;
   }
 
+  setShareSpaceInsights(value: boolean) {
+    this.shareSpaceInsights = value;
+  }
+
   toggleFavoriteEmoji(unified: string, skinTone: string | null = null) {
     this.favoriteEmojis.replace(
       toggleFavoriteEmoji(this.favoriteEmojis, unified, skinTone)
@@ -511,6 +521,17 @@ export class AccountSettingsStore {
     this.lastSeenChangelogId = changelogId;
   }
 
+  dismissTour() {
+    if (!this.showTour) return;
+    this.showTour = false;
+    void this.app.rest
+      .patch<
+        APIUserSettings,
+        { showTour: false }
+      >("/@me/settings", { showTour: false })
+      .catch(() => undefined);
+  }
+
   setOnboardingStep(step: OnboardingStep | null) {
     if (this.onboardingStep === null) return;
     this.onboardingStep = step;
@@ -523,6 +544,8 @@ export class AccountSettingsStore {
     if (settings.onboardingStep !== undefined)
       this.setOnboardingStep(settings.onboardingStep);
 
+    if (settings.showTour !== undefined) this.showTour = settings.showTour;
+
     if (settings.nsfwEnabled !== undefined)
       this.nsfwEnabled = settings.nsfwEnabled;
     if (settings.nsfwEnabled) this.ageVerificationPending = false;
@@ -533,6 +556,7 @@ export class AccountSettingsStore {
     const {
       spacePositions: _spacePositions,
       onboardingStep: _onboardingStep,
+      showTour: _showTour,
       nsfwEnabled: _nsfwEnabled,
       lastSeenChangelogId: _lastSeenChangelogId,
       updatedAt,

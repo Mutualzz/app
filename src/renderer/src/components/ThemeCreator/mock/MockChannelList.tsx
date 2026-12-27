@@ -1,4 +1,5 @@
 import { ChannelIcon } from "@components/Channel/ChannelIcon";
+import { nameClipCss } from "@components/User/UserDisplayName";
 import { IconButton } from "@components/IconButton";
 import { UnreadIndicator } from "@components/UnreadIndicator";
 import { formatVoiceElapsed } from "@mutualzz/client";
@@ -193,6 +194,7 @@ const MockChannelRow = ({ row }: { row: PreviewChannelRow }) => {
                       whiteSpace="nowrap"
                       overflow="hidden"
                       textOverflow="ellipsis"
+                      css={nameClipCss}
                       level="label-sm"
                       textColor={nameColor}
                     >

@@ -1,6 +1,7 @@
 import type { ParsedAppUrl } from "@utils/appUrl";
 import { ChangelogLink } from "./ChangelogLink";
 import { ChannelLink } from "./ChannelLink";
+import { EventLink } from "./EventLink";
 import { type LinkPillSlateProps } from "./LinkPill";
 import { PostLink } from "./PostLink";
 import { ProfileLink } from "./ProfileLink";
@@ -27,6 +28,14 @@ export const AppLink = ({ link, ...slateProps }: Props) => {
       return <PostLink postId={link.postId} {...slateProps} />;
     case "changelog":
       return <ChangelogLink changelogId={link.changelogId} {...slateProps} />;
+    case "event":
+      return (
+        <EventLink
+          spaceId={link.spaceId}
+          eventId={link.eventId}
+          {...slateProps}
+        />
+      );
     case "profile":
       return (
         <ProfileLink

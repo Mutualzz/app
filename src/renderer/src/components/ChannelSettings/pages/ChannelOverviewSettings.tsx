@@ -1,4 +1,6 @@
 import { MarkdownInput } from "@components/Markdown/MarkdownInput/MarkdownInput";
+import { ChannelIconField } from "@components/Channel/ChannelIconField";
+import { useChannelIconDraft } from "@components/Channel/useChannelIconDraft";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
 import {
   SettingsSection,
@@ -13,7 +15,7 @@ import {
   SLOWMODE_OPTIONS_SECONDS
 } from "@mutualzz/client";
 import { type APIChannel, ChannelType } from "@mutualzz/types";
-import { Stack, Typography } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { type Channel } from "@stores/objects/Channel";
 import { type Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
@@ -40,23 +42,46 @@ const pickEditable = (channel: Channel): ChannelEditable => {
 export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
   const { t } = useTranslation("space");
   const { t: tCommon } = useTranslation("common");
+  const { theme } = useTheme();
   const app = useAppStore();
   const isCategory = channel.type === ChannelType.Category;
 
   const { draft, dirty, reset, setDraft, diff, commitBase } =
     useDraft<ChannelEditable>(() => pickEditable(channel), [channel.id]);
 
+  const iconDraft = useChannelIconDraft();
+
   const { mutate: updateChannel, isPending: updatingChannel } = useMutation({
     mutationKey: ["update-channel", channel.id],
-    mutationFn: async () =>
-      app.rest.patch<APIChannel>(
-        `/channels/${channel.id}`,
-        normalizeJSON(diff())
-      ),
-    onSuccess: (data) => {
-      space.updateChannel(data);
-      commitBase(pickEditable(channel));
+    mutationFn: async () => {
+      const { change } = iconDraft;
+
+      if (change?.type === "image") {
+        const formData = new FormData();
+        await iconDraft.appendTo(formData);
+        space.updateChannel(
+          await app.rest.patchFormData<APIChannel>(
+            `/channels/${channel.id}`,
+            formData
+          )
+        );
+        iconDraft.select(null);
+        if (!dirty) return;
+      }
+
+      space.updateChannel(
+        await app.rest.patch<APIChannel>(`/channels/${channel.id}`, {
+          ...normalizeJSON(diff()),
+          ...(change?.type === "emoji" && {
+            iconEmojiId: change.emojiId,
+            iconEmojiName: change.emojiName
+          }),
+          ...(change?.type === "remove" && { removeIcon: true })
+        })
+      );
+      iconDraft.select(null);
     },
+    onSuccess: () => commitBase(pickEditable(channel)),
     onError: (error) => toast.error(error.message || t("profile.genericError"))
   });
 
@@ -81,11 +106,14 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
   }));
 
   useSettingsDraft({
-    dirty,
+    dirty: dirty || iconDraft.change !== null,
     saving: updatingChannel,
     canSave: !!draft.name?.trim(),
     onSave: updateChannel,
-    onReset: reset
+    onReset: () => {
+      reset();
+      iconDraft.select(null);
+    }
   });
 
   return (
@@ -111,6 +139,14 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
           />
         </Stack>
 
+        <ChannelIconField
+          space={space}
+          type={channel.type}
+          channel={channel}
+          draft={iconDraft}
+          disabled={updatingChannel}
+        />
+
         {!isCategory && (
           <Stack direction="column" spacing={1.25}>
             <Typography
@@ -126,6 +162,7 @@ export const ChannelOverviewSettings = observer(({ space, channel }: Props) => {
               onChange={(value) => {
                 setDraft((previous) => ({ ...previous, topic: value }));
               }}
+              minHeight={theme.spacing(28)}
             />
             <Typography level="body-xs" textColor="muted">
               {channel.isForum

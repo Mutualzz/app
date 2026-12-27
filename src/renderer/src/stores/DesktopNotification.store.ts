@@ -1,4 +1,4 @@
-import { isElectron } from "@renderer/utils";
+import { isElectron } from "@utils";
 import type { AppStore } from "@stores/App.store";
 import {
   type AppNavigateFunction,

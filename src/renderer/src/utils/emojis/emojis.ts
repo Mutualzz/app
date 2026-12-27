@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import emojiData from "emojibase-data/en/data.json";
 import shortcodesCldrNative from "emojibase-data/en/shortcodes/cldr-native.json";
 import shortcodesCldr from "emojibase-data/en/shortcodes/cldr.json";
@@ -136,7 +137,7 @@ export const insertEmoji = (
 
   const emojiElement: EmojiElement = {
     type: "emoji",
-    url: `${TWEMOJI_URL}/${emoji.hexcode.toLowerCase()}.svg`,
+    url: `${TWEMOJI_URL}/${twemojiFileName(emoji.hexcode)}.svg`,
     children: [{ text: emoji.emoji }],
     unicode: emoji.emoji,
     name: emoji.shortcodes?.[0] ?? emoji.emoji

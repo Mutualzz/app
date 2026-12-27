@@ -9,11 +9,11 @@ import {
   cacheCustomIconImageId,
   getCachedCustomIconImageId,
   resolvePlayingActivityIconUrl
-} from "@renderer/presence/gameIcon";
+} from "@presence/gameIcon";
 import {
   findCustomGameById,
   findCustomGameByName
-} from "@renderer/presence/customGameCatalog";
+} from "@presence/customGameCatalog";
 import { PresenceIcon } from "./PresenceIcon";
 import {
   AmazonLogoIcon,

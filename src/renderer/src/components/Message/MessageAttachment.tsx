@@ -28,12 +28,12 @@ import { useTranslation } from "react-i18next";
 import { Link } from "../Link";
 import { MessageEmbedSpoiler } from "@components/Message/MessageEmbedSpoiler";
 import { NsfwMediaBlur } from "@components/Message/NsfwMediaBlur";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import {
   computeContainedSize,
   MESSAGE_GIF_MAX_HEIGHT,
   MESSAGE_GIF_MAX_WIDTH
-} from "@renderer/utils/gifs";
+} from "@utils/gifs";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -100,6 +100,7 @@ const VolumeButton = ({ volume, color, onChange }: VolumeButtonProps) => {
 
 const ImageViewer = ({ attachment }: { attachment: APIAttachment }) => {
   const { t } = useTranslation("common");
+  const { url, filename, size } = attachment.original ?? attachment;
   return (
     <Stack direction="column" alignItems="center" spacing={1.5}>
       <img
@@ -116,17 +117,17 @@ const ImageViewer = ({ attachment }: { attachment: APIAttachment }) => {
       />
       <Stack direction="row" alignItems="center" spacing={1}>
         <Typography level="body-sm" textColor="muted">
-          {attachment.filename}
+          {filename}
         </Typography>
         <Typography level="body-sm" textColor="muted">
           ·
         </Typography>
         <Typography level="body-sm" textColor="muted">
-          {formatBytes(attachment.size)}
+          {formatBytes(size)}
         </Typography>
         <Link
-          href={attachment.url}
-          download={attachment.filename}
+          href={url}
+          download={filename}
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}

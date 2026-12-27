@@ -16,6 +16,7 @@ import { CommentContextMenu } from "@components/ContextMenu/CommentContextMenu";
 import { PostContextMenu } from "@components/ContextMenu/PostContextMenu";
 import { EditableContextMenu } from "@components/ContextMenu/EditableContextMenu";
 import { ThreadContextMenu } from "@components/ContextMenu/ThreadContextMenu";
+import { SpaceEventContextMenu } from "@components/SpaceEvents/SpaceEventContextMenu";
 
 export const ContextMenuRoot = observer(() => {
   const { menu } = useMenu();
@@ -85,6 +86,13 @@ export const ContextMenuRoot = observer(() => {
       return (
         <Portal>
           <ThreadContextMenu thread={menu.thread} />
+        </Portal>
+      );
+
+    case "space-event":
+      return (
+        <Portal>
+          <SpaceEventContextMenu space={menu.space} event={menu.event} />
         </Portal>
       );
 

@@ -1,9 +1,9 @@
 import { ChannelName } from "@components/Channel/ChannelName";
-import { ChannelIcon } from "@components/Channel/ChannelIcon";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { DMGroupAvatar } from "@components/DMChannel/DMGroupAvatar";
 import { UnreadIndicator } from "@components/UnreadIndicator";
 import { UserAvatar } from "@components/User/UserAvatar";
-import { UserDisplayName } from "@components/User/UserDisplayName";
+import { nameClipCss, UserDisplayName } from "@components/User/UserDisplayName";
 import { useAppStore } from "@hooks/useStores";
 import { mixTransparent, typographyColorVar } from "@mutualzz/ui-core";
 import { Avatar, Stack, Typography } from "@mutualzz/ui-web";
@@ -58,7 +58,7 @@ const ResultIcon = observer(({ result }: { result: QuickSwitcherResult }) => {
         backgroundColor: mixTransparent(typographyColorVar("primary"), 8)
       }}
     >
-      <ChannelIcon type={channel.type} size={18} />
+      <ChannelEntityIcon channel={channel} size={18} />
     </Stack>
   );
 });
@@ -123,6 +123,7 @@ export const QuickSwitcherRow = observer(
             whiteSpace="nowrap"
             overflow="hidden"
             textOverflow="ellipsis"
+            css={nameClipCss}
           >
             {result.kind === "user" ? (
               <UserDisplayName

@@ -1,3 +1,4 @@
+import { imageExtensions } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { AnimatedPaper } from "@components/Animated/AnimatedPaper";
 import { DiscordImportLink } from "@components/Space/DiscordImportLink";
@@ -237,10 +238,7 @@ export const SpaceCreate = observer(({ setCreating, stayOnPage }: Props) => {
             </Stack>
           </>
         ) : (
-          <FileUploader
-            types={["png", "gif", "webp", "jpeg", "jpg"]}
-            handleChange={onUpload}
-          >
+          <FileUploader types={imageExtensions()} handleChange={onUpload}>
             <Stack
               alignItems="center"
               justifyContent="center"

@@ -27,10 +27,7 @@ import {
   type ConnectionsHealthDto,
   type ProviderConnectionDto
 } from "@mutualzz/client";
-import {
-  type OAuthStart,
-  rememberOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+import { type OAuthStart, rememberOAuthVerifier } from "@utils/oauthVerifier";
 
 const PROVIDER_ICONS: Record<ConnectionProvider, ReactNode> = {
   github: <GithubLogoIcon size={28} weight="fill" />,

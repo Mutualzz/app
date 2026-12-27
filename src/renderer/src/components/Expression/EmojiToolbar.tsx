@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import { ReactEditor, useSlate } from "slate-react";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { MarkdownInputContext } from "@components/Markdown/MarkdownInput/MarkdownInput.context";
@@ -157,7 +158,7 @@ export const EmojiToolbar = () => {
         key: `standard-${em.hexcode}-${match}`,
         shortcode: match,
         label: `:${match}:`,
-        url: `${TWEMOJI_URL}/${em.hexcode.toLowerCase()}.svg`,
+        url: `${TWEMOJI_URL}/${twemojiFileName(em.hexcode)}.svg`,
         emoji: em
       });
     }
@@ -211,8 +212,8 @@ export const EmojiToolbar = () => {
         width: editorRect.width
       });
     } catch {
-    // ignore
-}
+      // ignore
+    }
   }, [visible, suggestions]);
 
   const select = useCallback(

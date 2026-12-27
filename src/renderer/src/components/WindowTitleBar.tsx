@@ -1,4 +1,4 @@
-import { WINDOW_TITLEBAR_ZINDEX } from "@renderer/types";
+import { WINDOW_TITLEBAR_ZINDEX } from "@app-types";
 import { Paper } from "@components/Paper";
 import { useDesktopShell } from "@contexts/DesktopShell.context";
 import { useAppStore } from "@hooks/useStores";
@@ -20,7 +20,11 @@ import { DownloadButton } from "./DownloadButton";
 import { useNetworkState } from "@react-hookz/web";
 import { Button } from "@components/Button";
 import { isElectron } from "@utils/index";
+import { hasUnsavedChanges } from "@utils/unsavedChanges";
+import { APP_LEAVE_MODAL_ID } from "@components/AppLeavePrompt";
+import { ProfileLeaveConfirm } from "@components/Profile/editor/ProfileLeaveConfirm";
 import { Tooltip } from "@components/Tooltip";
+import { useModal } from "@contexts/Modal.context";
 import { useWindowTitleBar } from "@contexts/WindowTitleBar.context";
 import { NotificationCenterButton } from "@components/NotificationCenter/NotificationCenterButton";
 import { TitleBarModeSwitcher } from "@components/Navigation/TitleBarModeSwitcher";
@@ -37,6 +41,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
   const { theme } = useTheme();
   const { os } = useDesktopShell();
   const networkState = useNetworkState();
+  const { openModal, isModalOpen } = useModal();
   const { config: pageTitleBar } = useWindowTitleBar();
 
   const [closeDanger, setCloseDanger] = useState(false);
@@ -55,6 +60,16 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
 
   const isLandingPage = !isElectron && location.pathname === "/";
   const isOnboardingPage = location.pathname === "/onboarding";
+
+  const restartForUpdate = () => {
+    const restart = () => void app.updater?.restartForUpdate();
+    if (!hasUnsavedChanges()) {
+      restart();
+      return;
+    }
+    if (isModalOpen(APP_LEAVE_MODAL_ID)) return;
+    openModal(APP_LEAVE_MODAL_ID, <ProfileLeaveConfirm onConfirm={restart} />);
+  };
 
   useEffect(() => {
     const titleBarElement = rootRef.current;
@@ -346,6 +361,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
           )}
           {app.account && !isLandingPage && !isOnboardingPage && (
             <Stack
+              data-tour="inbox"
               alignItems="center"
               css={{ WebkitAppRegion: "no-drag", userSelect: "auto" }}
             >
@@ -375,9 +391,7 @@ const WindowTitleBar = ({ onHeightChange }: WindowTitleBarProps) => {
               <Tooltip content={app.updater.progressLabel}>
                 <IconButton
                   onClick={() => {
-                    if (app.updater?.stage === "ready") {
-                      void app.updater.restartForUpdate();
-                    }
+                    if (app.updater?.stage === "ready") restartForUpdate();
                   }}
                   size={16}
                   variant="plain"

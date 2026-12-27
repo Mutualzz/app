@@ -1,15 +1,15 @@
 import {
   isCustomFontRef,
   parseCustomFontHash,
-  resolveFontFamilyCss,
+  resolveFontFamilyCss
 } from "@mutualzz/ui-core";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { ensureAppFont } from "@utils/fonts/appFontLoader";
 import { useEffect, useState } from "react";
 
 export function useGoogleFont(
   family: string | null | undefined,
-  ownerUserId?: string | null,
+  ownerUserId?: string | null
 ) {
   const [ready, setReady] = useState(!family);
 
@@ -35,7 +35,7 @@ export function useGoogleFont(
     ready,
     fontFamily: family ? resolveFontFamilyCss(family) : undefined,
     isCustom: isCustomFontRef(family ?? ""),
-    customHash: parseCustomFontHash(family),
+    customHash: parseCustomFontHash(family)
   };
 }
 

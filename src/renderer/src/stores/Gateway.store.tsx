@@ -5,6 +5,9 @@ import {
   type APIChannel,
   type APIForum,
   type GatewayThreadMembersUpdatePayload,
+  type APISpaceEvent,
+  type GatewaySpaceEventDeletePayload,
+  type GatewaySpaceEventUserPayload,
   type APIExpression,
   type VoiceChannelEffectSendPayload,
   type APIInvite,
@@ -34,6 +37,7 @@ import {
   type APIUserSettings,
   type APIReadState,
   type APISpaceNotificationSettings,
+  type APISpaceChannelFollows,
   ChannelType,
   GatewayCloseCodes,
   GatewayDispatchEvents,
@@ -81,6 +85,7 @@ import {
   childSafetyAlertText,
   safetyNotificationText,
   cosmeticRemovedText,
+  spaceEventStartedText,
   themeFontRemovedText
 } from "@components/NotificationCenter/spaceNotificationText";
 import type { StaffQueueCounts } from "@components/Staff/staffQueues";
@@ -92,11 +97,16 @@ import {
 import { normalizeRpcActivities } from "../presence/rpcActivities";
 import { normalizeJSON } from "@mutualzz/client";
 import { forumQueryKey } from "@utils/forums";
+import {
+  applySpaceEventInterest,
+  removeSpaceEventFromCache,
+  upsertSpaceEventInCache
+} from "@components/SpaceEvents/spaceEvents.utils";
 import { threadMembersQueryKey } from "@utils/threads";
 import { isElectron } from "@utils/index";
 import { toast } from "react-toastify";
-import { MessageToast } from "@renderer/components/Toast/MessageToast"; // We have to create our own GatewayStatus "enum" to avoid issues with SSR
-import i18n from "@renderer/i18n";
+import { MessageToast } from "@components/Toast/MessageToast"; // We have to create our own GatewayStatus "enum" to avoid issues with SSR
+import i18n from "@i18n";
 import type { Message } from "@stores/objects/Message";
 import { plainMessagePreview } from "@utils/plainMessagePreview";
 import { channelLocationLabel } from "@utils/channelLocationLabel";
@@ -111,8 +121,8 @@ import { type Channel } from "./objects/Channel";
 import {
   inventoryQueryKey,
   type BridgeInventory
-} from "@renderer/hooks/useBridgeInventory";
-import { type BridgeServerStatus } from "@renderer/components/Views/BridgeServerCard";
+} from "@hooks/useBridgeInventory";
+import { type BridgeServerStatus } from "@components/Views/BridgeServerCard";
 import {
   applyEditUpdates,
   type InventoryEditAck,
@@ -120,7 +130,7 @@ import {
   inventoryEditsQueryKey,
   EMPTY_EDITS,
   type InventoryEditsState
-} from "@renderer/hooks/useInventoryEdits";
+} from "@hooks/useInventoryEdits";
 import {
   type InventoryEditOp,
   MAX_MEMBER_LIST_WINDOW_CHUNKS
@@ -128,13 +138,13 @@ import {
 import type { MemberListWindowPayload } from "@stores/SpaceMemberWindow.store";
 import type { FetchedSpaceMember } from "@stores/SpaceMember.store";
 import { notifyManager } from "@tanstack/react-query";
-import { resolveMediaArtworkUrl } from "@renderer/presence/mediaArtwork";
-import { findMediaApp } from "@renderer/presence/mediaApps";
+import { resolveMediaArtworkUrl } from "@presence/mediaArtwork";
+import { findMediaApp } from "@presence/mediaApps";
 import {
   resolveOverlayAvatarUrl,
   sendOverlayToast,
   shouldSendOverlayToast
-} from "@renderer/utils/overlay";
+} from "@utils/overlay";
 import { recordIncomingFlight } from "@utils/sendFlight";
 
 // We have to create our own GatewayStatus "enum" to avoid issues with SSR
@@ -1680,6 +1690,26 @@ export class GatewayStore {
       this.onThreadMembersUpdate
     );
     this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceEventCreate,
+      this.onSpaceEventUpsert
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceEventUpdate,
+      this.onSpaceEventUpsert
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceEventDelete,
+      this.onSpaceEventDelete
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceEventUserAdd,
+      this.onSpaceEventUserAdd
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceEventUserRemove,
+      this.onSpaceEventUserRemove
+    );
+    this.dispatchHandlers.set(
       GatewayDispatchEvents.ChannelRecipientAdd,
       this.onChannelRecipientAdd
     );
@@ -1704,6 +1734,10 @@ export class GatewayStore {
     this.dispatchHandlers.set(
       GatewayDispatchEvents.SpaceNotificationSettingsUpdate,
       this.onSpaceNotificationSettingsUpdate
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceChannelFollowsUpdate,
+      this.onSpaceChannelFollowsUpdate
     );
     this.dispatchHandlers.set(
       GatewayDispatchEvents.MessageCreate,
@@ -1913,6 +1947,10 @@ export class GatewayStore {
     this.dispatchHandlers.set(
       GatewayDispatchEvents.BridgeServersUpdate,
       this.onBridgeServersUpdate
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.BridgeAck,
+      this.onBridgeAck
     );
     this.dispatchHandlers.set(
       GatewayDispatchEvents.BridgeInventoryUpdate,
@@ -2466,6 +2504,7 @@ export class GatewayStore {
     this.resubscribeUsers();
     this.resubscribeInventories();
     this.resubscribeMemberLists();
+    this.refetchBridges();
     this.app.setGatewayReady(true);
     this.isSessionReady = true;
     this.startPresenceLoop();
@@ -2502,6 +2541,7 @@ export class GatewayStore {
       expressions,
       readStates,
       spaceNotificationSettings,
+      spaceChannelFollows,
       mergedPresences,
       profile,
       presenceSchedule,
@@ -2539,6 +2579,7 @@ export class GatewayStore {
     if (spaceNotificationSettings?.length) {
       this.app.spaceNotifications.addAll(spaceNotificationSettings);
     }
+    this.app.channelFollows.replaceAll(spaceChannelFollows ?? []);
     this.app.expressions.addAll(expressions);
     this.app.calls.hydrate(calls);
     if (Array.isArray(voiceStates)) {
@@ -2572,6 +2613,7 @@ export class GatewayStore {
     this.resubscribeInventories();
     for (const space of this.app.spaces.all) space.clearMemberListWindow();
     this.resubscribeMemberLists();
+    this.refetchBridges();
     this.app.setGatewayReady(true);
     this.isSessionReady = true;
     this.app.startBadgeWatch();
@@ -2825,6 +2867,7 @@ export class GatewayStore {
     for (const expression of payload.expressions ?? []) {
       space.addExpression(expression);
     }
+    this.refetchBridgeList();
 
     this.app.spaces.setActive(space.id);
     this.app.channels.setPreferredActive();
@@ -2835,6 +2878,7 @@ export class GatewayStore {
   ) => {
     const space = this.app.spaces.get(payload.id);
     if (!space) return;
+    this.refetchBridgeList();
 
     if (this.app.voice.currentSpaceId === space.id) {
       void this.app.voice.leave();
@@ -2977,6 +3021,36 @@ export class GatewayStore {
     this.app.channels.removeThread(payload.id);
   };
 
+  private onSpaceEventUpsert = (payload: APISpaceEvent) => {
+    upsertSpaceEventInCache(this.app.queryClient, payload);
+  };
+
+  private onSpaceEventDelete = (payload: GatewaySpaceEventDeletePayload) => {
+    removeSpaceEventFromCache(
+      this.app.queryClient,
+      payload.spaceId,
+      payload.id
+    );
+  };
+
+  private onSpaceEventUserAdd = (payload: GatewaySpaceEventUserPayload) => {
+    applySpaceEventInterest(
+      this.app.queryClient,
+      payload,
+      true,
+      this.app.account?.id
+    );
+  };
+
+  private onSpaceEventUserRemove = (payload: GatewaySpaceEventUserPayload) => {
+    applySpaceEventInterest(
+      this.app.queryClient,
+      payload,
+      false,
+      this.app.account?.id
+    );
+  };
+
   private onForumUpdate = (payload: APIForum) => {
     this.app.queryClient.setQueryData(
       forumQueryKey(payload.channelId),
@@ -3117,6 +3191,10 @@ export class GatewayStore {
     else this.app.readStates.addAll([payload]);
   };
 
+  private onSpaceChannelFollowsUpdate = (payload: APISpaceChannelFollows) => {
+    this.app.channelFollows.upsert(payload);
+  };
+
   private onSpaceNotificationSettingsUpdate = (
     payload: APISpaceNotificationSettings
   ) => {
@@ -3248,8 +3326,14 @@ export class GatewayStore {
     const isDM =
       channel.type === ChannelType.DM || channel.type === ChannelType.GroupDM;
 
+    const inHiddenChannel = Boolean(
+      channel.spaceId &&
+      this.app.channelFollows.isHidden(channel.spaceId, channel)
+    );
+
     const isMentioned = payload.mentions?.some((m) => {
       if (m.type === "user") return m.id === this.app.account?.id;
+      if (inHiddenChannel) return false;
       if (m.type === "role") {
         const space = this.app.spaces.get(channel.spaceId ?? "");
         const member = space?.members.peek(this.app.account!.id);
@@ -3265,7 +3349,9 @@ export class GatewayStore {
 
     // Every DM/GroupDM message is notification-worthy, same as an explicit mention in a space
     if (isDM || isMentioned) {
-      const readState = this.app.readStates.get(payload.channelId);
+      const readState = isDM
+        ? this.app.readStates.ensure(payload.channelId)
+        : this.app.readStates.get(payload.channelId);
       if (readState) {
         readState.incrementMentionCount();
         if (isMentioned) channel.setLastMentionMessage(message);
@@ -3797,6 +3883,7 @@ export class GatewayStore {
   private onBridgeServersUpdate = (payload: {
     bridgeId: string;
     spaceId: string;
+    hubConnected?: boolean;
     pairedServerId?: string;
     bans?: boolean;
     members?: boolean;
@@ -3804,6 +3891,18 @@ export class GatewayStore {
     created?: boolean;
     deleted?: boolean;
   }) => {
+    if (payload.hubConnected !== undefined)
+      this.markBridgeHubConnected(payload.bridgeId, payload.hubConnected);
+    if (
+      !payload.bans &&
+      !payload.members &&
+      !payload.inventories &&
+      !payload.deleted
+    )
+      void this.app.queryClient.invalidateQueries({
+        queryKey: ["me", "bridges", payload.bridgeId],
+        exact: true
+      });
     void this.app.queryClient.invalidateQueries({
       queryKey: ["space", payload.spaceId, "bridge"],
       exact: true
@@ -3834,6 +3933,34 @@ export class GatewayStore {
         count: (this.lastBridgePairing?.count ?? 0) + 1
       };
     }
+  };
+
+  private onBridgeAck = (payload: {
+    bridgeId: string;
+    lastAckedId: string;
+  }) => {
+    this.app.bridgeChat.applyRemoteAck(payload.bridgeId, payload.lastAckedId);
+  };
+
+  private refetchBridgeList = () => {
+    void this.app.queryClient.invalidateQueries(
+      { queryKey: ["me", "bridges"], exact: true },
+      { cancelRefetch: false }
+    );
+  };
+
+  private refetchBridges = () => {
+    this.refetchBridgeList();
+    void this.app.queryClient.invalidateQueries(
+      {
+        predicate: ({ queryKey }) =>
+          queryKey.length === 3 &&
+          queryKey[0] === "me" &&
+          queryKey[1] === "bridges" &&
+          queryKey[2] !== "link"
+      },
+      { cancelRefetch: false }
+    );
   };
 
   private onBridgeUpdate = (payload: {
@@ -4171,6 +4298,13 @@ export class GatewayStore {
           return {
             title: i18n.t("common:notifications.forYou"),
             body: cosmeticRemovedText(notification, i18n.t)
+          };
+        case "space_event_started":
+          return {
+            title:
+              notification.data.eventName ??
+              i18n.t("common:notifications.forYou"),
+            body: spaceEventStartedText(notification, i18n.t)
           };
         case "child_safety_alert":
           return {

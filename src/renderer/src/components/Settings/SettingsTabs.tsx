@@ -10,6 +10,7 @@ import { type KeyboardEvent, type ReactNode, useRef } from "react";
 export interface SettingsTab<TId extends string> {
   id: TId;
   label: ReactNode;
+  badge?: ReactNode;
 }
 
 interface Props<TId extends string> {
@@ -17,6 +18,7 @@ interface Props<TId extends string> {
   tabs: SettingsTab<TId>[];
   current: TId;
   onChange: (id: TId) => void;
+  variant?: "pill" | "underline";
 }
 
 const tabStyles: CSSObject = {
@@ -37,7 +39,8 @@ export const SettingsTabs = <TId extends string>({
   label,
   tabs,
   current,
-  onChange
+  onChange,
+  variant = "pill"
 }: Props<TId>) => {
   const { theme } = useTheme();
   const listRef = useRef<HTMLDivElement>(null);
@@ -63,7 +66,12 @@ export const SettingsTabs = <TId extends string>({
       aria-label={label}
       direction="row"
       flexWrap="wrap"
-      spacing={1}
+      spacing={variant === "underline" ? 5 : 1}
+      borderBottom={
+        variant === "underline"
+          ? `1px solid ${mixTransparent(typographyColorVar("primary"), 12)}`
+          : undefined
+      }
       onKeyDown={handleKeyDown}
     >
       {tabs.map((tab) => {
@@ -77,22 +85,67 @@ export const SettingsTabs = <TId extends string>({
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            css={{
-              ...tabStyles,
-              padding: `${theme.spacing(1.75)} ${theme.spacing(3.5)}`,
-              fontWeight: selected ? 700 : 500,
-              color: typographyColorVar(selected ? "primary" : "secondary"),
-              backgroundColor: selected
-                ? mixTransparent(themeColorVar("primary"), 22)
-                : "transparent",
-              "&:hover": {
-                backgroundColor: selected
-                  ? mixTransparent(themeColorVar("primary"), 22)
-                  : mixTransparent(typographyColorVar("primary"), 8)
-              }
-            }}
+            css={
+              variant === "underline"
+                ? {
+                    ...tabStyles,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: theme.spacing(1.5),
+                    borderRadius: 0,
+                    padding: `${theme.spacing(2)} 0`,
+                    marginBottom: -1,
+                    fontWeight: 600,
+                    background: "transparent",
+                    color: selected
+                      ? themeColorVar("primary")
+                      : typographyColorVar("secondary"),
+                    borderBottom: `2px solid ${
+                      selected ? themeColorVar("primary") : "transparent"
+                    }`,
+                    "&:hover": {
+                      color: selected
+                        ? themeColorVar("primary")
+                        : typographyColorVar("primary")
+                    }
+                  }
+                : {
+                    ...tabStyles,
+                    padding: `${theme.spacing(1.75)} ${theme.spacing(3.5)}`,
+                    fontWeight: selected ? 700 : 500,
+                    color: typographyColorVar(
+                      selected ? "primary" : "secondary"
+                    ),
+                    backgroundColor: selected
+                      ? mixTransparent(themeColorVar("primary"), 22)
+                      : "transparent",
+                    "&:hover": {
+                      backgroundColor: selected
+                        ? mixTransparent(themeColorVar("primary"), 22)
+                        : mixTransparent(typographyColorVar("primary"), 8)
+                    }
+                  }
+            }
           >
             {tab.label}
+            {tab.badge != null && (
+              <span
+                css={{
+                  padding: `0 ${theme.spacing(1.5)}`,
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  lineHeight: "18px",
+                  color: typographyColorVar("primary"),
+                  backgroundColor: mixTransparent(
+                    typographyColorVar("primary"),
+                    12
+                  )
+                }}
+              >
+                {tab.badge}
+              </span>
+            )}
           </button>
         );
       })}

@@ -55,7 +55,6 @@ function RouteComponent() {
     if (!bridgeId) {
       const space = app.spaces.mostRecentSpace ?? app.spaces.all[0];
       if (space) {
-        app.spaces.setSidebarTab(space.id, "bridges");
         navigate({
           to: "/spaces/$spaceId",
           params: { spaceId: space.id },
@@ -71,7 +70,6 @@ function RouteComponent() {
 
     if (!spaceId) return;
 
-    app.spaces.setSidebarTab(spaceId, "bridges");
     navigate({
       to: "/spaces/$spaceId/bridges/$bridgeId",
       params: { spaceId, bridgeId },

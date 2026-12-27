@@ -1,6 +1,6 @@
 import { IconButton } from "@components/IconButton";
 import { Tooltip } from "@components/Tooltip";
-import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
+import { useRecentEmojis } from "@hooks/useRecentEmojis";
 import { useAppStore } from "@hooks/useStores";
 import { Divider, Stack } from "@mutualzz/ui-web";
 import { styled } from "@mutualzz/ui-core";

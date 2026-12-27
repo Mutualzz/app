@@ -1,7 +1,7 @@
 import type { ContextMenuPayload } from "@contexts/ContextMenu.context";
 import type { Space } from "@stores/objects/Space";
 import { getSpaceLockdownMessage as getSpaceLockdownMessageBase } from "@mutualzz/client";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import { toast } from "react-toastify";
 
 const LOCKDOWN_TOAST_ID = "space-lockdown";
@@ -10,7 +10,8 @@ const LOCKDOWN_ALLOWED_MODAL_IDS = new Set([
   "space-invite",
   "leave-space-confirm",
   "whats-new",
-  "incoming-call"
+  "incoming-call",
+  "app-leave"
 ]);
 
 export function getSpaceLockdownMessage(_space: Space, isOwner: boolean) {

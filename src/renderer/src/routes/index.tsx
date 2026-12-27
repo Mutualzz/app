@@ -3,7 +3,7 @@ import { DownloadButton } from "@components/DownloadButton";
 import { useWindowTitleBar } from "@contexts/WindowTitleBar.context";
 import { useAppStore } from "@hooks/useStores";
 import { Link, Stack, Typography } from "@mutualzz/ui-web";
-import { Logo } from "@renderer/components/Logo";
+import { Logo } from "@components/Logo";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { isElectron } from "@utils/index";
 import { observer } from "mobx-react-lite";

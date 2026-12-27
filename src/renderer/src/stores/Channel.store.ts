@@ -134,6 +134,15 @@ export class ChannelStore {
     return this.dms.filter((ch) => this.app.readStates.get(ch.id)?.isUnread);
   }
 
+  get railDMs() {
+    return this.unreadDMs.filter(
+      (channel) =>
+        channel.id !== this.activeId &&
+        (this.app.readStates.get(channel.id)?.displayMentionCount ?? 0) > 0 &&
+        !this.app.relationships.hasBlocked(channel.dmRecipient?.id)
+    );
+  }
+
   get hasUnreadDMs() {
     return this.unreadDMs.length > 0;
   }
@@ -144,7 +153,11 @@ export class ChannelStore {
     if (!space || !me) return [];
 
     return space.channels.filter(
-      (channel) => channel.isTextChannel && me.canViewChannel(channel)
+      (channel) =>
+        channel.isTextChannel &&
+        me.canViewChannel(channel) &&
+        (channel.id === this.activeId ||
+          !this.app.channelFollows.isHidden(spaceId, channel))
     );
   }
 
@@ -182,13 +195,6 @@ export class ChannelStore {
     }
 
     return null;
-  }
-
-  get dmMentionCount() {
-    return this.dms.reduce(
-      (acc, ch) => acc + (this.app.readStates.get(ch.id)?.mentionCount ?? 0),
-      0
-    );
   }
 
   get mentionedChannels() {
@@ -676,9 +682,22 @@ export class ChannelStore {
       this.app.channels.collapsedCategories.get(spaceId) ||
       new Set<Snowflake>();
 
+    const follows = this.app.channelFollows;
+    const hidesUnfollowed = follows.hidesUnfollowed(spaceId);
+    const activeChannel = this.active;
+    const previewedChannelId = activeChannel?.isThread
+      ? activeChannel.parentId
+      : activeChannel?.id;
+
     const viewableNonCats = all.filter((ch) => {
       if (ch.type === ChannelType.Category) return false;
       if (types && types.length && !types.includes(ch.type)) return false;
+      if (
+        hidesUnfollowed &&
+        ch.id !== previewedChannelId &&
+        follows.isHidden(spaceId, ch)
+      )
+        return false;
       return me.canViewChannel(ch);
     });
 
@@ -700,6 +719,7 @@ export class ChannelStore {
 
       const hasVisibleChildren = categoryIdsToShow.has(ch.id);
       if (hasVisibleChildren) return true;
+      if (hidesUnfollowed && !follows.isFollowed(spaceId, ch)) return false;
 
       return me.canViewChannel(ch);
     });

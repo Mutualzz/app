@@ -13,11 +13,11 @@ import { useModal } from "@contexts/Modal.context";
 import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
 import { useAppStore } from "@hooks/useStores";
 import { ONBOARDING_STEPS, type OnboardingStep } from "@mutualzz/types";
-import { LookStep } from "@renderer/components/Onboarding/steps/LookStep";
-import { PrivacyStep } from "@renderer/components/Onboarding/steps/PrivacyStep";
-import { ProfileStep } from "@renderer/components/Onboarding/steps/ProfileStep";
-import { SpacesStep } from "@renderer/components/Onboarding/steps/SpacesStep";
-import { VerifyStep } from "@renderer/components/Onboarding/steps/VerifyStep";
+import { LookStep } from "@components/Onboarding/steps/LookStep";
+import { PrivacyStep } from "@components/Onboarding/steps/PrivacyStep";
+import { ProfileStep } from "@components/Onboarding/steps/ProfileStep";
+import { SpacesStep } from "@components/Onboarding/steps/SpacesStep";
+import { VerifyStep } from "@components/Onboarding/steps/VerifyStep";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { AnimatePresence } from "motion/react";
@@ -42,7 +42,8 @@ const stepComponents: Record<OnboardingStep, ComponentType> = {
 const stepWidths: Partial<Record<OnboardingStep, number>> = {
   profile: 960,
   look: 760,
-  spaces: 760
+  spaces: 760,
+  privacy: 960
 };
 
 function OnboardingPage() {

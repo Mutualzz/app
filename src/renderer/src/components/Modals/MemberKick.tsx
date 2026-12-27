@@ -28,9 +28,14 @@ export const MemberKick = observer(({ space, member }: Props) => {
   const { mutate: kickMember, isPending: kickingMember } = useMutation({
     mutationKey: ["member-kick", member.id],
     mutationFn: () =>
-      app.rest.post(`/spaces/${space.id}/members/${member.id}/kick`, {
-        reason: reason ?? t("bans.noReason")
-      }),
+      app.rest.post(
+        `/spaces/${space.id}/members/${member.id}/kick`,
+        {},
+        {},
+        reason?.trim()
+          ? { "X-Audit-Log-Reason": encodeURIComponent(reason.trim()) }
+          : {}
+      ),
     onSuccess: () => {
       toast.success(t("moderation.kickSuccess", { name }));
       closeModal();

@@ -29,6 +29,27 @@ export class ReadStateStore {
     return this.states.get(channelId);
   }
 
+  ensure(channelId: Snowflake): ReadState {
+    const existing = this.states.get(channelId);
+    if (existing) return existing;
+
+    const created = new ReadState(this.app, {
+      id: channelId,
+      lastMessageId: null,
+      lastAckedId: null,
+      notificationsCursor: null,
+      mentionCount: 0,
+      badgeCount: 0,
+      lastPinTimestamp: null,
+      flags: 0n,
+      type: ReadStateType.Messages,
+      notificationLevel: null,
+      mutedUntil: null,
+    });
+    this.states.set(channelId, created);
+    return created;
+  }
+
   updateLocal(channelId: Snowflake, lastMessageId: Snowflake) {
     const existing = this.states.get(channelId);
     if (existing) {

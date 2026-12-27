@@ -1,3 +1,5 @@
+import { canPreviewImage, withJxlType } from "@utils/jxl";
+import { useLatestRef } from "@hooks/useLatestRef";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
 import { useAppStore } from "@hooks/useStores";
 import { reaction } from "mobx";
@@ -36,15 +38,20 @@ import { createSystemMessage } from "@utils/index";
 import {
   formatRestError,
   formatSlowmodeCountdown,
-  getRetryAfterSeconds
+  getRetryAfterSeconds,
+  isAutoModBlockError
 } from "@mutualzz/client";
-import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Button, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { Link } from "@components/Link";
 import { Paper } from "@components/Paper";
 import { TypingIndicator } from "@components/TypingIndicator";
-import { type Expression } from "@renderer/stores/objects/Expression";
+import { type Expression } from "@stores/objects/Expression";
 import {
   ClockIcon,
+  EnvelopeSimpleIcon,
+  ScrollIcon,
+  EyeIcon,
+  TimerIcon,
   FileIcon,
   EyeSlashIcon,
   PlusIcon,
@@ -58,6 +65,9 @@ import {
 import dayjs from "dayjs";
 import { useModal } from "@contexts/Modal.context";
 import { PickTimeModal } from "@components/Modals/PickTimeModal";
+import { CreateThreadModal } from "@components/Thread/CreateThreadModal";
+import { EmailVerifyCode } from "@components/Modals/EmailVerifyCode";
+import { SpaceRulesModal } from "@components/SpaceRules/SpaceRulesModal";
 import { toast } from "react-toastify";
 import { createScheduledMessage } from "@utils/createScheduledMessage";
 import { IconButton } from "../IconButton";
@@ -72,13 +82,15 @@ import {
   deleteMessageAttachments,
   getMessageAttachments,
   saveMessageAttachments
-} from "@renderer/utils/messageAttachmentStorage";
+} from "@utils/messageAttachmentStorage";
 
 const ACCEPTED_MIME_TYPE_LIST = [
   "image/jpeg",
   "image/png",
   "image/gif",
   "image/webp",
+  "image/jxl",
+  ".jxl",
   "video/mp4",
   "video/webm",
   "audio/mpeg",
@@ -133,21 +145,14 @@ export const MessageInput = observer(
       const typingCooldownRef = useRef<ReturnType<typeof setTimeout> | null>(
         null
       );
-      const draftStateRef = useRef({
-        content: "",
-        stickers: [] as Expression[],
-        files: [] as File[],
-        spoilers: [] as boolean[]
-      });
-
-      const draftLoadedRef = useRef(false);
-
-      draftStateRef.current = {
+      const draftStateRef = useLatestRef({
         content,
         stickers,
         files,
         spoilers: fileSpoilers
-      };
+      });
+
+      const draftLoadedRef = useRef(false);
 
       const isDM =
         channel?.type === ChannelType.DM ||
@@ -163,6 +168,15 @@ export const MessageInput = observer(
         !!relationship?.isBlocked && relationship.userId === meId;
       const theyBlockedMe =
         !!relationship?.isBlocked && relationship.userId !== meId;
+
+      const myMember = isDM
+        ? null
+        : (app.spaces.get(channel?.spaceId ?? "") ?? app.spaces.active)?.members
+            .me;
+      const timedOutUntil = myMember?.isTimedOut ? myMember.timeoutUntil : null;
+      const verificationBlock = timedOutUntil
+        ? null
+        : (myMember?.verificationBlock ?? null);
 
       const denySendingMessages = isDM
         ? !!channel?.dmRecipients.find(
@@ -203,6 +217,26 @@ export const MessageInput = observer(
         }, 1000);
         return () => window.clearInterval(interval);
       }, [slowmodeEndsAt]);
+
+      const timeoutEndsAt =
+        timedOutUntil?.getTime() ?? verificationBlock?.endsAt ?? 0;
+      const [timeoutNow, setTimeoutNow] = useState(() => Date.now());
+
+      useEffect(() => {
+        if (timeoutEndsAt <= Date.now()) return;
+        setTimeoutNow(Date.now());
+        const interval = window.setInterval(() => {
+          const now = Date.now();
+          setTimeoutNow(now);
+          if (now >= timeoutEndsAt) window.clearInterval(interval);
+        }, 1000);
+        return () => window.clearInterval(interval);
+      }, [timeoutEndsAt]);
+
+      const timeoutRemainingSeconds = Math.max(
+        0,
+        Math.ceil((timeoutEndsAt - timeoutNow) / 1000)
+      );
 
       const slowmodeRemainingSeconds = Math.max(
         0,
@@ -312,7 +346,7 @@ export const MessageInput = observer(
             }))
           );
         };
-      }, [app, canAttachFiles, channel?.id, message]);
+      }, [app, canAttachFiles, channel?.id, message, draftStateRef]);
 
       useEffect(() => {
         const accountId = app.account?.id;
@@ -346,7 +380,16 @@ export const MessageInput = observer(
         }, 300);
 
         return () => window.clearTimeout(timer);
-      }, [app, channel?.id, content, fileSpoilers, files, message, stickers]);
+      }, [
+        app,
+        channel?.id,
+        content,
+        fileSpoilers,
+        files,
+        message,
+        stickers,
+        draftStateRef
+      ]);
 
       useEffect(() => {
         setContent(message?.content ?? "");
@@ -384,7 +427,7 @@ export const MessageInput = observer(
       const previewUrls = useMemo(
         () =>
           files.map((f) =>
-            f.type.startsWith("image/") ? URL.createObjectURL(f) : null
+            canPreviewImage(f) ? URL.createObjectURL(f) : null
           ),
         [files]
       );
@@ -411,6 +454,14 @@ export const MessageInput = observer(
         clearTimeout(typingCooldownRef.current!);
         typingCooldownRef.current = null;
       };
+
+      const { mutate: sendEmailCode, isPending: sendingEmailCode } =
+        useMutation({
+          mutationKey: ["emailVerification", app.account?.id],
+          mutationFn: () => app.rest.post("/@me/send-email-code"),
+          onSuccess: () => openModal("email-verification", <EmailVerifyCode />),
+          onError: (error: HttpException) => toast.error(error.message)
+        });
 
       const { mutate: sendMessage } = useMutation({
         mutationKey: ["send-message", channel?.id],
@@ -479,9 +530,7 @@ export const MessageInput = observer(
             name: f.name,
             size: f.size,
             type: f.type,
-            previewUrl: f.type.startsWith("image/")
-              ? URL.createObjectURL(f)
-              : undefined
+            previewUrl: canPreviewImage(f) ? URL.createObjectURL(f) : undefined
           }));
 
           const flightEditor = inputRef.current?.editor;
@@ -530,6 +579,11 @@ export const MessageInput = observer(
             const retryAfterSeconds = getRetryAfterSeconds(err);
             if (retryAfterSeconds) channel.startSlowmode(retryAfterSeconds);
             else if (slowmodeApplies) channel.clearSlowmode();
+
+            if (isAutoModBlockError(err)) {
+              msg.delete();
+              return;
+            }
 
             const error = formatRestError(err, t("unknownError"));
             msg.fail(error);
@@ -606,7 +660,7 @@ export const MessageInput = observer(
           }
         },
         onError: async (err: unknown) => {
-          if (!message) return;
+          if (!message || isAutoModBlockError(err)) return;
           const error = formatRestError(err, t("unknownError"));
           const sysMessage = await createSystemMessage(
             app,
@@ -640,25 +694,20 @@ export const MessageInput = observer(
         )
           return;
 
-        const picked = Array.from(incoming).filter(
-          (file) => !file.type || ACCEPTED_MIME_TYPE_SET.has(file.type)
-        );
+        const picked = Array.from(incoming)
+          .map(withJxlType)
+          .filter(
+            (file) => !file.type || ACCEPTED_MIME_TYPE_SET.has(file.type)
+          );
         if (picked.length === 0) return;
 
-        setFiles((prev) => {
-          const combined = [...prev, ...picked].slice(0, MAX_FILES);
-          if (combined.some((f) => f.size > MAX_FILE_SIZE)) return prev;
-          const added = combined.length - prev.length;
-          if (added > 0) {
-            setFileSpoilers((spoilers) =>
-              [...spoilers, ...Array(added).fill(false)].slice(
-                0,
-                combined.length
-              )
-            );
-          }
-          return combined;
-        });
+        const combined = [...files, ...picked].slice(0, MAX_FILES);
+        if (combined.some((file) => file.size > MAX_FILE_SIZE)) return;
+
+        setFiles(combined);
+        setFileSpoilers((spoilers) =>
+          combined.map((_, index) => spoilers[index] ?? false)
+        );
       };
 
       const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -722,6 +771,16 @@ export const MessageInput = observer(
 
       const placeholder = (() => {
         if (denySendingMessages) {
+          if (timedOutUntil)
+            return t("composer.placeholder.timedOut", {
+              date: dayjs(timedOutUntil).format("MMM D, YYYY h:mm A")
+            });
+          if (verificationBlock)
+            return verificationBlock.reason === "rules"
+              ? t("composer.placeholder.acceptRules")
+              : verificationBlock.reason === "email"
+                ? t("composer.placeholder.verifyEmail")
+                : t("composer.placeholder.verificationWait");
           return isDM
             ? t("composer.placeholder.blocked")
             : t("composer.placeholder.noPermission");
@@ -917,6 +976,127 @@ export const MessageInput = observer(
         </Typography>
       );
 
+      const timeoutNotice = timeoutRemainingSeconds > 0 &&
+        !message?.editing && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={0.75}
+            ml="auto"
+            css={{ flexShrink: 0 }}
+          >
+            <TimerIcon size={16} color={theme.colors.danger} />
+            <Typography
+              textColor="secondary"
+              css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}
+            >
+              {t(
+                timedOutUntil
+                  ? "composer.timeoutEndsIn"
+                  : "composer.verificationEndsIn",
+                { time: formatSlowmodeCountdown(timeoutRemainingSeconds) }
+              )}
+            </Typography>
+          </Stack>
+        );
+
+      const verifyEmailNotice = verificationBlock?.reason === "email" &&
+        !message?.editing && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            ml="auto"
+            css={{ flexShrink: 0 }}
+          >
+            <EnvelopeSimpleIcon size={16} color={theme.colors.warning} />
+            <Typography
+              textColor="secondary"
+              css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}
+            >
+              {t("composer.verifyEmailNotice")}
+            </Typography>
+            <Button
+              size="sm"
+              variant="soft"
+              color="primary"
+              disabled={sendingEmailCode}
+              onClick={() => sendEmailCode()}
+            >
+              {t("composer.verifyEmail")}
+            </Button>
+          </Stack>
+        );
+
+      const rulesSpace =
+        verificationBlock?.reason === "rules" && channel?.spaceId
+          ? app.spaces.get(channel.spaceId)
+          : null;
+      const rulesNotice = rulesSpace && !message?.editing && (
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1}
+          ml="auto"
+          css={{ flexShrink: 0 }}
+        >
+          <ScrollIcon size={16} color={theme.colors.primary} />
+          <Typography
+            textColor="secondary"
+            css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}
+          >
+            {t("composer.rulesNotice")}
+          </Typography>
+          <Button
+            size="sm"
+            variant="soft"
+            color="primary"
+            onClick={() =>
+              openModal("space-rules", <SpaceRulesModal space={rulesSpace} />)
+            }
+          >
+            {t("composer.readRules")}
+          </Button>
+        </Stack>
+      );
+
+      const previewSpaceId = channel?.spaceId ?? null;
+      const previewTarget = channel?.isThread
+        ? (channel.parent ?? null)
+        : (channel ?? null);
+      const previewNotice = previewSpaceId &&
+        previewTarget &&
+        !message?.editing &&
+        app.channelFollows.isHidden(previewSpaceId, previewTarget) && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            ml="auto"
+            css={{ flexShrink: 0 }}
+          >
+            <EyeIcon size={16} color={theme.typography.colors.secondary} />
+            <Typography
+              textColor="secondary"
+              css={{ fontSize: "calc(1em * var(--chat-font-scale, 1))" }}
+            >
+              {t("composer.previewNotice")}
+            </Typography>
+            <Button
+              size="sm"
+              variant="soft"
+              color="primary"
+              onClick={() =>
+                app.channelFollows
+                  .setFollowed(previewSpaceId, previewTarget, true)
+                  .catch(() => toast.error(t("composer.followFailed")))
+              }
+            >
+              {t("composer.follow")}
+            </Button>
+          </Stack>
+        );
+
       const slowmodeNotice = slowmodeApplies && !message?.editing && (
         <Stack
           direction="row"
@@ -940,7 +1120,11 @@ export const MessageInput = observer(
       );
 
       const statusRow = !message?.editing &&
-        (slowmodeNotice ||
+        (timeoutNotice ||
+          rulesNotice ||
+          verifyEmailNotice ||
+          previewNotice ||
+          slowmodeNotice ||
           (app.settings?.showTypingIndicators !== false &&
             app.typing.areTyping(channel?.id ?? ""))) && (
           <Stack
@@ -951,7 +1135,11 @@ export const MessageInput = observer(
             py={1}
           >
             {typingIndicator}
-            {slowmodeNotice}
+            {timeoutNotice ||
+              rulesNotice ||
+              verifyEmailNotice ||
+              previewNotice ||
+              slowmodeNotice}
           </Stack>
         );
 
@@ -1002,6 +1190,19 @@ export const MessageInput = observer(
           toast.error(formatRestError(error, t("unknownError")));
           return false;
         }
+      };
+
+      const threadCreator = channel?.space?.members.me;
+      const canCreateThread =
+        channel?.type === ChannelType.Text &&
+        !!threadCreator?.canCreateThread(channel);
+
+      const openCreateThread = () => {
+        if (!channel) return;
+        openModal(
+          `create-thread-${channel.id}`,
+          <CreateThreadModal parent={channel} />
+        );
       };
 
       const openCustomSchedule = () => {
@@ -1230,6 +1431,9 @@ export const MessageInput = observer(
                     onUploadFile={() => fileInputRef.current?.click()}
                     onSchedule={(time) => setPendingScheduleTime(time)}
                     onScheduleCustom={openCustomSchedule}
+                    onCreateThread={
+                      canCreateThread ? openCreateThread : undefined
+                    }
                   />
                 </Stack>
               ) : undefined

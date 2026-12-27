@@ -1,6 +1,6 @@
 import { Logger } from "@mutualzz/logger";
-import i18n from "@renderer/i18n";
-import { isNewerVersion } from "@renderer/utils/isNewerVersion";
+import i18n from "@i18n";
+import { isNewerVersion } from "@utils/isNewerVersion";
 import { makeAutoObservable, runInAction } from "mobx";
 
 type UpdaterStage =

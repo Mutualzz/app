@@ -3,7 +3,7 @@ import { IconButton } from "@components/IconButton";
 import { Paper } from "@components/Paper";
 import { useAppStore } from "@hooks/useStores";
 import { useConfirmDelete } from "@hooks/useConfirmDelete";
-import { useRecentEmojis } from "@renderer/hooks/useRecentEmojis";
+import { useRecentEmojis } from "@hooks/useRecentEmojis";
 import { Portal, Stack, useTheme } from "@mutualzz/ui-web";
 import { Message } from "@stores/objects/Message";
 import { useMutation } from "@tanstack/react-query";

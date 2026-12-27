@@ -147,6 +147,7 @@ export const MessageEmbed = observer(
             mediaUrl={mediaUrl}
             imageUrl={embed.image}
             pageUrl={embed.url}
+            original={embed.original}
             isFavorited={isFavoritedGif}
             onToggleFavorite={handleToggleGifFavorite}
             compact={compact}

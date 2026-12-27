@@ -1,4 +1,4 @@
-import type { TokenStorage } from "@renderer/types";
+import type { TokenStorage } from "@app-types";
 
 export const electronTokenStorage: TokenStorage = {
   async get() {

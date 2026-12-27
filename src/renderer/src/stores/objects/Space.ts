@@ -13,7 +13,9 @@ import {
   type APIInvite,
   type APISpace,
   CDNRoutes,
+  DEFAULT_NOTIFICATION_LEVEL,
   ImageFormat,
+  type NotificationLevel,
   ReadStateType,
   type Sizes
 } from "@mutualzz/types";
@@ -48,6 +50,7 @@ export class Space {
   banner: string | null = null;
   bannerColor: string | null = null;
   inviteBackground: string | null = null;
+  guideBanner: string | null = null;
   locale: string | null = null;
   traits: APISpaceTrait[] = [];
   links: APISpaceLink[] = [];
@@ -56,6 +59,12 @@ export class Space {
   themeId?: string | null = null;
   vanityCode: string | null = null;
   vanityChannelId: Snowflake | null = null;
+  systemChannelId: Snowflake | null = null;
+  rulesChannelId: Snowflake | null = null;
+  systemChannelFlags = 0;
+  verificationLevel = 0;
+  rulesScreeningEnabled = false;
+  defaultNotificationLevel: NotificationLevel = DEFAULT_NOTIFICATION_LEVEL;
   theme?: APITheme | null = null;
   createdAt: Date;
   updatedAt: Date;
@@ -103,6 +112,13 @@ export class Space {
     this.updatedAt = new Date(space.updatedAt);
     this.vanityCode = space.vanityCode ?? null;
     this.vanityChannelId = space.vanityChannelId ?? null;
+    this.systemChannelId = space.systemChannelId ?? null;
+    this.rulesChannelId = space.rulesChannelId ?? null;
+    this.systemChannelFlags = space.systemChannelFlags ?? 0;
+    this.verificationLevel = space.verificationLevel ?? 0;
+    this.rulesScreeningEnabled = !!space.rulesScreeningEnabled;
+    this.defaultNotificationLevel =
+      space.defaultNotificationLevel ?? DEFAULT_NOTIFICATION_LEVEL;
 
     this.flags = BitField.fromString(spaceFlags, space.flags.toString());
 
@@ -201,6 +217,43 @@ export class Space {
     return Space.constructInviteBackgroundUrl(this.id, this.inviteBackground);
   }
 
+  get guideBannerUrl() {
+    if (!this.guideBanner) return null;
+    return REST.makeCDNUrl(
+      CDNRoutes.spaceGuideBanner(
+        this.id,
+        this.guideBanner,
+        ImageFormat.WebP,
+        null,
+        this.guideBanner.startsWith("a_")
+      )
+    );
+  }
+
+  guideResourceUrl(hash: string) {
+    return REST.makeCDNUrl(
+      CDNRoutes.spaceGuideResource(
+        this.id,
+        hash,
+        ImageFormat.WebP,
+        null,
+        hash.startsWith("a_")
+      )
+    );
+  }
+
+  eventCoverUrl(hash: string) {
+    return REST.makeCDNUrl(
+      CDNRoutes.spaceEventCover(
+        this.id,
+        hash,
+        ImageFormat.WebP,
+        null,
+        hash.startsWith("a_")
+      )
+    );
+  }
+
   static constructBannerUrl(
     spaceId: Snowflake,
     hash?: string | null,
@@ -238,6 +291,7 @@ export class Space {
     this.banner = space.banner ?? null;
     this.bannerColor = space.bannerColor ?? null;
     this.inviteBackground = space.inviteBackground ?? null;
+    this.guideBanner = space.guideBanner ?? null;
     this.locale = space.locale ?? null;
     this.traits = space.traits ?? [];
     this.links = space.links ?? [];
@@ -291,6 +345,7 @@ export class Space {
 
   hasUnread() {
     return this.channels.some((channel) => {
+      if (this.app.channelFollows.isHidden(this.id, channel)) return false;
       const state = this.app.readStates.get(channel.id);
       return state?.isUnread;
     });
@@ -402,6 +457,13 @@ export class Space {
     this.updatedAt = new Date(space.updatedAt);
     this.vanityCode = space.vanityCode ?? null;
     this.vanityChannelId = space.vanityChannelId ?? null;
+    this.systemChannelId = space.systemChannelId ?? null;
+    this.rulesChannelId = space.rulesChannelId ?? null;
+    this.systemChannelFlags = space.systemChannelFlags ?? 0;
+    this.verificationLevel = space.verificationLevel ?? 0;
+    this.rulesScreeningEnabled = !!space.rulesScreeningEnabled;
+    this.defaultNotificationLevel =
+      space.defaultNotificationLevel ?? DEFAULT_NOTIFICATION_LEVEL;
 
     this.flags = BitField.fromString(spaceFlags, space.flags.toString());
 

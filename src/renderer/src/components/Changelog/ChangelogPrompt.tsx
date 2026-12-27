@@ -23,7 +23,7 @@ export const ChangelogPrompt = observer(() => {
 
   useEffect(() => {
     if (!app.isGatewayReady || !app.token || !version) return;
-    if (app.needsOnboarding || isNudgePending) return;
+    if (app.needsOnboarding || isNudgePending || app.settings?.showTour) return;
     if (inFlightRef.current) return;
 
     inFlightRef.current = true;
@@ -79,7 +79,8 @@ export const ChangelogPrompt = observer(() => {
     app.token,
     version,
     app.needsOnboarding,
-    isNudgePending
+    isNudgePending,
+    app.settings?.showTour
   ]);
 
   return null;

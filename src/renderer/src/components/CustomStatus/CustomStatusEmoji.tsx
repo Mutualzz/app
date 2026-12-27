@@ -1,3 +1,4 @@
+import { twemojiFileName } from "@mutualzz/client";
 import { useAppStore } from "@hooks/useStores";
 import { styled } from "@mutualzz/ui-core";
 import type { PresenceActivityEmoji } from "@mutualzz/types";
@@ -38,7 +39,7 @@ export const CustomStatusEmoji = observer(({ emoji, size = 22 }: Props) => {
   if (standard?.hexcode) {
     return (
       <EmojiImage
-        src={`${TWEMOJI_URL}/${standard.hexcode.toLowerCase()}.svg`}
+        src={`${TWEMOJI_URL}/${twemojiFileName(standard.hexcode)}.svg`}
         alt={emoji.name}
         size={size}
         draggable={false}

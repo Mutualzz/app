@@ -4,7 +4,7 @@ import type {
   Snowflake
 } from "@mutualzz/types";
 import { MEMBER_LIST_CHUNK_SIZE } from "@mutualzz/validators";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import type { AppStore } from "@stores/App.store";
 import type { Space } from "@stores/objects/Space";
 import type { SpaceMember } from "@stores/objects/SpaceMember";

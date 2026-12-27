@@ -13,7 +13,7 @@ import {
   formatActivitySecondary
 } from "@mutualzz/client";
 import { getCustomActivity, getNonCustomActivities } from "@mutualzz/client";
-import { useLyricLine } from "@renderer/hooks/useLyricLine";
+import { useLyricLine } from "@hooks/useLyricLine";
 import { MusicNotesIcon } from "@phosphor-icons/react";
 
 interface Props {

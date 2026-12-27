@@ -12,6 +12,7 @@ import { generateMenuIDs } from "@contexts/ContextMenu.context";
 import { ChannelActionConfirm } from "@components/Modals/ChannelActionConfirm";
 import { ContextItem } from "@components/ContextItem";
 import { OverlayPinContextItem } from "./OverlayPinContextItem";
+import { ChannelFollowItem, ShowAllChannelsItems } from "./ChannelFollowItems";
 import { isOverlaySupported } from "@utils/overlay";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import {
@@ -21,7 +22,7 @@ import {
   PaperPlaneTiltIcon,
   TrashIcon
 } from "@phosphor-icons/react";
-import { isElectron } from "@renderer/utils";
+import { isElectron } from "@utils";
 import { buildChannelUrl } from "@utils/appUrl";
 import { ChannelSettingsModal } from "@components/ChannelSettings/ChannelSettingsModal";
 import { ChannelNotificationSettingsMenu } from "@components/Channel/ChannelNotificationSettingsMenu";
@@ -67,6 +68,13 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
         {t("contextMenu.markAsRead")}
       </ContextItem>
       <ChannelNotificationSettingsMenu channel={channel} />
+    </>
+  );
+
+  const followGroup = (
+    <>
+      <ChannelFollowItem space={space} channel={channel} />
+      {isCategory && <ShowAllChannelsItems space={space} />}
     </>
   );
 
@@ -143,6 +151,7 @@ export const ChannelItemContextMenu = observer(({ space, channel }: Props) => {
 
   const menuGroups: ReactNode[] = [
     readGroup,
+    followGroup,
     overlayGroup,
     manageGroup,
     copyGroup,

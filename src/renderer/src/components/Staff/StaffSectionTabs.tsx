@@ -1,6 +1,7 @@
 import { Button } from "@components/Button";
 import { Stack } from "@mutualzz/ui-web";
 import {
+  ClipboardTextIcon,
   ClockCounterClockwiseIcon,
   DevicesIcon,
   GearIcon,
@@ -26,7 +27,8 @@ const sectionIcons: Record<StaffSection, Icon> = {
   sessions: DevicesIcon,
   notes: NotePencilIcon,
   reports: WarningIcon,
-  audit: ClockCounterClockwiseIcon
+  audit: ClockCounterClockwiseIcon,
+  spaceLog: ClipboardTextIcon
 };
 
 export const StaffSectionTabs = <Section extends StaffSection>({

@@ -8,7 +8,7 @@ import {
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Checkbox, Stack, Typography } from "@mutualzz/ui-web";
-import { MEDIA_APPS } from "@renderer/presence/mediaApps";
+import { MEDIA_APPS } from "@presence/mediaApps";
 import { useQueryClient } from "@tanstack/react-query";
 import { isElectron } from "@utils/index";
 import { observer } from "mobx-react-lite";

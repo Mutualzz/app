@@ -3,7 +3,7 @@ import {
   localeNativeNames,
   supportedLocales
 } from "@mutualzz/i18n";
-import { getPreferredLocale, setPreferredLocale } from "@renderer/i18n";
+import { getPreferredLocale, setPreferredLocale } from "@i18n";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

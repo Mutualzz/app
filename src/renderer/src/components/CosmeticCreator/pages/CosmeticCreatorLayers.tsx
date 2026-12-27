@@ -1,3 +1,4 @@
+import { jxlAccept } from "@utils/jxl";
 import { frameCardRadius } from "@components/Cosmetics/CosmeticFrame";
 import {
   closestCenter,
@@ -919,7 +920,7 @@ export const CosmeticCreatorLayers = observer(() => {
           <input
             ref={fileInputRef}
             type="file"
-            accept={COSMETIC_IMAGE_TYPES.join(",")}
+            accept={`${COSMETIC_IMAGE_TYPES.join(",")}${jxlAccept()}`}
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];

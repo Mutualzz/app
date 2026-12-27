@@ -1,3 +1,4 @@
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { getSearchDisplayName } from "@components/Channel/messageSearch.utils";
 import { useAppStore } from "@hooks/useStores";
@@ -30,7 +31,6 @@ import {
   ArticleIcon,
   CalendarBlankIcon,
   CheckIcon,
-  HashIcon,
   LinkIcon,
   PaperclipIcon,
   PushPinIcon,
@@ -449,7 +449,7 @@ const MessageSearchFilterContent = observer(
                         size={16}
                         css={{ color: mutedIconColor, flexShrink: 0 }}
                       >
-                        <HashIcon weight="bold" />
+                        <ChannelEntityIcon channel={item} weight="bold" />
                       </IconSlot>
                       <Typography
                         level="body-sm"

@@ -2,7 +2,7 @@ import { Link } from "@components/Link";
 import { UserSettingsModal } from "@components/UserSettings/UserSettingsModal";
 import { useModal } from "@contexts/Modal.context";
 import { Stack, Typography } from "@mutualzz/ui-web";
-import { DISCORD_IMPORT_PAGE } from "@renderer/utils/discordImportReturn";
+import { DISCORD_IMPORT_PAGE } from "@utils/discordImportReturn";
 import { useTranslation } from "react-i18next";
 
 interface Props {

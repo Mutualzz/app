@@ -1,3 +1,4 @@
+import { isAnimatedUpload, jxlAccept } from "@utils/jxl";
 import { ListSectionHeader } from "@components/ListSection";
 import {
   ProfileInspectorField,
@@ -128,13 +129,13 @@ export const ThemeCreatorWallpaper = observer(() => {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
+          accept={`image/png,image/jpeg,image/webp,image/gif${jxlAccept()}`}
           hidden
-          onChange={(event) => {
+          onChange={async (event) => {
             const file = event.target.files?.[0] ?? null;
             setPendingBackgroundFile(file);
             event.target.value = "";
-            if (file?.type !== "image/gif") return;
+            if (!file || !(await isAnimatedUpload(file))) return;
             const body = new FormData();
             body.append("backgroundImage", file);
             setPendingBackgroundVideoLoading(file, true);

@@ -26,8 +26,9 @@ import type { Message } from "@stores/objects/Message";
 import { type SkinTone } from "@utils/emojis/emojiSprite";
 import { type PickerEmoji } from "@utils/emojis/emojiPickerData";
 import type { Post } from "@stores/objects/Post";
+import type { APISpaceEventForUser } from "@mutualzz/types";
 import type { PostComment } from "@stores/objects/PostComment";
-import { isElectron } from "@renderer/utils";
+import { isElectron } from "@utils";
 
 export type ContextMenuPayload =
   | {
@@ -40,6 +41,12 @@ export type ContextMenuPayload =
   | { type: "channel"; space: Space; channel: Channel; [key: string]: any }
   | { type: "group-dm"; channel: Channel; [key: string]: any }
   | { type: "thread"; thread: Channel; [key: string]: any }
+  | {
+      type: "space-event";
+      space: Space;
+      event: APISpaceEventForUser;
+      [key: string]: any;
+    }
   | {
       type: "user";
       user: User | AccountStore;
@@ -194,6 +201,8 @@ function getMenuId(menu: ContextMenuPayload): string {
       return `group-dm-${menu.channel.id}`;
     case "thread":
       return `thread-${menu.thread.id}`;
+    case "space-event":
+      return `space-event-${menu.event.id}`;
     case "message":
       return generateMenuIDs.message(menu.message.channelId, menu.message.id);
     case "post":

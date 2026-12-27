@@ -6,7 +6,7 @@ import { useRouter } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 import { toast } from "react-toastify";
-import { DISCORD_IMPORT_PAGE } from "@renderer/utils/discordImportReturn";
+import { DISCORD_IMPORT_PAGE } from "@utils/discordImportReturn";
 
 export const SettingsReturnHandler = observer(() => {
   const app = useAppStore();

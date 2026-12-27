@@ -72,6 +72,8 @@ import { Route as AuthenticatedSupportTicketsTicketIdRouteImport } from "./route
 import { Route as AuthenticatedStaffSupportTicketIdRouteImport } from "./routes/_authenticated/staff/support/$ticketId"
 import { Route as AuthenticatedStaffReportsReportIdRouteImport } from "./routes/_authenticated/staff/reports/$reportId"
 import { Route as AuthenticatedStaffChildSafetyIncidentIdRouteImport } from "./routes/_authenticated/staff/child-safety/$incidentId"
+import { Route as AuthenticatedSpacesSpaceIdGuideRouteImport } from "./routes/_authenticated/spaces/$spaceId/guide"
+import { Route as AuthenticatedSpacesSpaceIdBrowseRouteImport } from "./routes/_authenticated/spaces/$spaceId/browse"
 import { Route as AuthenticatedFeedPostsPostIdRouteImport } from "./routes/_authenticated/feed/posts/$postId"
 import { Route as AuthenticatedAtmeBridgesBridgeIdRouteImport } from "./routes/_authenticated/@me/bridges/$bridgeId"
 import { Route as AuthenticatedAtmeChannelIdMessageIdRouteImport } from "./routes/_authenticated/@me/$channelId/$messageId"
@@ -429,6 +431,18 @@ const AuthenticatedStaffChildSafetyIncidentIdRoute =
     path: "/child-safety/$incidentId",
     getParentRoute: () => AuthenticatedStaffRouteRoute,
   } as any)
+const AuthenticatedSpacesSpaceIdGuideRoute =
+  AuthenticatedSpacesSpaceIdGuideRouteImport.update({
+    id: "/guide",
+    path: "/guide",
+    getParentRoute: () => AuthenticatedSpacesSpaceIdRouteRoute,
+  } as any)
+const AuthenticatedSpacesSpaceIdBrowseRoute =
+  AuthenticatedSpacesSpaceIdBrowseRouteImport.update({
+    id: "/browse",
+    path: "/browse",
+    getParentRoute: () => AuthenticatedSpacesSpaceIdRouteRoute,
+  } as any)
 const AuthenticatedFeedPostsPostIdRoute =
   AuthenticatedFeedPostsPostIdRouteImport.update({
     id: "/posts/$postId",
@@ -537,6 +551,8 @@ export interface FileRoutesByFullPath {
   "/@me/$channelId/$messageId": typeof AuthenticatedAtmeChannelIdMessageIdRoute
   "/@me/bridges/$bridgeId": typeof AuthenticatedAtmeBridgesBridgeIdRoute
   "/feed/posts/$postId": typeof AuthenticatedFeedPostsPostIdRoute
+  "/spaces/$spaceId/browse": typeof AuthenticatedSpacesSpaceIdBrowseRoute
+  "/spaces/$spaceId/guide": typeof AuthenticatedSpacesSpaceIdGuideRoute
   "/staff/child-safety/$incidentId": typeof AuthenticatedStaffChildSafetyIncidentIdRoute
   "/staff/reports/$reportId": typeof AuthenticatedStaffReportsReportIdRoute
   "/staff/support/$ticketId": typeof AuthenticatedStaffSupportTicketIdRoute
@@ -604,6 +620,8 @@ export interface FileRoutesByTo {
   "/@me/$channelId/$messageId": typeof AuthenticatedAtmeChannelIdMessageIdRoute
   "/@me/bridges/$bridgeId": typeof AuthenticatedAtmeBridgesBridgeIdRoute
   "/feed/posts/$postId": typeof AuthenticatedFeedPostsPostIdRoute
+  "/spaces/$spaceId/browse": typeof AuthenticatedSpacesSpaceIdBrowseRoute
+  "/spaces/$spaceId/guide": typeof AuthenticatedSpacesSpaceIdGuideRoute
   "/staff/child-safety/$incidentId": typeof AuthenticatedStaffChildSafetyIncidentIdRoute
   "/staff/reports/$reportId": typeof AuthenticatedStaffReportsReportIdRoute
   "/staff/support/$ticketId": typeof AuthenticatedStaffSupportTicketIdRoute
@@ -678,6 +696,8 @@ export interface FileRoutesById {
   "/_authenticated/@me/$channelId/$messageId": typeof AuthenticatedAtmeChannelIdMessageIdRoute
   "/_authenticated/@me/bridges/$bridgeId": typeof AuthenticatedAtmeBridgesBridgeIdRoute
   "/_authenticated/feed/posts/$postId": typeof AuthenticatedFeedPostsPostIdRoute
+  "/_authenticated/spaces/$spaceId/browse": typeof AuthenticatedSpacesSpaceIdBrowseRoute
+  "/_authenticated/spaces/$spaceId/guide": typeof AuthenticatedSpacesSpaceIdGuideRoute
   "/_authenticated/staff/child-safety/$incidentId": typeof AuthenticatedStaffChildSafetyIncidentIdRoute
   "/_authenticated/staff/reports/$reportId": typeof AuthenticatedStaffReportsReportIdRoute
   "/_authenticated/staff/support/$ticketId": typeof AuthenticatedStaffSupportTicketIdRoute
@@ -752,6 +772,8 @@ export interface FileRouteTypes {
     | "/@me/$channelId/$messageId"
     | "/@me/bridges/$bridgeId"
     | "/feed/posts/$postId"
+    | "/spaces/$spaceId/browse"
+    | "/spaces/$spaceId/guide"
     | "/staff/child-safety/$incidentId"
     | "/staff/reports/$reportId"
     | "/staff/support/$ticketId"
@@ -819,6 +841,8 @@ export interface FileRouteTypes {
     | "/@me/$channelId/$messageId"
     | "/@me/bridges/$bridgeId"
     | "/feed/posts/$postId"
+    | "/spaces/$spaceId/browse"
+    | "/spaces/$spaceId/guide"
     | "/staff/child-safety/$incidentId"
     | "/staff/reports/$reportId"
     | "/staff/support/$ticketId"
@@ -892,6 +916,8 @@ export interface FileRouteTypes {
     | "/_authenticated/@me/$channelId/$messageId"
     | "/_authenticated/@me/bridges/$bridgeId"
     | "/_authenticated/feed/posts/$postId"
+    | "/_authenticated/spaces/$spaceId/browse"
+    | "/_authenticated/spaces/$spaceId/guide"
     | "/_authenticated/staff/child-safety/$incidentId"
     | "/_authenticated/staff/reports/$reportId"
     | "/_authenticated/staff/support/$ticketId"
@@ -1374,6 +1400,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedStaffChildSafetyIncidentIdRouteImport
       parentRoute: typeof AuthenticatedStaffRouteRoute
     }
+    "/_authenticated/spaces/$spaceId/guide": {
+      id: "/_authenticated/spaces/$spaceId/guide"
+      path: "/guide"
+      fullPath: "/spaces/$spaceId/guide"
+      preLoaderRoute: typeof AuthenticatedSpacesSpaceIdGuideRouteImport
+      parentRoute: typeof AuthenticatedSpacesSpaceIdRouteRoute
+    }
+    "/_authenticated/spaces/$spaceId/browse": {
+      id: "/_authenticated/spaces/$spaceId/browse"
+      path: "/browse"
+      fullPath: "/spaces/$spaceId/browse"
+      preLoaderRoute: typeof AuthenticatedSpacesSpaceIdBrowseRouteImport
+      parentRoute: typeof AuthenticatedSpacesSpaceIdRouteRoute
+    }
     "/_authenticated/feed/posts/$postId": {
       id: "/_authenticated/feed/posts/$postId"
       path: "/posts/$postId"
@@ -1523,6 +1563,8 @@ const AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren =
 
 interface AuthenticatedSpacesSpaceIdRouteRouteChildren {
   AuthenticatedSpacesSpaceIdChannelIdRouteRoute: typeof AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren
+  AuthenticatedSpacesSpaceIdBrowseRoute: typeof AuthenticatedSpacesSpaceIdBrowseRoute
+  AuthenticatedSpacesSpaceIdGuideRoute: typeof AuthenticatedSpacesSpaceIdGuideRoute
   AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute: typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
 }
 
@@ -1530,6 +1572,9 @@ const AuthenticatedSpacesSpaceIdRouteRouteChildren: AuthenticatedSpacesSpaceIdRo
   {
     AuthenticatedSpacesSpaceIdChannelIdRouteRoute:
       AuthenticatedSpacesSpaceIdChannelIdRouteRouteWithChildren,
+    AuthenticatedSpacesSpaceIdBrowseRoute:
+      AuthenticatedSpacesSpaceIdBrowseRoute,
+    AuthenticatedSpacesSpaceIdGuideRoute: AuthenticatedSpacesSpaceIdGuideRoute,
     AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute:
       AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute,
   }

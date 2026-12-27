@@ -7,7 +7,9 @@ import {
   MESSAGE_GIF_MAX_WIDTH
 } from "@utils/gifs";
 import styled from "@emotion/styled";
-import { StarIcon } from "@phosphor-icons/react";
+import type { APIAttachmentOriginal } from "@mutualzz/types";
+import { useTheme } from "@mutualzz/ui-web";
+import { DownloadSimpleIcon, StarIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,13 +17,17 @@ interface Props {
   mediaUrl: string;
   imageUrl?: string | null;
   pageUrl?: string | null;
+  original?: APIAttachmentOriginal;
   isFavorited: boolean;
   onToggleFavorite: () => void;
   compact?: boolean;
   autoplay?: boolean;
 }
 
-interface NaturalSize { width: number; height: number }
+interface NaturalSize {
+  width: number;
+  height: number;
+}
 
 const naturalSizeCache = new Map<string, NaturalSize>();
 
@@ -60,16 +66,21 @@ const EmbedFavoriteBtn = styled("button")<{ favorited?: boolean }>(
   })
 );
 
+const EmbedDownloadLink = EmbedFavoriteBtn.withComponent("a");
+
 export function MessageGifEmbed({
   mediaUrl,
   imageUrl,
   pageUrl,
+  original,
   isFavorited,
   onToggleFavorite,
   compact = false,
   autoplay = true
 }: Props) {
   const { t } = useTranslation("chat");
+  const { t: tCommon } = useTranslation("common");
+  const { theme } = useTheme();
   const maxWidth = compact ? COMMENT_GIF_MAX_WIDTH : MESSAGE_GIF_MAX_WIDTH;
   const maxHeight = compact ? COMMENT_GIF_MAX_HEIGHT : MESSAGE_GIF_MAX_HEIGHT;
   const isVideo = /\.(mp4|webm)(\?|$)/i.test(mediaUrl);
@@ -175,6 +186,22 @@ export function MessageGifEmbed({
         </a>
       ) : (
         <img src={imageUrl || mediaUrl} alt="" css={mediaCss} />
+      )}
+
+      {original && (
+        <Tooltip content={tCommon("media.download")}>
+          <EmbedDownloadLink
+            href={original.url}
+            download={original.filename}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="embed-fav-btn"
+            aria-label={tCommon("media.download")}
+            style={{ right: `calc(${theme.spacing(2.5)} + 28px)` }}
+          >
+            <DownloadSimpleIcon size={14} />
+          </EmbedDownloadLink>
+        </Tooltip>
       )}
 
       <Tooltip

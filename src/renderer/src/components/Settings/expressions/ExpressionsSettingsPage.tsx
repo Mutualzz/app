@@ -1,3 +1,4 @@
+import { isAnimatedUpload, jxlAccept } from "@utils/jxl";
 import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
 import { SettingsCard } from "@components/Settings/SettingsCard";
@@ -468,7 +469,7 @@ export const ExpressionsSettingsPage = observer(({ type, space }: Props) => {
       return;
     }
 
-    const animated = file.type.includes("gif");
+    const animated = await isAnimatedUpload(file);
     const hash = await generateHash(await file.arrayBuffer(), animated);
 
     openModal(
@@ -507,7 +508,9 @@ export const ExpressionsSettingsPage = observer(({ type, space }: Props) => {
             <input
               ref={fileInputRef}
               type="file"
-              accept={text.accept}
+              accept={
+                isSoundPage ? text.accept : `${text.accept}${jxlAccept()}`
+              }
               onChange={handleUpload}
               multiple={false}
               css={{ display: "none" }}

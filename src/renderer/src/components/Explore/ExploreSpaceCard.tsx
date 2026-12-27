@@ -11,7 +11,7 @@ import type {
   APISpaceTrait
 } from "@mutualzz/types";
 import { Button, Stack, Typography, useTheme } from "@mutualzz/ui-web";
-import { findOfficialGameById } from "@renderer/presence/remoteGameCatalog";
+import { findOfficialGameById } from "@presence/remoteGameCatalog";
 import { Space } from "@stores/objects/Space";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";

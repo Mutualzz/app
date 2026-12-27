@@ -29,11 +29,8 @@ import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { isElectron, openExternalLink } from "@utils/index";
 import { toast } from "react-toastify";
-import { Button } from "@renderer/components/Button";
-import {
-  type OAuthStart,
-  rememberOAuthVerifier
-} from "@renderer/utils/oauthVerifier";
+import { Button } from "@components/Button";
+import { type OAuthStart, rememberOAuthVerifier } from "@utils/oauthVerifier";
 
 export const Route = createFileRoute("/register/")({
   component: observer(Register),

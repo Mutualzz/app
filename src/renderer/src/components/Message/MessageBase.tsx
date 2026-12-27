@@ -1,5 +1,7 @@
 import { formatColor, styled } from "@mutualzz/ui-core";
-import { Stack } from "@mutualzz/ui-web";
+import { IconSlot, Stack, useTheme } from "@mutualzz/ui-web";
+import { TimerIcon } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import { Message, type MessageLike } from "@stores/objects/Message";
 import { calendarStrings } from "@mutualzz/client";
 import dayjs from "dayjs";
@@ -38,8 +40,8 @@ export const MessageRow = styled("div")<{ header?: boolean }>(({ header }) => ({
   display: "flex",
   flexDirection: "row",
   ...(!header && {
-    alignItems: "center",
-  }),
+    alignItems: "center"
+  })
 }));
 
 export const ReplySection = styled("div")(({ theme }) => ({
@@ -106,9 +108,9 @@ export const MessageInfo = styled("div")<{ $showTime?: boolean }>(
     "time, .edited": {
       opacity: $showTime ? 1 : 0,
       fontSize: 12,
-      color: theme.typography.colors.muted,
-    },
-  }),
+      color: theme.typography.colors.muted
+    }
+  })
 );
 
 export const MessageContent = styled("div")(({ theme }) => ({
@@ -119,7 +121,7 @@ export const MessageContent = styled("div")(({ theme }) => ({
   justifyContent: "center",
   paddingRight: theme.spacing(12),
   wordWrap: "break-word",
-  flex: 1,
+  flex: 1
 }));
 
 export const MessageContentText = styled("div")<{
@@ -152,8 +154,9 @@ export const MessageDetails = observer(
     position: "left" | "top";
   }) => {
     const app = useAppStore();
-    const timestampFormat =
-      app.settings?.timestampFormat ?? "relative";
+    const { theme } = useTheme();
+    const { t: tSpace } = useTranslation("space");
+    const timestampFormat = app.settings?.timestampFormat ?? "relative";
     const fullTimestamp = dayjs(message.createdAt).format(
       "dddd, MMMM D, YYYY h:mm A"
     );
@@ -189,6 +192,13 @@ export const MessageDetails = observer(
       );
     }
 
+    const authorMember = message.member;
+    const viewer = message.space?.members.me;
+    const showTimeout =
+      !!authorMember?.isTimedOut &&
+      !!authorMember.timeoutUntil &&
+      !!viewer?.hasPermission("ModerateMembers");
+
     return (
       <DetailsBase>
         <Tooltip placement="top" content={fullTimestamp}>
@@ -196,6 +206,20 @@ export const MessageDetails = observer(
             {headerTime}
           </time>
         </Tooltip>
+        {showTimeout && (
+          <Tooltip
+            placement="top"
+            content={tSpace("moderation.timedOutUntil", {
+              date: dayjs(authorMember.timeoutUntil).format(
+                "MMM D, YYYY h:mm A"
+              )
+            })}
+          >
+            <IconSlot size={14} ml={0.75}>
+              <TimerIcon weight="fill" color={theme.colors.danger} />
+            </IconSlot>
+          </Tooltip>
+        )}
       </DetailsBase>
     );
   }

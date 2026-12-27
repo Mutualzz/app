@@ -3,7 +3,7 @@ import {
   DISCORD_IMPORT_GUILD_EVENT,
   DISCORD_IMPORT_PAGE,
   hasPendingDiscordImportGuild
-} from "@renderer/utils/discordImportReturn";
+} from "@utils/discordImportReturn";
 import { useEffect } from "react";
 
 export const DiscordImportReturn = () => {

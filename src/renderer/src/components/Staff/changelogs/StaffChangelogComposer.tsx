@@ -1,3 +1,4 @@
+import { jxlAccept } from "@utils/jxl";
 import { Button } from "@components/Button";
 import { IconButton } from "@components/IconButton";
 import { useIsTicketViewNarrow } from "@components/Support/TicketSplitView";
@@ -126,7 +127,7 @@ export const StaffChangelogComposer = observer(
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={IMAGE_TYPES}
+                accept={`${IMAGE_TYPES}${jxlAccept()}`}
                 hidden
                 onChange={(event) => {
                   setImageFile(event.target.files?.[0] ?? null);

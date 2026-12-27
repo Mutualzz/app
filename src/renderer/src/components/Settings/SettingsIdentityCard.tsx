@@ -1,3 +1,4 @@
+import { nameClipCss } from "@components/User/UserDisplayName";
 import type { CSSObject } from "@emotion/react";
 import {
   mixTransparent,
@@ -51,7 +52,11 @@ export const SettingsIdentityCard = ({
     <>
       {icon}
       <Stack direction="column" flex={1} minWidth={0}>
-        <Typography level="body-md" fontWeight={700} css={truncated}>
+        <Typography
+          level="body-md"
+          fontWeight={700}
+          css={{ ...truncated, ...nameClipCss }}
+        >
           {title}
         </Typography>
         {subtitle && (

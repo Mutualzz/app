@@ -3,7 +3,7 @@ import { CallJoinControls } from "@components/Call/stage/CallJoinControls";
 import { CallStage } from "@components/Call/stage/CallStage";
 import { getCallTiles } from "@components/Call/stage/callTiles";
 import { ChannelFileDropZone } from "@components/Channel/ChannelFileDropZone";
-import { ChannelIcon } from "@components/Channel/ChannelIcon";
+import { ChannelEntityIcon } from "@components/Channel/ChannelEntityIcon";
 import { VoiceChannelHeader } from "@components/Channel/VoiceChannelHeader";
 import { VoiceMinecraftBadge } from "@components/Channel/VoiceChannelMemberRow";
 import { Paper as AppPaper } from "@components/Paper";
@@ -16,6 +16,7 @@ import {
 } from "@components/Message/MessageInput";
 import { MessageList } from "@components/Message/MessageList";
 import { SpaceInviteToSpaceModal } from "@components/Space/SpaceInviteToSpaceModal";
+import { SpaceEventLiveBar } from "@components/SpaceEvents/SpaceEventLiveBar";
 import { Tooltip } from "@components/Tooltip";
 import { useModal } from "@contexts/Modal.context";
 import { useCallPage } from "@hooks/useCallPage";
@@ -96,7 +97,7 @@ export const VoiceChannelView = observer(
               minWidth={0}
             >
               <IconSlot size={16}>
-                <ChannelIcon type={channel.type} />
+                <ChannelEntityIcon channel={channel} />
               </IconSlot>
               <Typography
                 level="label-sm"
@@ -127,6 +128,7 @@ export const VoiceChannelView = observer(
               )}
             </Stack>
           </AppPaper>
+          <SpaceEventLiveBar channel={channel} />
           {selfOnMinecraft && (
             <Paper
               px={2}

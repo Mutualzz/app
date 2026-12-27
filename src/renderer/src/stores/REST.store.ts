@@ -7,7 +7,7 @@ import {
 import { HttpException, HttpStatusCode } from "@mutualzz/types";
 import { detectBrowser } from "@utils/detect";
 import { formatRestError, parseXhrJson } from "@mutualzz/client";
-import i18n from "@renderer/i18n";
+import i18n from "@i18n";
 import EventEmitter from "events";
 
 const isElectron = !!window.api;

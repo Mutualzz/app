@@ -13,7 +13,7 @@ import {
   WrenchIcon,
   XCircleIcon
 } from "@phosphor-icons/react";
-import { Logo } from "@renderer/components/Logo";
+import { Logo } from "@components/Logo";
 import dayjs from "dayjs";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";

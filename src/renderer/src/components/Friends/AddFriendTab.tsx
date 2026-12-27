@@ -1,5 +1,5 @@
 import { Divider, Input, Stack, Typography } from "@mutualzz/ui-web";
-import { useAppStore } from "@renderer/hooks/useStores";
+import { useAppStore } from "@hooks/useStores";
 import { Invite } from "@stores/objects/Invite";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
