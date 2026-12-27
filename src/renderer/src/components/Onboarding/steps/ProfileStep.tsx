@@ -1,3 +1,4 @@
+import { jxlAccept } from "@utils/jxl";
 import { isSafetyFilterError } from "@utils/safetyFilter";
 import { AvatarDraw } from "@components/Avatar/AvatarEditor/AvatarDraw";
 import { Avatars } from "@components/Avatar/AvatarEditor/Avatars";
@@ -5,12 +6,16 @@ import { AvatarUpload } from "@components/Avatar/AvatarEditor/AvatarUpload";
 import { Button } from "@components/Button";
 import { InputWithLabel } from "@components/InputWithLabel";
 import { ProfileMarkdownField } from "@components/Profile/editor/ProfileMarkdownField";
+import { type MarkdownInputHandle } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import {
   createDraftFromProfile,
   getApiErrorMessage,
   prepareBlocksForSave
 } from "@components/Profile/editor/utils/profileEditor.utils";
-import { UserProfilePopout } from "@components/Profile/popout/UserProfilePopout";
+import {
+  type ProfilePopoutEditPart,
+  UserProfilePopout
+} from "@components/Profile/popout/UserProfilePopout";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Stack, Typography } from "@mutualzz/ui-web";
@@ -37,6 +42,9 @@ const ProfileStepForm = observer(
     const app = useAppStore();
     const { openModal } = useModal();
     const bannerInputRef = useRef<HTMLInputElement>(null);
+    const displayNameRef = useRef<HTMLInputElement>(null);
+    const pronounsRef = useRef<HTMLInputElement>(null);
+    const bioRef = useRef<MarkdownInputHandle>(null);
     const [draft, setDraft] = useState(() => createDraftFromProfile(profile));
     const [displayName, setDisplayName] = useState(account.globalName ?? "");
     const [error, setError] = useState<string | null>(null);
@@ -65,6 +73,20 @@ const ProfileStepForm = observer(
         )
     });
 
+    const editPart = (part: ProfilePopoutEditPart) => {
+      if (part === "banner") {
+        if (!isUploadingBanner) bannerInputRef.current?.click();
+      } else if (part === "avatar") {
+        openModal("avatar-upload", <AvatarUpload />);
+      } else if (part === "name") {
+        displayNameRef.current?.focus();
+      } else if (part === "pronouns") {
+        pronounsRef.current?.focus();
+      } else {
+        bioRef.current?.focus({ at: "end" });
+      }
+    };
+
     const save = async () => {
       setError(null);
 
@@ -85,7 +107,7 @@ const ProfileStepForm = observer(
           displayNameStyle: draft.displayNameStyle,
           badgeSettings: draft.badgeSettings,
           blocks: prepareBlocksForSave(draft.blocks),
-          mobileBlocks: profile.mobileBlocks
+          mobileLayout: draft.mobileLayout ?? []
         });
         return !!savedProfile;
       } catch (saveError) {
@@ -168,7 +190,7 @@ const ProfileStepForm = observer(
               <input
                 ref={bannerInputRef}
                 type="file"
-                accept="image/*"
+                accept={`image/*${jxlAccept()}`}
                 hidden
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -179,6 +201,7 @@ const ProfileStepForm = observer(
             </Stack>
 
             <InputWithLabel
+              ref={displayNameRef}
               name="displayName"
               type="text"
               label={t("account.displayName")}
@@ -191,6 +214,7 @@ const ProfileStepForm = observer(
               }
             />
             <InputWithLabel
+              ref={pronounsRef}
               name="pronouns"
               type="text"
               label={t("profile.editor.pronouns")}
@@ -209,9 +233,10 @@ const ProfileStepForm = observer(
                 {t("profile.editor.bio")}
               </Typography>
               <ProfileMarkdownField
+                ref={bioRef}
                 value={draft.bio}
                 maxLength={BIO_MAX_LENGTH}
-                minHeight={88}
+                minHeight={22}
                 placeholder={t("profile.editor.bioPlaceholder")}
                 onChange={(bio) =>
                   setDraft((previous) => ({ ...previous, bio }))
@@ -228,6 +253,7 @@ const ProfileStepForm = observer(
           <UserProfilePopout
             user={account}
             preview={{ ...draft, nickname: displayName || account.username }}
+            onEditPart={editPart}
           />
         </Stack>
       </OnboardingStepLayout>

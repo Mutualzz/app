@@ -12,11 +12,14 @@ import { Stack, Typography } from "@mutualzz/ui-web";
 import {
   DISCORD_IMPORT_GUILD_EVENT,
   hasPendingDiscordImportGuild
-} from "@renderer/utils/discordImportReturn";
+} from "@utils/discordImportReturn";
 import { observer } from "mobx-react-lite";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OnboardingStepLayout } from "../OnboardingStepLayout";
+import { useQuery } from "@tanstack/react-query";
+import { type APIDiscoverableSpacesPage } from "@mutualzz/types";
+import { SuggestedSpaceRow } from "../SuggestedSpaceRow";
 
 const blockEnterSubmit = (event: KeyboardEvent<HTMLDivElement>) => {
   if (event.key === "Enter" && event.target instanceof HTMLInputElement)
@@ -29,6 +32,19 @@ export const SpacesStep = observer(() => {
   const { openModal } = useModal();
   const [importing, setImporting] = useState(hasPendingDiscordImportGuild);
   const spaces = app.spaces.positioned;
+
+  const { data: discovery } = useQuery({
+    queryKey: ["onboarding-discovery-spaces"],
+    queryFn: () =>
+      app.rest.get<APIDiscoverableSpacesPage>("/discovery/spaces", {
+        sort: "members",
+        limit: 10
+      })
+  });
+
+  const suggestedSpaces = (discovery?.spaces ?? [])
+    .filter((space) => !app.spaces.get(space.id))
+    .slice(0, 5);
 
   useEffect(() => {
     const showImport = () => setImporting(true);
@@ -86,6 +102,13 @@ export const SpacesStep = observer(() => {
               onClick={() => setImporting(true)}
             />
           </SettingsSection>
+          {suggestedSpaces.length > 0 && (
+            <SettingsSection title={t("onboarding.steps.spaces.popular")}>
+              {suggestedSpaces.map((space) => (
+                <SuggestedSpaceRow key={space.id} space={space} />
+              ))}
+            </SettingsSection>
+          )}
         </Stack>
       )}
     </OnboardingStepLayout>

@@ -4,7 +4,7 @@ import {
   supportedLocales
 } from "@mutualzz/i18n";
 import { Option, Select } from "@mutualzz/ui-web";
-import { getPreferredLocale, setPreferredLocale } from "@renderer/i18n";
+import { getPreferredLocale, setPreferredLocale } from "@i18n";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
