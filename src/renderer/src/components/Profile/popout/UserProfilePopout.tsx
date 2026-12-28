@@ -1,5 +1,6 @@
 import { CosmeticHoverScope } from "@components/Cosmetics/CosmeticMotion";
 import { Paper } from "@components/Paper";
+import { BotTag } from "@components/User/BotTag";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { ProfileMarkdownContent } from "@components/Profile/shared/ProfileMarkdownContent";
 import { ProfileScrim } from "@components/Profile/shared/ProfileScrim";
@@ -23,6 +24,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { isBotUser } from "@utils/botUser";
 import type { AccountStore } from "@stores/Account.store";
 import { REST } from "@stores/REST.store";
 import { UserPresenceCard } from "@components/Profile/popout/UserPresenceCard";
@@ -109,8 +111,10 @@ export const UserProfilePopout = observer(
       !!relationship?.isBlocked && relationship.userId === app.account?.id;
     const theyBlockedMe =
       !!relationship?.isBlocked && relationship.userId !== app.account?.id;
+    const isBot = isBotUser(user);
     const denyMessaging =
       !!user.flags?.has("System") ||
+      isBot ||
       iBlockedThem ||
       ("viewerCanDm" in user && user.viewerCanDm === false) ||
       (!!viewAs && !viewAs.canDm);
@@ -370,14 +374,16 @@ export const UserProfilePopout = observer(
                       badge
                       disableContextMenu
                       css={{
-                        ":hover": {
-                          filter: "brightness(0.9)",
-                          cursor: "pointer",
-                          transition: "filter 0.2s ease-in-out"
-                        }
+                        ":hover": isBot
+                          ? undefined
+                          : {
+                              filter: "brightness(0.9)",
+                              cursor: "pointer",
+                              transition: "filter 0.2s ease-in-out"
+                            }
                       }}
                       onClick={() => {
-                        if (onEditPart || isPreview || viewAs) return;
+                        if (onEditPart || isPreview || viewAs || isBot) return;
                         void app.profiles.resolve(user.id, true).finally(() => {
                           navigate({
                             to: "/users/$username",
@@ -412,6 +418,7 @@ export const UserProfilePopout = observer(
                             {displayName}
                           </ProfileDisplayName>
                         </Typography>
+                        <BotTag user={user} />
                         {!profileRestricted && (shownPronouns || onEditPart) ? (
                           <>
                             <Typography level="body-sm" textColor="muted">

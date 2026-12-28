@@ -6,6 +6,7 @@ import {
   type APIForum,
   type GatewayThreadMembersUpdatePayload,
   type APISpaceEvent,
+  type GatewayInteractionDeferredPayload,
   type GatewaySpaceEventDeletePayload,
   type GatewaySpaceEventUserPayload,
   type APIExpression,
@@ -1975,6 +1976,11 @@ export class GatewayStore {
       this.onSpaceBanRemove
     );
 
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.InteractionDeferred,
+      this.onInteractionDeferred
+    );
+
     // Typing
     this.dispatchHandlers.set(
       GatewayDispatchEvents.TypingStart,
@@ -3224,6 +3230,12 @@ export class GatewayStore {
     }
   };
 
+  private onInteractionDeferred = (
+    payload: GatewayInteractionDeferredPayload
+  ) => {
+    this.app.commands.handleDeferred(payload);
+  };
+
   private onTypingStart = (payload: {
     channelId: Snowflake;
     userId: Snowflake;
@@ -3287,6 +3299,12 @@ export class GatewayStore {
       recordIncomingFlight(payload.id);
 
     const message = channel.messages.add(payload);
+    this.app.commands.handleMessage(payload);
+    if (message.isEphemeral) {
+      this.app.typing.stoppedTyping(payload.channelId, payload.authorId);
+      return;
+    }
+
     channel.updateLastMessage(message);
     this.app.channels.setForumFirstMessage(payload);
     if (channel.isThread) {

@@ -4,7 +4,7 @@ import { RoleName } from "@components/Role/RoleName";
 import { ProfileScrim } from "@components/Profile/shared/ProfileScrim";
 import { getMemberRoles } from "@components/Profile/shared/profileBlockData.utils";
 import {
-  canAssignRole,
+  canGiveRole,
   filterRoles,
   getHierarchyContext
 } from "@components/SpaceSettings/pages/people/roles/roleHierarchy.utils";
@@ -53,12 +53,12 @@ export const UserRolesList = observer(({ member, max = 6 }: Props) => {
   const hierarchyContext =
     canManageRoles && space && me ? getHierarchyContext(space, me) : null;
   const canEditRole = (role: Role) =>
-    !!hierarchyContext && canAssignRole(hierarchyContext, role);
+    !!hierarchyContext && canGiveRole(hierarchyContext, role);
   const addableRoles =
     hierarchyContext && space
       ? space.roles.byHierarchy.filter(
           (role) =>
-            !member.roles.has(role.id) && canAssignRole(hierarchyContext, role)
+            !member.roles.has(role.id) && canGiveRole(hierarchyContext, role)
         )
       : [];
   const matchingRoles = filterRoles(addableRoles, search);

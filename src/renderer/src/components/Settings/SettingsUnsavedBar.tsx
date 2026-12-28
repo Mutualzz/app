@@ -4,12 +4,12 @@ import { useAppStore } from "@hooks/useStores";
 import { ButtonGroup, Typography } from "@mutualzz/ui-web";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
-import { useSettings } from "./Settings.context";
+import { useSettingsDrafts } from "./SettingsDrafts.context";
 
 export const SettingsUnsavedBar = observer(() => {
   const { t } = useTranslation();
   const app = useAppStore();
-  const { drafts } = useSettings();
+  const { drafts } = useSettingsDrafts();
 
   if (drafts.length === 0) return null;
 

@@ -35,7 +35,8 @@ const successActions = new Set<string>([
   "bridge.create",
   "bridge.player_unban",
   "event.create",
-  "automod.rule_create"
+  "automod.rule_create",
+  "bot.add"
 ]);
 
 const dangerActions = new Set<string>([
@@ -190,6 +191,7 @@ interface LabelContext {
   space: Space | undefined;
   users: Map<string, APIUser>;
   unknown: string;
+  deletedUser: string;
   automod?: string;
 }
 
@@ -252,6 +254,11 @@ export const sentenceValues = (
   if (category === "bridge")
     target = metadataString(entry, "minecraftName") ?? targetId;
 
+  if (category === "bot")
+    target =
+      userLabel(targetId ? context.users.get(targetId) : undefined) ??
+      metadataString(entry, "name");
+
   if (category === "event")
     target = metadataString(entry, "name") ?? changeName(entry);
 
@@ -289,7 +296,7 @@ export const sentenceValues = (
   const count = Number(entry.metadata?.count ?? 0);
 
   return {
-    actor: actor ?? context.unknown,
+    actor: actor ?? (entry.actorId ? context.unknown : context.deletedUser),
     target: target ?? context.unknown,
     subject: subject ?? context.unknown,
     role: role ?? context.unknown,

@@ -1,3 +1,4 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import { observer } from "mobx-react-lite";
 import {
   MessageBase,
@@ -11,7 +12,8 @@ import {
 import { UserAvatar } from "@components/User/UserAvatar";
 import { MessageAuthor } from "@components/Message/MessageAuthor";
 import { MarkdownRenderer } from "@components/Markdown/MarkdownRenderer/MarkdownRenderer";
-import { Button, IconSlot, Link, Stack, Typography } from "@mutualzz/ui-web";
+import { Button, IconSlot, Stack, Typography } from "@mutualzz/ui-web";
+import { EphemeralFooter } from "@components/Message/EphemeralFooter";
 import { MessageEmbed } from "@components/Message/MessageEmbed";
 import {
   AutoModAlert,
@@ -19,7 +21,6 @@ import {
 } from "@components/Message/AutoModMessage";
 import {
   ArrowRightIcon,
-  EyeIcon,
   PhoneSlashIcon,
   PushPinIcon
 } from "@phosphor-icons/react";
@@ -111,7 +112,7 @@ export const SystemMessage = observer(({ message }: Props) => {
       message.member?.displayName ??
       message.author?.displayName ??
       message.author?.username ??
-      t("unknown");
+      t(missingAuthorKey(message));
 
     return (
       <MessageBase header system onContextMenu={handleContextMenu}>
@@ -137,7 +138,7 @@ export const SystemMessage = observer(({ message }: Props) => {
       message.member?.displayName ??
       author?.displayName ??
       author?.username ??
-      t("unknown");
+      t(missingAuthorKey(message));
     const [beforeName, afterName = ""] = t(
       `system.memberJoin.lines.${memberJoinLineIndex(message.id)}`,
       { name: NAME_TOKEN }
@@ -284,19 +285,7 @@ export const SystemMessage = observer(({ message }: Props) => {
             ))}
           </Stack>
         )}
-        {isEphemeral && (
-          <Stack direction="row" alignItems="center" spacing={0.75}>
-            <IconSlot size={14}>
-              <EyeIcon />
-            </IconSlot>
-            <Typography level="label-xs" textColor="secondary">
-              {t("system.ephemeralOnlyYou")}
-            </Typography>
-            <Link textColor="accent" onClick={() => message.dismiss()}>
-              {t("system.dismissMessage")}
-            </Link>
-          </Stack>
-        )}
+        {isEphemeral && <EphemeralFooter onDismiss={() => message.dismiss()} />}
       </MessageContent>
     </MessageBase>
   );

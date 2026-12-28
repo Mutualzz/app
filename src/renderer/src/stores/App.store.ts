@@ -6,7 +6,8 @@ import {
   type APIPrivateUser,
   type APISpacePartial,
   type APIUserSettings,
-  type AppMode
+  type AppMode,
+  type Snowflake
 } from "@mutualzz/types";
 import { QueryClient } from "@tanstack/react-query";
 import { isElectron } from "@utils/index";
@@ -18,6 +19,7 @@ import { AccountSettingsStore } from "./AccountSettings.store";
 import { ChannelStore } from "./Channel.store";
 import { DraftStore } from "./Draft.store";
 import { GatewayStore } from "./Gateway.store";
+import { CommandStore } from "./Command.store";
 import { MessageQueue } from "./MessageQueue.store";
 import { REST } from "./REST.store";
 import { SpaceStore } from "./Space.store";
@@ -97,6 +99,7 @@ export class AppStore {
   spaces = new SpaceStore(this);
   relationships = new RelationshipStore(this);
   queue = new MessageQueue(this);
+  commands = new CommandStore(this);
   themes = new ThemeStore(this);
   cosmetics = new CosmeticStore(this);
   cosmeticCreator = new CosmeticCreatorStore();
@@ -127,6 +130,7 @@ export class AppStore {
   channelFollows = new SpaceChannelFollowsStore(this);
   joiningSpace?: APISpacePartial | null = null;
   joiningInviteCode?: string | null = null;
+  addingBotId: Snowflake | null = null;
   onboardingSpaceId: string | null = null;
   queryClient: QueryClient;
   memberListVisible = true;
@@ -185,7 +189,7 @@ export class AppStore {
 
     makePersistable(this, {
       name: "AppStoreTransient",
-      properties: ["joiningSpace", "joiningInviteCode"],
+      properties: ["joiningSpace", "joiningInviteCode", "addingBotId"],
       storage: localStorage,
       expireIn: 15 * 60 * 1000,
       removeOnExpiration: true
@@ -492,6 +496,10 @@ export class AppStore {
     this.onboardingSpaceId = spaceId;
   }
 
+  setAddingBot(applicationId: Snowflake | null) {
+    this.addingBotId = applicationId;
+  }
+
   setJoining(code?: string | null, space?: APISpacePartial | null) {
     this.joiningSpace = space;
     this.joiningInviteCode = code;
@@ -660,6 +668,7 @@ export class AppStore {
       this.notifications.clear();
       this.relationships.clear();
       this.queue.clear();
+      this.commands.clear();
       this.themes.clear();
       this.cosmetics.clear();
       this.themeCreator.resetToBaseTheme();

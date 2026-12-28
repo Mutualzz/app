@@ -3,7 +3,7 @@ import { useSettings } from "@components/Settings/Settings.context";
 import { useModal } from "@contexts/Modal.context";
 import { useAppStore } from "@hooks/useStores";
 import { Link, Stack, Typography } from "@mutualzz/ui-web";
-import { LifebuoyIcon, SignOutIcon } from "@phosphor-icons/react";
+import { CodeIcon, LifebuoyIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { isElectron } from "@utils/index";
 import { observer } from "mobx-react-lite";
@@ -30,6 +30,11 @@ export const UserSettingsFooter = observer(() => {
     navigate({ to: "/support" });
   };
 
+  const openDevelopers = () => {
+    closeModal();
+    navigate({ to: "/developers" });
+  };
+
   const handleLogout = () => {
     closeAllModals();
     void app.logout().then(() => {
@@ -39,6 +44,15 @@ export const UserSettingsFooter = observer(() => {
 
   return (
     <>
+      <Button
+        color="info"
+        variant="plain"
+        startDecorator={<CodeIcon weight="fill" />}
+        horizontalAlign="left"
+        onClick={() => leave(openDevelopers)}
+      >
+        {t("developers.title")}
+      </Button>
       <Button
         color="info"
         variant="plain"

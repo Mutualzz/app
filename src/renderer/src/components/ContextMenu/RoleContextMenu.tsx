@@ -5,7 +5,7 @@ import { ContextMenu } from "@components/ContextMenu";
 import { useAppStore } from "@hooks/useStores";
 import { generateMenuIDs } from "@contexts/ContextMenu.context";
 import {
-  canAssignRole,
+  canGiveRole,
   getHierarchyContext
 } from "@components/SpaceSettings/pages/people/roles/roleHierarchy.utils";
 import { RoleActionConfirm } from "@components/Modals/RoleActionConfirm";
@@ -28,7 +28,7 @@ export const RoleContextMenu = observer(({ space, role }: Props) => {
   const canDelete =
     role.id !== space.id &&
     hierarchyContext.canManageRoles &&
-    canAssignRole(hierarchyContext, role);
+    canGiveRole(hierarchyContext, role);
 
   if (!canDelete) return null;
 

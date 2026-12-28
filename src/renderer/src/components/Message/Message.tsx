@@ -1,3 +1,4 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import { RoleIcon } from "@components/Role/RoleIcon";
 import {
   resolveNameStyle,
@@ -40,6 +41,9 @@ import {
   ReplySection
 } from "./MessageBase";
 import { MessageEmbed } from "./MessageEmbed";
+import { EphemeralFooter } from "./EphemeralFooter";
+import { CommandStateText } from "@components/Commands/CommandStateText";
+import { CommandUsedLine } from "@components/Commands/CommandUsedLine";
 import { CodedLinkPreview } from "@components/Space/CodedLinkPreview";
 import { MessageToolbar } from "./MessageToolbar";
 import { MessageInput } from "./MessageInput";
@@ -250,6 +254,7 @@ export const Message = observer(
       : false;
 
     const isSent = message instanceof MessageObject;
+    const isEphemeral = isSent && message.isEphemeral;
     const isEditing = isSent && message.editing;
     const wasEditingRef = useRef(isEditing);
 
@@ -315,7 +320,7 @@ export const Message = observer(
         onDoubleClick={(event) => {
           if (isPointOverText(event.clientX, event.clientY)) return;
           window.getSelection()?.removeAllRanges();
-          if (isSent && !message.editing) {
+          if (isSent && !message.editing && !isEphemeral) {
             if (message.authorId !== app.account?.id)
               app.setReplyingTo(message);
 
@@ -331,7 +336,7 @@ export const Message = observer(
           });
         }}
         header={header}
-        highlight={hasProperMention ? theme.colors.warning : null}
+        highlight={hasProperMention ? theme.colors.warning : isEphemeral}
         css={{
           fontSize: "calc(1em * var(--chat-font-scale, 1))",
           "&:hover time, &:hover .edited": { opacity: 1 }
@@ -368,7 +373,8 @@ export const Message = observer(
                             repliedMessage.author
                           )}
                         >
-                          {repliedMessage.author?.displayName ?? t("unknown")}
+                          {repliedMessage.author?.displayName ??
+                            t(missingAuthorKey(repliedMessage))}
                         </UserDisplayName>
                       )}
                     </Typography>
@@ -386,7 +392,7 @@ export const Message = observer(
                             name:
                               repliedMessage.member?.displayName ??
                               repliedMessage.author?.displayName ??
-                              t("unknown")
+                              t(missingAuthorKey(repliedMessage))
                           }
                         )}
                       </Typography>
@@ -418,6 +424,14 @@ export const Message = observer(
           </ReplySection>
         )}
 
+        {header && isSent && message.interaction && (
+          <CommandUsedLine
+            interaction={message.interaction}
+            space={space}
+            compact={compact}
+          />
+        )}
+
         <MessageRow header={header && !compact}>
           <MessageInfo>
             {compact || !showAvatar ? (
@@ -426,15 +440,13 @@ export const Message = observer(
               header && (
                 <UserProfilePopoutTrigger
                   placement="right"
-                  user={message.author!}
+                  user={message.author}
                 >
                   <UserAvatar
                     user={message.author}
                     member={message.member}
                     size="lg"
-                    css={{
-                      cursor: "pointer"
-                    }}
+                    css={message.author ? { cursor: "pointer" } : undefined}
                   />
                 </UserProfilePopoutTrigger>
               )
@@ -481,6 +493,17 @@ export const Message = observer(
                     <MessageSticker key={sticker.id} sticker={sticker} />
                   ))}
                 </Stack>
+              )}
+
+              {isSent && message.commandState && (
+                <CommandStateText
+                  state={message.commandState}
+                  botName={
+                    message.member?.displayName ??
+                    message.author?.displayName ??
+                    t(missingAuthorKey(message))
+                  }
+                />
               )}
 
               {isSent && message.editing ? (
@@ -594,6 +617,9 @@ export const Message = observer(
 
             {isSent && <ThreadChip message={message} />}
             {isSent && <MessageReactions message={message} />}
+            {isEphemeral && (
+              <EphemeralFooter onDismiss={() => message.dismiss()} />
+            )}
           </MessageContent>
         </MessageRow>
       </MessageBase>
@@ -603,7 +629,7 @@ export const Message = observer(
       <MessageToolbar
         header={header}
         message={message}
-        disabled={!isSent && !isFailed}
+        disabled={isEphemeral || (!isSent && !isFailed)}
       >
         {children}
       </MessageToolbar>

@@ -1,5 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { Paper } from "../Paper";
+import { isBotUser } from "@utils/botUser";
 import { useAppStore } from "@hooks/useStores";
 import { Button, Stack, Typography } from "@mutualzz/ui-web";
 import { type SpaceMember } from "@stores/objects/SpaceMember";
@@ -23,7 +24,10 @@ export const MemberKick = observer(({ space, member }: Props) => {
   const { t: tCommon } = useTranslation("common");
 
   const [reason, setReason] = useState<string | null>(null);
-  const name = member.user?.username ?? "";
+  const name =
+    (isBotUser(member.user)
+      ? member.user?.displayName
+      : member.user?.username) ?? "";
 
   const { mutate: kickMember, isPending: kickingMember } = useMutation({
     mutationKey: ["member-kick", member.id],

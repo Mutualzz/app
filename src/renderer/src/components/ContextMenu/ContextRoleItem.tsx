@@ -8,6 +8,7 @@ import styled from "@emotion/styled";
 import { type Role } from "@stores/objects/Role";
 import {
   RoleHierarchyLock,
+  getBotRoleTooltip,
   getRoleHierarchyAssignTooltip
 } from "@components/SpaceSettings/pages/people/roles/RoleHierarchyLock";
 
@@ -66,7 +67,11 @@ export const ContextRoleItem = observer(
           {locked ? (
             <RoleHierarchyLock
               size={14}
-              tooltip={getRoleHierarchyAssignTooltip()}
+              tooltip={
+                role.botUserId
+                  ? getBotRoleTooltip()
+                  : getRoleHierarchyAssignTooltip()
+              }
             />
           ) : canManage ? (
             <Checkbox

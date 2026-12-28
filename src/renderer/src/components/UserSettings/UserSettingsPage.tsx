@@ -22,7 +22,6 @@ import { AppWhatsNewSettings } from "./pages/app/AppWhatsNewSettings";
 import { DiscordImportSettings } from "./pages/user/DiscordImportSettings";
 import { SpaceProfilesSettings } from "./pages/user/SpaceProfilesSettings";
 import { UserAccountSettings } from "./pages/user/UserAccountSettings";
-import { UserApplicationsSettings } from "./pages/user/UserApplicationsSettings";
 import { ExpressionsSettingsPage } from "@components/Settings/expressions/ExpressionsSettingsPage";
 import { ExpressionType } from "@mutualzz/types";
 import { UserPasswordSettings } from "./pages/user/UserPasswordSettings";
@@ -66,7 +65,6 @@ const pages: Record<string, ReactNode> = {
   "voice/screen-share": <AppScreenShareSettings />,
   "connections/accounts": <AppConnectionsSettings />,
   "connections/discord-import": <DiscordImportSettings />,
-  applications: <UserApplicationsSettings />,
   "desktop/general": <AppDesktopSettings />,
   "desktop/keybinds": <AppKeybindsSettings />,
   games: <AppRegisteredGamesSettings />,

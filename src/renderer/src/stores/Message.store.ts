@@ -37,7 +37,12 @@ const sortByDate = (messages: MessageLike[]) =>
     (first, second) => first.createdAt.getTime() - second.createdAt.getTime()
   );
 
+const isEphemeral = (message: MessageLike) =>
+  message instanceof Message && message.isEphemeral;
+
 const continuesGroup = (previous: MessageLike, message: MessageLike) =>
+  !(message instanceof Message && message.interaction) &&
+  isEphemeral(previous) === isEphemeral(message) &&
   previous.authorId === message.authorId &&
   previous.type === message.type &&
   message.type === MessageType.Default &&

@@ -1,3 +1,4 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import { canPreviewImage, withJxlType } from "@utils/jxl";
 import { useLatestRef } from "@hooks/useLatestRef";
 import { markdownToPlainText } from "@components/Markdown/MarkdownRenderer/markdownParser";
@@ -7,6 +8,7 @@ import { observer } from "mobx-react-lite";
 import {
   forwardRef,
   type KeyboardEvent,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -71,6 +73,13 @@ import { SpaceRulesModal } from "@components/SpaceRules/SpaceRulesModal";
 import { toast } from "react-toastify";
 import { createScheduledMessage } from "@utils/createScheduledMessage";
 import { IconButton } from "../IconButton";
+import { CommandComposer } from "@components/Commands/CommandComposer";
+import {
+  CommandPicker,
+  type PickedCommand
+} from "@components/Commands/CommandPicker";
+import { useChannelCommands } from "@components/Commands/useChannelCommands";
+import type { CommandRun } from "@stores/Command.store";
 import { useTranslation } from "react-i18next";
 import { formatBytes } from "@utils/formatBytes";
 import {
@@ -118,6 +127,9 @@ export interface MessageInputHandle {
 }
 
 const MAX_STICKERS = 3;
+const NO_COMMANDS: PickedCommand["command"][] = [];
+const NO_BOTS: PickedCommand["bot"][] = [];
+const COMMAND_SEARCH = /^\/([^\s/]*)( ?)$/;
 
 export const MessageInput = observer(
   forwardRef<MessageInputHandle, Props>(
@@ -135,8 +147,17 @@ export const MessageInput = observer(
       const [pendingScheduleTime, setPendingScheduleTime] =
         useState<Date | null>(null);
 
+      const [pickedCommand, setPickedCommand] = useState<PickedCommand | null>(
+        null
+      );
+      const [dismissedCommandText, setDismissedCommandText] = useState<
+        string | null
+      >(null);
+      const composerRef = useRef<HTMLDivElement>(null);
+
       useEffect(() => {
         setPendingScheduleTime(null);
+        setPickedCommand(null);
       }, [channel?.id]);
 
       const inputRef = useRef<MarkdownInputHandle>(null);
@@ -193,6 +214,44 @@ export const MessageInput = observer(
               app.spaces.get(channel?.spaceId ?? "") ?? app.spaces.active
             )?.members.me?.canAttachFiles(channel) ?? false
           );
+
+      const canUseCommands =
+        !message &&
+        !isDM &&
+        !denySendingMessages &&
+        !!channel &&
+        !!myMember?.hasPermission("UseApplicationCommands", channel);
+      const commandSearch = canUseCommands
+        ? COMMAND_SEARCH.exec(content)
+        : null;
+      const { data: channelCommands, isLoading: loadingCommands } =
+        useChannelCommands(channel, !!commandSearch);
+
+      const pickCommand = useCallback((picked: PickedCommand) => {
+        setPickedCommand(picked);
+        setContent("");
+      }, []);
+
+      const cancelCommand = useCallback(() => {
+        setPickedCommand(null);
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }, []);
+
+      const commandName = commandSearch?.[1];
+      const hasTypedCommandName = !!commandSearch?.[2];
+
+      useEffect(() => {
+        if (!hasTypedCommandName || !channelCommands) return;
+
+        const matches = channelCommands.commands.filter(
+          (command) => command.name === commandName
+        );
+        const bot = channelCommands.bots.find(
+          ({ id }) => id === matches[0]?.applicationId
+        );
+        if (matches.length === 1 && bot)
+          pickCommand({ command: matches[0], bot });
+      }, [hasTypedCommandName, commandName, channelCommands, pickCommand]);
 
       const slowmodeApplies =
         !isDM &&
@@ -674,6 +733,24 @@ export const MessageInput = observer(
 
       const onChange = (value: string) => setContent(value);
 
+      const runCommand = (run: CommandRun) => {
+        if (!channel) return;
+
+        if (slowmodeRemainingSeconds > 0) {
+          if (!prefersReducedMotion) setSlowmodeShaking(true);
+          return;
+        }
+
+        cancelCommand();
+        if (slowmodeApplies) channel.startSlowmode();
+
+        app.commands.run(channel, run).catch((error: unknown) => {
+          const retryAfterSeconds = getRetryAfterSeconds(error);
+          if (retryAfterSeconds) channel.startSlowmode(retryAfterSeconds);
+          else if (slowmodeApplies) channel.clearSlowmode();
+        });
+      };
+
       const handleSelectSticker = (sticker: Expression) => {
         setStickers((prev) => {
           if (prev.some((s) => s.id === sticker.id)) return prev;
@@ -766,7 +843,9 @@ export const MessageInput = observer(
           return;
         }
 
-        triggerTyping();
+        const isTypingCommand =
+          canUseCommands && (!!commandSearch || (e.key === "/" && !content));
+        if (!isTypingCommand) triggerTyping();
       };
 
       const placeholder = (() => {
@@ -1290,7 +1369,9 @@ export const MessageInput = observer(
         >
           <Typography level="body-xs" textColor="secondary" flex="1 1 auto">
             {t("reply.banner", {
-              name: replyingTo.author?.displayName ?? t("unknown")
+              name:
+                replyingTo.author?.displayName ??
+                t(missingAuthorKey(replyingTo))
             })}
           </Typography>
           {replyingTo.authorId !== app.account?.id && (
@@ -1370,75 +1451,85 @@ export const MessageInput = observer(
               ))}
             </Stack>
           )}
-          <MarkdownInput
-            autoFocus
-            color="success"
-            value={content}
-            variant="plain"
-            ref={inputRef}
-            emoticons={app.settings?.convertEmoticons ?? true}
-            onChange={onChange}
-            placeholder={message?.editing ? message.content : placeholder}
-            onKeyDown={onKeyDown}
-            onSendMessage={(msg) =>
-              sendMessage({
-                editor: inputRef.current?.editor ?? null,
-                contentOverride: msg
-              })
-            }
-            onPasteFiles={canAcceptFileDrops ? addFiles : undefined}
-            onSelectSticker={handleSelectSticker}
-            disabled={denySendingMessages}
-            emojiPicker={
-              !denySendingMessages && (app.settings?.showEmojiPicker ?? true)
-            }
-            gifPicker={
-              !denySendingMessages &&
-              !message?.editing &&
-              (app.settings?.showGifPicker ?? true)
-            }
-            stickerPicker={
-              !denySendingMessages &&
-              !message?.editing &&
-              (app.settings?.showStickerPicker ?? true)
-            }
-            gifTab={!denySendingMessages && !message?.editing}
-            stickerTab={!denySendingMessages && !message?.editing}
-            hoverToolbar={app.settings?.showMarkdownToolbar ?? true}
-            startContent={
-              !message?.editing && !denySendingMessages && channel ? (
-                <Stack alignItems="center" justifyContent="center" mr={2.5}>
-                  {canAttachFiles && (
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      multiple
-                      accept={ACCEPTED_MIME_TYPES}
-                      onChange={handleFileChange}
-                      css={{ display: "none" }}
+          {pickedCommand ? (
+            <CommandComposer
+              key={pickedCommand.command.id}
+              {...pickedCommand}
+              space={channel?.space}
+              onRun={runCommand}
+              onCancel={cancelCommand}
+            />
+          ) : (
+            <MarkdownInput
+              autoFocus
+              color="success"
+              value={content}
+              variant="plain"
+              ref={inputRef}
+              emoticons={app.settings?.convertEmoticons ?? true}
+              onChange={onChange}
+              placeholder={message?.editing ? message.content : placeholder}
+              onKeyDown={onKeyDown}
+              onSendMessage={(msg) =>
+                sendMessage({
+                  editor: inputRef.current?.editor ?? null,
+                  contentOverride: msg
+                })
+              }
+              onPasteFiles={canAcceptFileDrops ? addFiles : undefined}
+              onSelectSticker={handleSelectSticker}
+              disabled={denySendingMessages}
+              emojiPicker={
+                !denySendingMessages && (app.settings?.showEmojiPicker ?? true)
+              }
+              gifPicker={
+                !denySendingMessages &&
+                !message?.editing &&
+                (app.settings?.showGifPicker ?? true)
+              }
+              stickerPicker={
+                !denySendingMessages &&
+                !message?.editing &&
+                (app.settings?.showStickerPicker ?? true)
+              }
+              gifTab={!denySendingMessages && !message?.editing}
+              stickerTab={!denySendingMessages && !message?.editing}
+              hoverToolbar={app.settings?.showMarkdownToolbar ?? true}
+              startContent={
+                !message?.editing && !denySendingMessages && channel ? (
+                  <Stack alignItems="center" justifyContent="center" mr={2.5}>
+                    {canAttachFiles && (
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept={ACCEPTED_MIME_TYPES}
+                        onChange={handleFileChange}
+                        css={{ display: "none" }}
+                      />
+                    )}
+                    <IconButton
+                      variant="plain"
+                      onClick={openPlusMenu}
+                      shape="rounded"
+                    >
+                      <PlusIcon />
+                    </IconButton>
+                    <ComposerPlusMenu
+                      channelId={channel.id}
+                      canAttachFiles={canAttachFiles}
+                      onUploadFile={() => fileInputRef.current?.click()}
+                      onSchedule={(time) => setPendingScheduleTime(time)}
+                      onScheduleCustom={openCustomSchedule}
+                      onCreateThread={
+                        canCreateThread ? openCreateThread : undefined
+                      }
                     />
-                  )}
-                  <IconButton
-                    variant="plain"
-                    onClick={openPlusMenu}
-                    shape="rounded"
-                  >
-                    <PlusIcon />
-                  </IconButton>
-                  <ComposerPlusMenu
-                    channelId={channel.id}
-                    canAttachFiles={canAttachFiles}
-                    onUploadFile={() => fileInputRef.current?.click()}
-                    onSchedule={(time) => setPendingScheduleTime(time)}
-                    onScheduleCustom={openCustomSchedule}
-                    onCreateThread={
-                      canCreateThread ? openCreateThread : undefined
-                    }
-                  />
-                </Stack>
-              ) : undefined
-            }
-          />
+                  </Stack>
+                ) : undefined
+              }
+            />
+          )}
         </Paper>
       );
 
@@ -1486,7 +1577,22 @@ export const MessageInput = observer(
           {scheduledNotice}
           {replyBanner}
           {scheduleBanner}
-          {inputContent}
+          <div ref={composerRef} css={{ position: "relative" }}>
+            {commandSearch &&
+              !pickedCommand &&
+              content !== dismissedCommandText && (
+                <CommandPicker
+                  search={commandSearch[1]}
+                  commands={channelCommands?.commands ?? NO_COMMANDS}
+                  bots={channelCommands?.bots ?? NO_BOTS}
+                  isLoading={loadingCommands}
+                  composerRef={composerRef}
+                  onPick={pickCommand}
+                  onClose={() => setDismissedCommandText(content)}
+                />
+              )}
+            {inputContent}
+          </div>
         </Stack>
       );
     }

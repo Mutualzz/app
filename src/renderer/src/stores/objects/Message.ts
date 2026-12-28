@@ -4,6 +4,7 @@ import type {
   APIMessage,
   APIMessageThreadSummary,
   APIMessageEmbed,
+  APIMessageInteraction,
   APIMessageMention,
   APIMessageReaction,
   APIMessageReactionEmoji,
@@ -32,6 +33,11 @@ import {
 export type MessageLike = Message | QueuedMessage;
 export type MessageLikeData = APIMessage | QueuedMessageData;
 
+export type CommandState =
+  | { status: "sending" }
+  | { status: "thinking" }
+  | { status: "failed"; error?: string };
+
 export class Message extends MessageBase {
   declare channelId: Snowflake;
   updatedAt?: Date | null;
@@ -49,6 +55,8 @@ export class Message extends MessageBase {
   edited: boolean;
   pinned: boolean;
   threadSummary: APIMessageThreadSummary | null;
+  interaction: APIMessageInteraction | null;
+  commandState: CommandState | null = null;
 
   // We store this value to allow users edit their messages
   editing = false;
@@ -67,6 +75,7 @@ export class Message extends MessageBase {
     this.edited = data.edited ?? false;
     this.pinned = data.pinned ?? false;
     this.threadSummary = data.thread ?? null;
+    this.interaction = data.interaction ?? null;
 
     this.mentions = data.mentions ?? [];
 
@@ -99,6 +108,7 @@ export class Message extends MessageBase {
       edited: observable,
       pinned: observable,
       threadSummary: observable.ref,
+      commandState: observable.ref,
       editing: observable,
       update: action.bound,
       setEditing: action.bound,
@@ -108,7 +118,8 @@ export class Message extends MessageBase {
       handleReactionRemoveEmoji: action.bound,
       handleReactionRemoveAll: action.bound,
       toggleReaction: action.bound,
-      setPinned: action.bound
+      setPinned: action.bound,
+      setCommandState: action.bound
     });
   }
 
@@ -154,6 +165,14 @@ export class Message extends MessageBase {
     this.editing = value;
   }
 
+  get isEphemeral() {
+    return this.flags.has("Ephemeral");
+  }
+
+  setCommandState(commandState: CommandState) {
+    this.commandState = commandState;
+  }
+
   get isMine() {
     return this.authorId === this.app.account?.id;
   }
@@ -169,8 +188,9 @@ export class Message extends MessageBase {
 
   get canReact() {
     return (
-      !this.space ||
-      !!this.space.members.me?.hasPermission("AddReactions", this.channel)
+      !this.isEphemeral &&
+      (!this.space ||
+        !!this.space.members.me?.hasPermission("AddReactions", this.channel))
     );
   }
 

@@ -6,7 +6,6 @@ import { getVisibleSettingsCategories } from "@components/Settings/Settings.util
 import {
   BellIcon,
   ChatTextIcon,
-  CodeIcon,
   DesktopIcon,
   GameControllerIcon,
   IdentificationCardIcon,
@@ -182,11 +181,6 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
           { id: "accounts", titleKey: "settings:nav.accounts" },
           { id: "discord-import", titleKey: "settings:pages.discordImport" }
         ]
-      },
-      {
-        id: "applications",
-        titleKey: "settings:pages.applications",
-        icon: <CodeIcon weight="fill" />
       }
     ]
   },

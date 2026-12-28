@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { useSettings } from "./Settings.context";
+import { useSettingsDrafts } from "./SettingsDrafts.context";
 
 interface Options {
   dirty: boolean;
@@ -17,7 +17,7 @@ export const useSettingsDraft = ({
   onReset
 }: Options) => {
   const id = useId();
-  const { setDraft } = useSettings();
+  const { setDraft } = useSettingsDrafts();
   const handlersRef = useRef({ onSave, onReset });
 
   useEffect(() => {

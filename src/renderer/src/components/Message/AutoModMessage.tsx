@@ -1,3 +1,4 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import { observer } from "mobx-react-lite";
 import {
   MessageBase,
@@ -155,7 +156,7 @@ export const AutoModAlert = observer(
       member?.displayName ??
       author?.displayName ??
       author?.username ??
-      t("unknown");
+      t(missingAuthorKey(message));
 
     return (
       <MessageBase header system onContextMenu={onContextMenu}>

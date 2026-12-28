@@ -1,3 +1,4 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import {
   getSearchAuthorColor,
   getSearchDisplayName
@@ -131,7 +132,7 @@ export const MessageSearchResultRow = observer(
               >
                 {author
                   ? getSearchDisplayName({ app, space, author })
-                  : t("unknownUser")}
+                  : t(missingAuthorKey(message))}
               </Typography>
               {isMobile ? (
                 <IconSlot size={12} css={{ color: "#faa81a", flexShrink: 0 }}>

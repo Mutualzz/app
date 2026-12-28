@@ -75,6 +75,9 @@ export const buildPostUrl = (postId: Snowflake) =>
 export const buildChangelogUrl = (changelogId: Snowflake) =>
   `${APP_URL}/changelogs/${changelogId}`;
 
+export const buildAddBotUrl = (applicationId: Snowflake) =>
+  `${APP_URL}/add-bot/${applicationId}`;
+
 export const buildProfileUrl = (username: string) => {
   const escapedUsername = username
     .toLowerCase()

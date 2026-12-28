@@ -1,5 +1,7 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import { RoleIcon } from "@components/Role/RoleIcon";
 import { Tooltip } from "@components/Tooltip";
+import { BotTag } from "@components/User/BotTag";
 import {
   UserDisplayName,
   withRoleNameStyle
@@ -43,7 +45,7 @@ export const MessageAuthor = observer(({ message, space }: Props) => {
   const { theme } = useTheme();
   const author = message.author;
   if (!author) {
-    return <Typography>{t("unknown")}</Typography>;
+    return <Typography>{t(missingAuthorKey(message))}</Typography>;
   }
 
   if (isSystemUser(author) && !isSystemMessageType(message.type)) {
@@ -92,6 +94,7 @@ export const MessageAuthor = observer(({ message, space }: Props) => {
             {displayName}
           </UserDisplayName>
         </Typography>
+        <BotTag user={author} />
         <RoleIcon role={member?.iconRole} />
         {isOriginalPoster && (
           <Tooltip content={t("forum.originalPoster")}>

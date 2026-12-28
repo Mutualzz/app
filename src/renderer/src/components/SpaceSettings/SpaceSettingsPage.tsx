@@ -21,6 +21,7 @@ import { SpaceOnboardingSettings } from "./pages/people/onboarding/SpaceOnboardi
 import { ExpressionsSettingsPage } from "@components/Settings/expressions/ExpressionsSettingsPage";
 import { ExpressionType } from "@mutualzz/types";
 import { SpaceRolesSettings } from "./pages/people/roles/SpaceRolesSettings";
+import { SpaceBotsSettings } from "./pages/integrations/SpaceBotsSettings";
 import { SpaceInvitesSettings } from "./pages/people/SpaceInvitesSettings";
 
 interface Props {
@@ -71,6 +72,7 @@ export const SpaceSettingsPage = ({
     bans: () => <SpaceBansSettings space={space} />,
     "audit-log": () => <SpaceAuditLogSettings space={space} />,
     insights: () => <SpaceInsightsSettings space={space} />,
+    bots: () => <SpaceBotsSettings space={space} />,
     "minecraft-bridge/servers": () => renderBridge("servers"),
     "minecraft-bridge/players": () => renderBridge("players")
   };

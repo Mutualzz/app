@@ -624,6 +624,8 @@ export const MessageList = observer(({ channel: channelProp }: Props) => {
       return true;
     }
 
+    if (message.isEphemeral) return false;
+
     if (event.key === "+" || event.code === "NumpadAdd") {
       if (!message.canReact) return false;
       app.requestReactionPicker(message.id);

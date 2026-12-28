@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import type { Space } from "@stores/objects/Space";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import { ContextMenu } from "@components/ContextMenu";
+import { isBotUser } from "@utils/botUser";
 import { useAppStore } from "@hooks/useStores";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import type { Role } from "@stores/objects/Role";
@@ -36,7 +37,7 @@ import { Snowflake } from "@mutualzz/client";
 import { InviteType } from "@mutualzz/types";
 import { useTranslation } from "react-i18next";
 import {
-  canAssignRole,
+  canGiveRole,
   getHierarchyContext
 } from "@components/SpaceSettings/pages/people/roles/roleHierarchy.utils";
 
@@ -73,6 +74,10 @@ export const UserContextMenu = observer(
       void app.users.resolve(user.id);
     }, [app.users, isSelf, user.id]);
 
+    const isBot = isBotUser(user);
+    const moderationName = isBot
+      ? member?.user?.displayName
+      : member?.user?.username;
     const cannotDm = "viewerCanDm" in user && user.viewerCanDm === false;
 
     const activeChannel = app.channels.active;
@@ -234,7 +239,7 @@ export const UserContextMenu = observer(
 
         if (!member) return null;
 
-        if (hierarchyContext && !canAssignRole(hierarchyContext, role)) {
+        if (hierarchyContext && !canGiveRole(hierarchyContext, role)) {
           throw new Error(tSpace("roles.hierarchy.cantAssign"));
         }
 
@@ -344,7 +349,7 @@ export const UserContextMenu = observer(
     const manageableRoles =
       canManageRoles && hierarchyContext && space
         ? space.roles.byHierarchy.filter((role) =>
-            canAssignRole(hierarchyContext, role)
+            canGiveRole(hierarchyContext, role)
           )
         : [];
 
@@ -352,8 +357,7 @@ export const UserContextMenu = observer(
       canManageRoles && hierarchyContext && member && space
         ? space.roles.byHierarchy.filter(
             (role) =>
-              member.roles.has(role.id) &&
-              !canAssignRole(hierarchyContext, role)
+              member.roles.has(role.id) && !canGiveRole(hierarchyContext, role)
           )
         : [];
 
@@ -402,7 +406,7 @@ export const UserContextMenu = observer(
         <ContextItem onClick={openProfile}>
           {t("contextMenu.viewProfile")}
         </ContextItem>
-        {!isSelf && !insideDMs && (
+        {!isSelf && !insideDMs && !isBot && (
           <ContextItem
             onClick={() => openDm()}
             disabled={openingDm || iBlockedThem || theyBlockedMe || cannotDm}
@@ -602,7 +606,7 @@ export const UserContextMenu = observer(
       </>
     );
 
-    const socialGroup = !isSelf && (
+    const socialGroup = !isSelf && !isBot && (
       <>
         <ContextSubmenu
           elevation={app.settings?.preferEmbossed ? 5 : 1}
@@ -893,7 +897,7 @@ export const UserContextMenu = observer(
                   }}
                 >
                   {t("contextMenu.timeoutMember", {
-                    username: member.user?.username
+                    username: moderationName
                   })}
                 </ContextItem>
               ))}
@@ -911,7 +915,7 @@ export const UserContextMenu = observer(
                 }}
               >
                 {t("contextMenu.kickMember", {
-                  username: member.user?.username
+                  username: moderationName
                 })}
               </ContextItem>
             )}
@@ -929,7 +933,7 @@ export const UserContextMenu = observer(
                 }}
               >
                 {t("contextMenu.banMember", {
-                  username: member.user?.username
+                  username: moderationName
                 })}
               </ContextItem>
             )}

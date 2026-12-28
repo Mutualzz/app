@@ -8,6 +8,7 @@ import {
 import { Paper } from "@components/Paper";
 import { RoleIcon } from "@components/Role/RoleIcon";
 import { UserProfilePopoutTrigger } from "@components/Profile/popout/UserProfilePopoutTrigger";
+import { BotTag } from "@components/User/BotTag";
 import { UserAvatar } from "@components/User/UserAvatar";
 import { IconSlot, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
@@ -132,6 +133,7 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
                   {member.displayName}
                 </UserDisplayName>
               </Typography>
+              <BotTag user={member.user} />
               <RoleIcon role={member.iconRole} size="1.1em" />
               {channelId &&
                 member.userId &&

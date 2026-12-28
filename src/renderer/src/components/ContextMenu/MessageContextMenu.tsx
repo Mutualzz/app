@@ -25,7 +25,8 @@ import {
   PencilSimpleIcon,
   PushPinIcon,
   PushPinSlashIcon,
-  TrashIcon
+  TrashIcon,
+  XIcon
 } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -120,6 +121,8 @@ export const MessageContextMenu = observer(({ message }: Props) => {
     clearMenu();
   };
 
+  const canCopyText = !!message.content;
+
   if (isSystemMessageType(message.type)) {
     return (
       <ContextMenu
@@ -143,14 +146,38 @@ export const MessageContextMenu = observer(({ message }: Props) => {
     );
   }
 
-  const canCopyText = !!message.content;
-  const canCopyLink = !message.flags.has("Ephemeral");
-
   const writeToClipboard = (text: string) => {
     if (isElectron) window.api.clipboard.write(text);
     else navigator.clipboard.writeText(text);
     clearMenu();
   };
+
+  if (message.isEphemeral)
+    return (
+      <ContextMenu
+        elevation={app.settings?.preferEmbossed ? 5 : 1}
+        id={generateMenuIDs.message(message.channelId, message.id)}
+        key={message.id}
+      >
+        {canCopyText && (
+          <ContextItem
+            endDecorator={<CopyIcon weight="fill" />}
+            onClick={() => writeToClipboard(message.content!)}
+          >
+            {t("actions.copyText")}
+          </ContextItem>
+        )}
+        <ContextItem
+          endDecorator={<XIcon />}
+          onClick={() => {
+            message.dismiss();
+            clearMenu();
+          }}
+        >
+          {t("system.dismissMessage")}
+        </ContextItem>
+      </ContextMenu>
+    );
 
   const reactionGroup = quickItems.length > 0 && canReact && (
     <Stack
@@ -256,7 +283,7 @@ export const MessageContextMenu = observer(({ message }: Props) => {
     </>
   );
 
-  const copyGroup = (canCopyText || canCopyLink) && (
+  const copyGroup = (
     <ContextSubmenu arrow={<ArrowRightIcon />} label={t("actions.copy")}>
       {canCopyText && (
         <ContextItem
@@ -267,22 +294,20 @@ export const MessageContextMenu = observer(({ message }: Props) => {
         </ContextItem>
       )}
 
-      {canCopyLink && (
-        <ContextItem
-          endDecorator={<LinkIcon weight="fill" />}
-          onClick={() =>
-            writeToClipboard(
-              buildMessageUrl(
-                message.channel?.spaceId ?? message.spaceId,
-                message.channelId,
-                message.id
-              )
+      <ContextItem
+        endDecorator={<LinkIcon weight="fill" />}
+        onClick={() =>
+          writeToClipboard(
+            buildMessageUrl(
+              message.channel?.spaceId ?? message.spaceId,
+              message.channelId,
+              message.id
             )
-          }
-        >
-          {t("actions.copyMessageLink")}
-        </ContextItem>
-      )}
+          )
+        }
+      >
+        {t("actions.copyMessageLink")}
+      </ContextItem>
     </ContextSubmenu>
   );
 

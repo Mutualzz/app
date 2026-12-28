@@ -1,3 +1,4 @@
+import { missingAuthorKey } from "@utils/missingAuthor";
 import { Button } from "@components/Button";
 import { BlockedMessagesNotice } from "@components/Message/BlockedMessagesNotice";
 import { MessagePreviewContent } from "@components/Message/MessagePreviewContent";
@@ -89,7 +90,7 @@ export const PinnedMessageCard = observer(({ message, space, onJump }: Props) =>
   const author = message.author;
   const primaryTextColor = theme.typography.colors.primary || "#dbdee1";
 
-  const displayName = author ? authorName(author, space) : t("unknownUser");
+  const displayName = author ? authorName(author, space) : t(missingAuthorKey(message));
   const showUsername =
     author &&
     displayName.toLowerCase() !== author.username.toLowerCase();

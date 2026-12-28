@@ -8,7 +8,7 @@ import { observer } from "mobx-react-lite";
 import type { PropsWithChildren } from "react";
 
 interface Props extends PropsWithChildren {
-  user: User | AccountStore;
+  user?: User | AccountStore | null;
   member?: SpaceMember;
   disabled?: boolean;
   placement?: PopoverPlacement;
@@ -26,7 +26,7 @@ export const UserProfilePopoutTrigger = observer(
     fullWidth,
     children
   }: Props) => {
-    if (disabled) return <>{children}</>;
+    if (disabled || !user) return <>{children}</>;
 
     return (
       <Popover

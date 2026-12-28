@@ -24,9 +24,9 @@ import { useTranslation } from "react-i18next";
 import type { RoleEditable } from "./roleEditable";
 
 interface Props {
-  changes: RoleEditable;
+  changes: Pick<RoleEditable, "allow">;
   disabled: boolean;
-  onChange: (changes: Partial<RoleEditable>) => void;
+  onChange: (changes: Pick<RoleEditable, "allow">) => void;
 }
 
 const CONTROLS_HEIGHT = 80;

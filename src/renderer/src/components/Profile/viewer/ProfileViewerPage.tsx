@@ -21,6 +21,8 @@ import { ProfilePageSkeleton } from "@components/Skeletons";
 import { useAppStore } from "@hooks/useStores";
 import type { APIUser, APIUserProfile } from "@mutualzz/types";
 import { Paper, Stack, Typography } from "@mutualzz/ui-web";
+import { UserProfilePopout } from "@components/Profile/popout/UserProfilePopout";
+import { isBotUser } from "@utils/botUser";
 import { getUserDisplayName } from "@utils/profileRoute.utils";
 import { navigateToResumeRoute } from "@utils/index";
 import { useQuery } from "@tanstack/react-query";
@@ -30,7 +32,10 @@ import {
   useRouter,
   useRouterState
 } from "@tanstack/react-router";
-import { getProfilePageHeight, isProfileBlockNotShownOnDesktop } from "@mutualzz/ui-core";
+import {
+  getProfilePageHeight,
+  isProfileBlockNotShownOnDesktop
+} from "@mutualzz/ui-core";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -167,6 +172,29 @@ export const ProfileViewerPage = observer(
           <ProfileNotFoundState
             onBack={() => navigateToResumeRoute(app, navigate)}
           />
+        </ProfileLayout>
+      );
+    }
+
+    if (isBotUser(viewerUser)) {
+      return (
+        <ProfileLayout
+          title={t("profile.viewer.userProfile", {
+            name: getUserDisplayName(viewerUser.raw)
+          })}
+          backLabel={tCommon("close")}
+          onBack={() => navigateToResumeRoute(app, navigate)}
+        >
+          <Stack
+            width="100%"
+            height="100%"
+            alignItems="center"
+            justifyContent="center"
+            overflow="auto"
+            p={4}
+          >
+            <UserProfilePopout user={viewerUser} member={spaceView.member} />
+          </Stack>
         </ProfileLayout>
       );
     }

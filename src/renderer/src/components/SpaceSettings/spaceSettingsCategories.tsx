@@ -12,6 +12,7 @@ import {
   PaintBrushIcon,
   PaletteIcon,
   PaperPlaneTiltIcon,
+  PlugsConnectedIcon,
   RobotIcon,
   ShieldCheckIcon,
   SignpostIcon,
@@ -175,6 +176,13 @@ const definitions: SettingsCategoryDefinition<SpaceSettingsContext>[] = [
     id: "integrations",
     titleKey: "space:nav.categories.integrations",
     pages: [
+      {
+        id: "bots",
+        titleKey: "space:nav.pages.bots",
+        descriptionKey: "space:bots.description",
+        icon: <PlugsConnectedIcon weight="fill" />,
+        isVisible: hasAny("ManageSpace")
+      },
       {
         id: "minecraft-bridge",
         titleKey: "space:nav.pages.minecraftBridge",

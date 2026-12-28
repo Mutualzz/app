@@ -30,6 +30,16 @@ function RouteComponent() {
 
   if (!app.token) return <Navigate to="/login" replace />;
 
+  if (app.addingBotId && !app.needsOnboarding) {
+    return (
+      <Navigate
+        to="/add-bot/$applicationId"
+        replace
+        params={{ applicationId: app.addingBotId }}
+      />
+    );
+  }
+
   return (
     <Navigate
       to={resolveResumePath(

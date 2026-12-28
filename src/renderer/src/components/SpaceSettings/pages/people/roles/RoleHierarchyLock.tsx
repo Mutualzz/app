@@ -10,6 +10,8 @@ export const getRoleHierarchyLockTooltip = () =>
 export const getRoleHierarchyAssignTooltip = () =>
   i18n.t("roles.hierarchy.cantAssign", { ns: "space" });
 
+export const getBotRoleTooltip = () => i18n.t("roles.botRole", { ns: "space" });
+
 interface Props {
   size?: number;
   tooltip?: string;

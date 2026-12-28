@@ -18,6 +18,7 @@ import { Option, Select, Stack, Typography } from "@mutualzz/ui-web";
 import {
   ArrowLeftIcon,
   LockIcon,
+  RobotIcon,
   ShieldIcon,
   TrashIcon,
   UsersFourIcon
@@ -211,7 +212,7 @@ export const SpaceRoleEdit = observer(
             </Select>
           </Stack>
           <Stack flex={1} />
-          {canEdit && !isEveryone && (
+          {canEdit && !isEveryone && !role.botUserId && (
             <Tooltip content={t("actions.deleteRole")} placement="top">
               <IconButton
                 size="sm"
@@ -232,6 +233,15 @@ export const SpaceRoleEdit = observer(
             <LockIcon weight="fill" size={16} css={{ flexShrink: 0 }} />
             <Typography level="body-sm" textColor="muted">
               {t("roles.hierarchy.cantEditRole")}
+            </Typography>
+          </SettingsCard>
+        )}
+
+        {role.botUserId && (
+          <SettingsCard direction="row" alignItems="center" spacing={2}>
+            <RobotIcon weight="fill" size={16} css={{ flexShrink: 0 }} />
+            <Typography level="body-sm" textColor="muted">
+              {t("roles.botRole")}
             </Typography>
           </SettingsCard>
         )}
@@ -266,7 +276,7 @@ export const SpaceRoleEdit = observer(
           <SpaceRoleEditManageMembers
             space={space}
             role={role}
-            canEdit={canEdit}
+            canEdit={canEdit && !role.botUserId}
           />
         )}
       </Stack>

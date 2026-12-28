@@ -29,6 +29,7 @@ import { Route as VerifyAgeDoneRouteImport } from "./routes/verify-age/done"
 import { Route as RegisterDiscordRouteImport } from "./routes/register/discord"
 import { Route as InviteCodeRouteImport } from "./routes/invite/$code"
 import { Route as ConnectionsCallbackRouteImport } from "./routes/connections/callback"
+import { Route as AddBotApplicationIdRouteImport } from "./routes/add-bot/$applicationId"
 import { Route as AuthenticatedOnboardingRouteImport } from "./routes/_authenticated/onboarding"
 import { Route as UsersUsernameRouteRouteImport } from "./routes/users/$username/route"
 import { Route as AuthenticatedThemeCreatorRouteRouteImport } from "./routes/_authenticated/theme-creator/route"
@@ -37,12 +38,14 @@ import { Route as AuthenticatedSpacesRouteRouteImport } from "./routes/_authenti
 import { Route as AuthenticatedProfileRouteRouteImport } from "./routes/_authenticated/profile/route"
 import { Route as AuthenticatedFeedRouteRouteImport } from "./routes/_authenticated/feed/route"
 import { Route as AuthenticatedExploreRouteRouteImport } from "./routes/_authenticated/explore/route"
+import { Route as AuthenticatedDevelopersRouteRouteImport } from "./routes/_authenticated/developers/route"
 import { Route as AuthenticatedCosmeticCreatorRouteRouteImport } from "./routes/_authenticated/cosmetic-creator/route"
 import { Route as AuthenticatedAvatarRouteRouteImport } from "./routes/_authenticated/avatar/route"
 import { Route as AuthenticatedAtmeRouteRouteImport } from "./routes/_authenticated/@me/route"
 import { Route as AuthenticatedStaffIndexRouteImport } from "./routes/_authenticated/staff/index"
 import { Route as AuthenticatedFeedIndexRouteImport } from "./routes/_authenticated/feed/index"
 import { Route as AuthenticatedExploreIndexRouteImport } from "./routes/_authenticated/explore/index"
+import { Route as AuthenticatedDevelopersIndexRouteImport } from "./routes/_authenticated/developers/index"
 import { Route as AuthDiscordCallbackRouteImport } from "./routes/auth/discord/callback"
 import { Route as AuthenticatedStaffStatusRouteImport } from "./routes/_authenticated/staff/status"
 import { Route as AuthenticatedStaffSafetyReviewRouteImport } from "./routes/_authenticated/staff/safety-review"
@@ -80,8 +83,11 @@ import { Route as AuthenticatedAtmeChannelIdMessageIdRouteImport } from "./route
 import { Route as AuthenticatedStaffUsersUserIdRouteRouteImport } from "./routes/_authenticated/staff/users/$userId/route"
 import { Route as AuthenticatedStaffSpacesSpaceIdRouteRouteImport } from "./routes/_authenticated/staff/spaces/$spaceId/route"
 import { Route as AuthenticatedSpacesSpaceIdChannelIdRouteRouteImport } from "./routes/_authenticated/spaces/$spaceId/$channelId/route"
+import { Route as AuthenticatedDevelopersApplicationsApplicationIdIndexRouteImport } from "./routes/_authenticated/developers/applications/$applicationId/index"
 import { Route as AuthenticatedSpacesSpaceIdBridgesBridgeIdRouteImport } from "./routes/_authenticated/spaces/$spaceId/bridges/$bridgeId"
 import { Route as AuthenticatedSpacesSpaceIdChannelIdMessageIdRouteImport } from "./routes/_authenticated/spaces/$spaceId/$channelId/$messageId"
+import { Route as AuthenticatedDevelopersApplicationsApplicationIdInstallationRouteImport } from "./routes/_authenticated/developers/applications/$applicationId/installation"
+import { Route as AuthenticatedDevelopersApplicationsApplicationIdBotRouteImport } from "./routes/_authenticated/developers/applications/$applicationId/bot"
 
 const TosRoute = TosRouteImport.update({
   id: "/tos",
@@ -182,6 +188,11 @@ const ConnectionsCallbackRoute = ConnectionsCallbackRouteImport.update({
   path: "/connections/callback",
   getParentRoute: () => rootRouteImport,
 } as any)
+const AddBotApplicationIdRoute = AddBotApplicationIdRouteImport.update({
+  id: "/add-bot/$applicationId",
+  path: "/add-bot/$applicationId",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: "/onboarding",
   path: "/onboarding",
@@ -226,6 +237,12 @@ const AuthenticatedExploreRouteRoute =
     path: "/explore",
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDevelopersRouteRoute =
+  AuthenticatedDevelopersRouteRouteImport.update({
+    id: "/developers",
+    path: "/developers",
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCosmeticCreatorRouteRoute =
   AuthenticatedCosmeticCreatorRouteRouteImport.update({
     id: "/cosmetic-creator",
@@ -258,6 +275,12 @@ const AuthenticatedExploreIndexRoute =
     id: "/",
     path: "/",
     getParentRoute: () => AuthenticatedExploreRouteRoute,
+  } as any)
+const AuthenticatedDevelopersIndexRoute =
+  AuthenticatedDevelopersIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthenticatedDevelopersRouteRoute,
   } as any)
 const AuthDiscordCallbackRoute = AuthDiscordCallbackRouteImport.update({
   id: "/auth/discord/callback",
@@ -479,6 +502,12 @@ const AuthenticatedSpacesSpaceIdChannelIdRouteRoute =
     path: "/$channelId",
     getParentRoute: () => AuthenticatedSpacesSpaceIdRouteRoute,
   } as any)
+const AuthenticatedDevelopersApplicationsApplicationIdIndexRoute =
+  AuthenticatedDevelopersApplicationsApplicationIdIndexRouteImport.update({
+    id: "/applications/$applicationId/",
+    path: "/applications/$applicationId/",
+    getParentRoute: () => AuthenticatedDevelopersRouteRoute,
+  } as any)
 const AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute =
   AuthenticatedSpacesSpaceIdBridgesBridgeIdRouteImport.update({
     id: "/bridges/$bridgeId",
@@ -490,6 +519,20 @@ const AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute =
     id: "/$messageId",
     path: "/$messageId",
     getParentRoute: () => AuthenticatedSpacesSpaceIdChannelIdRouteRoute,
+  } as any)
+const AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute =
+  AuthenticatedDevelopersApplicationsApplicationIdInstallationRouteImport.update(
+    {
+      id: "/applications/$applicationId/installation",
+      path: "/applications/$applicationId/installation",
+      getParentRoute: () => AuthenticatedDevelopersRouteRoute,
+    } as any,
+  )
+const AuthenticatedDevelopersApplicationsApplicationIdBotRoute =
+  AuthenticatedDevelopersApplicationsApplicationIdBotRouteImport.update({
+    id: "/applications/$applicationId/bot",
+    path: "/applications/$applicationId/bot",
+    getParentRoute: () => AuthenticatedDevelopersRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -510,6 +553,7 @@ export interface FileRoutesByFullPath {
   "/@me": typeof AuthenticatedAtmeRouteRouteWithChildren
   "/avatar": typeof AuthenticatedAvatarRouteRoute
   "/cosmetic-creator": typeof AuthenticatedCosmeticCreatorRouteRoute
+  "/developers": typeof AuthenticatedDevelopersRouteRouteWithChildren
   "/explore": typeof AuthenticatedExploreRouteRouteWithChildren
   "/feed": typeof AuthenticatedFeedRouteRouteWithChildren
   "/profile": typeof AuthenticatedProfileRouteRoute
@@ -518,6 +562,7 @@ export interface FileRoutesByFullPath {
   "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/onboarding": typeof AuthenticatedOnboardingRoute
+  "/add-bot/$applicationId": typeof AddBotApplicationIdRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
   "/register/discord": typeof RegisterDiscordRoute
@@ -542,6 +587,7 @@ export interface FileRoutesByFullPath {
   "/staff/safety-review": typeof AuthenticatedStaffSafetyReviewRoute
   "/staff/status": typeof AuthenticatedStaffStatusRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
+  "/developers/": typeof AuthenticatedDevelopersIndexRoute
   "/explore/": typeof AuthenticatedExploreIndexRoute
   "/feed/": typeof AuthenticatedFeedIndexRoute
   "/staff/": typeof AuthenticatedStaffIndexRoute
@@ -563,8 +609,11 @@ export interface FileRoutesByFullPath {
   "/staff/reports/": typeof AuthenticatedStaffReportsIndexRoute
   "/staff/support/": typeof AuthenticatedStaffSupportIndexRoute
   "/support/tickets/": typeof AuthenticatedSupportTicketsIndexRoute
+  "/developers/applications/$applicationId/bot": typeof AuthenticatedDevelopersApplicationsApplicationIdBotRoute
+  "/developers/applications/$applicationId/installation": typeof AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute
   "/spaces/$spaceId/$channelId/$messageId": typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
   "/spaces/$spaceId/bridges/$bridgeId": typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
+  "/developers/applications/$applicationId/": typeof AuthenticatedDevelopersApplicationsApplicationIdIndexRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
@@ -589,6 +638,7 @@ export interface FileRoutesByTo {
   "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/onboarding": typeof AuthenticatedOnboardingRoute
+  "/add-bot/$applicationId": typeof AddBotApplicationIdRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
   "/register/discord": typeof RegisterDiscordRoute
@@ -611,6 +661,7 @@ export interface FileRoutesByTo {
   "/staff/safety-review": typeof AuthenticatedStaffSafetyReviewRoute
   "/staff/status": typeof AuthenticatedStaffStatusRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
+  "/developers": typeof AuthenticatedDevelopersIndexRoute
   "/explore": typeof AuthenticatedExploreIndexRoute
   "/feed": typeof AuthenticatedFeedIndexRoute
   "/staff": typeof AuthenticatedStaffIndexRoute
@@ -632,8 +683,11 @@ export interface FileRoutesByTo {
   "/staff/reports": typeof AuthenticatedStaffReportsIndexRoute
   "/staff/support": typeof AuthenticatedStaffSupportIndexRoute
   "/support/tickets": typeof AuthenticatedSupportTicketsIndexRoute
+  "/developers/applications/$applicationId/bot": typeof AuthenticatedDevelopersApplicationsApplicationIdBotRoute
+  "/developers/applications/$applicationId/installation": typeof AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute
   "/spaces/$spaceId/$channelId/$messageId": typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
   "/spaces/$spaceId/bridges/$bridgeId": typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
+  "/developers/applications/$applicationId": typeof AuthenticatedDevelopersApplicationsApplicationIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -655,6 +709,7 @@ export interface FileRoutesById {
   "/_authenticated/@me": typeof AuthenticatedAtmeRouteRouteWithChildren
   "/_authenticated/avatar": typeof AuthenticatedAvatarRouteRoute
   "/_authenticated/cosmetic-creator": typeof AuthenticatedCosmeticCreatorRouteRoute
+  "/_authenticated/developers": typeof AuthenticatedDevelopersRouteRouteWithChildren
   "/_authenticated/explore": typeof AuthenticatedExploreRouteRouteWithChildren
   "/_authenticated/feed": typeof AuthenticatedFeedRouteRouteWithChildren
   "/_authenticated/profile": typeof AuthenticatedProfileRouteRoute
@@ -663,6 +718,7 @@ export interface FileRoutesById {
   "/_authenticated/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/_authenticated/onboarding": typeof AuthenticatedOnboardingRoute
+  "/add-bot/$applicationId": typeof AddBotApplicationIdRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
   "/register/discord": typeof RegisterDiscordRoute
@@ -687,6 +743,7 @@ export interface FileRoutesById {
   "/_authenticated/staff/safety-review": typeof AuthenticatedStaffSafetyReviewRoute
   "/_authenticated/staff/status": typeof AuthenticatedStaffStatusRoute
   "/auth/discord/callback": typeof AuthDiscordCallbackRoute
+  "/_authenticated/developers/": typeof AuthenticatedDevelopersIndexRoute
   "/_authenticated/explore/": typeof AuthenticatedExploreIndexRoute
   "/_authenticated/feed/": typeof AuthenticatedFeedIndexRoute
   "/_authenticated/staff/": typeof AuthenticatedStaffIndexRoute
@@ -708,8 +765,11 @@ export interface FileRoutesById {
   "/_authenticated/staff/reports/": typeof AuthenticatedStaffReportsIndexRoute
   "/_authenticated/staff/support/": typeof AuthenticatedStaffSupportIndexRoute
   "/_authenticated/support/tickets/": typeof AuthenticatedSupportTicketsIndexRoute
+  "/_authenticated/developers/applications/$applicationId/bot": typeof AuthenticatedDevelopersApplicationsApplicationIdBotRoute
+  "/_authenticated/developers/applications/$applicationId/installation": typeof AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute
   "/_authenticated/spaces/$spaceId/$channelId/$messageId": typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRoute
   "/_authenticated/spaces/$spaceId/bridges/$bridgeId": typeof AuthenticatedSpacesSpaceIdBridgesBridgeIdRoute
+  "/_authenticated/developers/applications/$applicationId/": typeof AuthenticatedDevelopersApplicationsApplicationIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -731,6 +791,7 @@ export interface FileRouteTypes {
     | "/@me"
     | "/avatar"
     | "/cosmetic-creator"
+    | "/developers"
     | "/explore"
     | "/feed"
     | "/profile"
@@ -739,6 +800,7 @@ export interface FileRouteTypes {
     | "/theme-creator"
     | "/users/$username"
     | "/onboarding"
+    | "/add-bot/$applicationId"
     | "/connections/callback"
     | "/invite/$code"
     | "/register/discord"
@@ -763,6 +825,7 @@ export interface FileRouteTypes {
     | "/staff/safety-review"
     | "/staff/status"
     | "/auth/discord/callback"
+    | "/developers/"
     | "/explore/"
     | "/feed/"
     | "/staff/"
@@ -784,8 +847,11 @@ export interface FileRouteTypes {
     | "/staff/reports/"
     | "/staff/support/"
     | "/support/tickets/"
+    | "/developers/applications/$applicationId/bot"
+    | "/developers/applications/$applicationId/installation"
     | "/spaces/$spaceId/$channelId/$messageId"
     | "/spaces/$spaceId/bridges/$bridgeId"
+    | "/developers/applications/$applicationId/"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
@@ -810,6 +876,7 @@ export interface FileRouteTypes {
     | "/theme-creator"
     | "/users/$username"
     | "/onboarding"
+    | "/add-bot/$applicationId"
     | "/connections/callback"
     | "/invite/$code"
     | "/register/discord"
@@ -832,6 +899,7 @@ export interface FileRouteTypes {
     | "/staff/safety-review"
     | "/staff/status"
     | "/auth/discord/callback"
+    | "/developers"
     | "/explore"
     | "/feed"
     | "/staff"
@@ -853,8 +921,11 @@ export interface FileRouteTypes {
     | "/staff/reports"
     | "/staff/support"
     | "/support/tickets"
+    | "/developers/applications/$applicationId/bot"
+    | "/developers/applications/$applicationId/installation"
     | "/spaces/$spaceId/$channelId/$messageId"
     | "/spaces/$spaceId/bridges/$bridgeId"
+    | "/developers/applications/$applicationId"
   id:
     | "__root__"
     | "/"
@@ -875,6 +946,7 @@ export interface FileRouteTypes {
     | "/_authenticated/@me"
     | "/_authenticated/avatar"
     | "/_authenticated/cosmetic-creator"
+    | "/_authenticated/developers"
     | "/_authenticated/explore"
     | "/_authenticated/feed"
     | "/_authenticated/profile"
@@ -883,6 +955,7 @@ export interface FileRouteTypes {
     | "/_authenticated/theme-creator"
     | "/users/$username"
     | "/_authenticated/onboarding"
+    | "/add-bot/$applicationId"
     | "/connections/callback"
     | "/invite/$code"
     | "/register/discord"
@@ -907,6 +980,7 @@ export interface FileRouteTypes {
     | "/_authenticated/staff/safety-review"
     | "/_authenticated/staff/status"
     | "/auth/discord/callback"
+    | "/_authenticated/developers/"
     | "/_authenticated/explore/"
     | "/_authenticated/feed/"
     | "/_authenticated/staff/"
@@ -928,8 +1002,11 @@ export interface FileRouteTypes {
     | "/_authenticated/staff/reports/"
     | "/_authenticated/staff/support/"
     | "/_authenticated/support/tickets/"
+    | "/_authenticated/developers/applications/$applicationId/bot"
+    | "/_authenticated/developers/applications/$applicationId/installation"
     | "/_authenticated/spaces/$spaceId/$channelId/$messageId"
     | "/_authenticated/spaces/$spaceId/bridges/$bridgeId"
+    | "/_authenticated/developers/applications/$applicationId/"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -949,6 +1026,7 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TosRoute: typeof TosRoute
   UsersUsernameRouteRoute: typeof UsersUsernameRouteRoute
+  AddBotApplicationIdRoute: typeof AddBotApplicationIdRoute
   ConnectionsCallbackRoute: typeof ConnectionsCallbackRoute
   InviteCodeRoute: typeof InviteCodeRoute
   RegisterDiscordRoute: typeof RegisterDiscordRoute
@@ -1099,6 +1177,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ConnectionsCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/add-bot/$applicationId": {
+      id: "/add-bot/$applicationId"
+      path: "/add-bot/$applicationId"
+      fullPath: "/add-bot/$applicationId"
+      preLoaderRoute: typeof AddBotApplicationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/_authenticated/onboarding": {
       id: "/_authenticated/onboarding"
       path: "/onboarding"
@@ -1155,6 +1240,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedExploreRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    "/_authenticated/developers": {
+      id: "/_authenticated/developers"
+      path: "/developers"
+      fullPath: "/developers"
+      preLoaderRoute: typeof AuthenticatedDevelopersRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     "/_authenticated/cosmetic-creator": {
       id: "/_authenticated/cosmetic-creator"
       path: "/cosmetic-creator"
@@ -1196,6 +1288,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/explore/"
       preLoaderRoute: typeof AuthenticatedExploreIndexRouteImport
       parentRoute: typeof AuthenticatedExploreRouteRoute
+    }
+    "/_authenticated/developers/": {
+      id: "/_authenticated/developers/"
+      path: "/"
+      fullPath: "/developers/"
+      preLoaderRoute: typeof AuthenticatedDevelopersIndexRouteImport
+      parentRoute: typeof AuthenticatedDevelopersRouteRoute
     }
     "/auth/discord/callback": {
       id: "/auth/discord/callback"
@@ -1456,6 +1555,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedSpacesSpaceIdChannelIdRouteRouteImport
       parentRoute: typeof AuthenticatedSpacesSpaceIdRouteRoute
     }
+    "/_authenticated/developers/applications/$applicationId/": {
+      id: "/_authenticated/developers/applications/$applicationId/"
+      path: "/applications/$applicationId"
+      fullPath: "/developers/applications/$applicationId/"
+      preLoaderRoute: typeof AuthenticatedDevelopersApplicationsApplicationIdIndexRouteImport
+      parentRoute: typeof AuthenticatedDevelopersRouteRoute
+    }
     "/_authenticated/spaces/$spaceId/bridges/$bridgeId": {
       id: "/_authenticated/spaces/$spaceId/bridges/$bridgeId"
       path: "/bridges/$bridgeId"
@@ -1469,6 +1575,20 @@ declare module "@tanstack/react-router" {
       fullPath: "/spaces/$spaceId/$channelId/$messageId"
       preLoaderRoute: typeof AuthenticatedSpacesSpaceIdChannelIdMessageIdRouteImport
       parentRoute: typeof AuthenticatedSpacesSpaceIdChannelIdRouteRoute
+    }
+    "/_authenticated/developers/applications/$applicationId/installation": {
+      id: "/_authenticated/developers/applications/$applicationId/installation"
+      path: "/applications/$applicationId/installation"
+      fullPath: "/developers/applications/$applicationId/installation"
+      preLoaderRoute: typeof AuthenticatedDevelopersApplicationsApplicationIdInstallationRouteImport
+      parentRoute: typeof AuthenticatedDevelopersRouteRoute
+    }
+    "/_authenticated/developers/applications/$applicationId/bot": {
+      id: "/_authenticated/developers/applications/$applicationId/bot"
+      path: "/applications/$applicationId/bot"
+      fullPath: "/developers/applications/$applicationId/bot"
+      preLoaderRoute: typeof AuthenticatedDevelopersApplicationsApplicationIdBotRouteImport
+      parentRoute: typeof AuthenticatedDevelopersRouteRoute
     }
   }
 }
@@ -1508,6 +1628,29 @@ const AuthenticatedAtmeRouteRouteChildren: AuthenticatedAtmeRouteRouteChildren =
 const AuthenticatedAtmeRouteRouteWithChildren =
   AuthenticatedAtmeRouteRoute._addFileChildren(
     AuthenticatedAtmeRouteRouteChildren,
+  )
+
+interface AuthenticatedDevelopersRouteRouteChildren {
+  AuthenticatedDevelopersIndexRoute: typeof AuthenticatedDevelopersIndexRoute
+  AuthenticatedDevelopersApplicationsApplicationIdBotRoute: typeof AuthenticatedDevelopersApplicationsApplicationIdBotRoute
+  AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute: typeof AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute
+  AuthenticatedDevelopersApplicationsApplicationIdIndexRoute: typeof AuthenticatedDevelopersApplicationsApplicationIdIndexRoute
+}
+
+const AuthenticatedDevelopersRouteRouteChildren: AuthenticatedDevelopersRouteRouteChildren =
+  {
+    AuthenticatedDevelopersIndexRoute: AuthenticatedDevelopersIndexRoute,
+    AuthenticatedDevelopersApplicationsApplicationIdBotRoute:
+      AuthenticatedDevelopersApplicationsApplicationIdBotRoute,
+    AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute:
+      AuthenticatedDevelopersApplicationsApplicationIdInstallationRoute,
+    AuthenticatedDevelopersApplicationsApplicationIdIndexRoute:
+      AuthenticatedDevelopersApplicationsApplicationIdIndexRoute,
+  }
+
+const AuthenticatedDevelopersRouteRouteWithChildren =
+  AuthenticatedDevelopersRouteRoute._addFileChildren(
+    AuthenticatedDevelopersRouteRouteChildren,
   )
 
 interface AuthenticatedExploreRouteRouteChildren {
@@ -1692,6 +1835,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAtmeRouteRoute: typeof AuthenticatedAtmeRouteRouteWithChildren
   AuthenticatedAvatarRouteRoute: typeof AuthenticatedAvatarRouteRoute
   AuthenticatedCosmeticCreatorRouteRoute: typeof AuthenticatedCosmeticCreatorRouteRoute
+  AuthenticatedDevelopersRouteRoute: typeof AuthenticatedDevelopersRouteRouteWithChildren
   AuthenticatedExploreRouteRoute: typeof AuthenticatedExploreRouteRouteWithChildren
   AuthenticatedFeedRouteRoute: typeof AuthenticatedFeedRouteRouteWithChildren
   AuthenticatedProfileRouteRoute: typeof AuthenticatedProfileRouteRoute
@@ -1708,6 +1852,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAvatarRouteRoute: AuthenticatedAvatarRouteRoute,
   AuthenticatedCosmeticCreatorRouteRoute:
     AuthenticatedCosmeticCreatorRouteRoute,
+  AuthenticatedDevelopersRouteRoute:
+    AuthenticatedDevelopersRouteRouteWithChildren,
   AuthenticatedExploreRouteRoute: AuthenticatedExploreRouteRouteWithChildren,
   AuthenticatedFeedRouteRoute: AuthenticatedFeedRouteRouteWithChildren,
   AuthenticatedProfileRouteRoute: AuthenticatedProfileRouteRoute,
@@ -1741,6 +1887,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TosRoute: TosRoute,
   UsersUsernameRouteRoute: UsersUsernameRouteRoute,
+  AddBotApplicationIdRoute: AddBotApplicationIdRoute,
   ConnectionsCallbackRoute: ConnectionsCallbackRoute,
   InviteCodeRoute: InviteCodeRoute,
   RegisterDiscordRoute: RegisterDiscordRoute,

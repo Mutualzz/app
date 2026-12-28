@@ -1,5 +1,3 @@
-import { ProfileLeaveConfirm } from "@components/Profile/editor/ProfileLeaveConfirm";
-import { useModal } from "@contexts/Modal.context";
 import { useModalItem } from "@contexts/ModalItem.context";
 import {
   createContext,
@@ -13,11 +11,14 @@ import {
 import type {
   SettingsAddressAliases,
   SettingsCategory,
-  SettingsDraft,
   SettingsLocation,
   SettingsScrollRequest
 } from "./Settings.types";
 import { isStackedPage, resolveSettingsLocation } from "./Settings.utils";
+import {
+  SettingsDraftsContext,
+  useSettingsDraftsState
+} from "./SettingsDrafts.context";
 
 interface SettingsContextProps {
   categories: SettingsCategory[];
@@ -26,8 +27,6 @@ interface SettingsContextProps {
   scrollRequest: SettingsScrollRequest | null;
   trackSubcategory: (id: string) => void;
   leave: (proceed: () => void) => void;
-  drafts: SettingsDraft[];
-  setDraft: (id: string, draft: SettingsDraft | null) => void;
   navOpen: boolean;
   setNavOpen: (open: boolean) => void;
 }
@@ -37,8 +36,6 @@ interface SettingsProviderProps extends PropsWithChildren {
   initialAddress?: string;
   aliases?: SettingsAddressAliases;
 }
-
-const LEAVE_MODAL_ID = "settings-leave";
 
 const getScrollRequest = (
   location: SettingsLocation | null
@@ -55,7 +52,6 @@ export const SettingsProvider = ({
   aliases,
   children
 }: SettingsProviderProps) => {
-  const { openModal } = useModal();
   const { setCloseGuard } = useModalItem();
   const [address, setAddress] = useState(initialAddress);
   const [scrollRequest, setScrollRequest] = useState(() =>
@@ -64,31 +60,8 @@ export const SettingsProvider = ({
     )
   );
   const [navOpen, setNavOpen] = useState(false);
-  const [draftsById, setDraftsById] = useState<Record<string, SettingsDraft>>(
-    {}
-  );
-
-  const drafts = useMemo(() => Object.values(draftsById), [draftsById]);
-  const isDirty = drafts.length > 0;
-
-  const setDraft = useCallback((id: string, draft: SettingsDraft | null) => {
-    setDraftsById((previous) => {
-      const { [id]: _removed, ...others } = previous;
-      return draft ? { ...others, [id]: draft } : others;
-    });
-  }, []);
-
-  const leave = useCallback(
-    (proceed: () => void) => {
-      if (!isDirty) {
-        proceed();
-        return;
-      }
-
-      openModal(LEAVE_MODAL_ID, <ProfileLeaveConfirm onConfirm={proceed} />);
-    },
-    [isDirty, openModal]
-  );
+  const draftsState = useSettingsDraftsState();
+  const { isDirty, leave } = draftsState;
 
   useEffect(() => {
     if (!isDirty) return;
@@ -132,8 +105,6 @@ export const SettingsProvider = ({
       scrollRequest,
       trackSubcategory,
       leave,
-      drafts,
-      setDraft,
       navOpen,
       setNavOpen
     }),
@@ -144,15 +115,15 @@ export const SettingsProvider = ({
       scrollRequest,
       trackSubcategory,
       leave,
-      drafts,
-      setDraft,
       navOpen
     ]
   );
 
   return (
     <SettingsContext.Provider value={value}>
-      {children}
+      <SettingsDraftsContext value={draftsState}>
+        {children}
+      </SettingsDraftsContext>
     </SettingsContext.Provider>
   );
 };

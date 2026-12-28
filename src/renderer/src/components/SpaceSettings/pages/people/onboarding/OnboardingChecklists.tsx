@@ -424,35 +424,37 @@ export const onboardingRoleItems = (
   space: Space,
   labels: RoleBlockLabels
 ): ChipPickerItem[] =>
-  space.roles.byHierarchy.map((role) => ({
-    id: role.id,
-    label: (
-      <RoleName
-        name={role.name}
-        spaceId={space.id}
-        textColor={(role.color || "inherit") as ColorLike}
-      />
-    ),
-    searchText: role.name ?? "",
-    icon: (
-      <Stack direction="row" alignItems="center" spacing={1}>
-        <Box
-          width={10}
-          height={10}
-          flexShrink={0}
-          borderRadius={999}
-          css={{
-            background: role.color || "currentColor",
-            opacity: role.color ? 1 : 0.4
-          }}
+  space.roles.byHierarchy
+    .filter((role) => !role.botUserId)
+    .map((role) => ({
+      id: role.id,
+      label: (
+        <RoleName
+          name={role.name}
+          spaceId={space.id}
+          textColor={(role.color || "inherit") as ColorLike}
         />
-        <RoleIcon
-          role={role}
-          respectSetting={false}
-          withTooltip={false}
-          size="1.1em"
-        />
-      </Stack>
-    ),
-    disabledReason: roleDisabledReason(space, role, labels)
-  }));
+      ),
+      searchText: role.name ?? "",
+      icon: (
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Box
+            width={10}
+            height={10}
+            flexShrink={0}
+            borderRadius={999}
+            css={{
+              background: role.color || "currentColor",
+              opacity: role.color ? 1 : 0.4
+            }}
+          />
+          <RoleIcon
+            role={role}
+            respectSetting={false}
+            withTooltip={false}
+            size="1.1em"
+          />
+        </Stack>
+      ),
+      disabledReason: roleDisabledReason(space, role, labels)
+    }));

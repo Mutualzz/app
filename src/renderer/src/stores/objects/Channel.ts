@@ -176,7 +176,9 @@ export class Channel {
     if (this._lastMessage) return this._lastMessage;
 
     try {
-      const local = Array.from(this.messages.all || []);
+      const local = Array.from(this.messages.all || []).filter(
+        (message) => !message.isEphemeral
+      );
       const queued = this.app.queue.get(this.id);
 
       const combined: (Message | QueuedMessage)[] = [...local, ...queued];
