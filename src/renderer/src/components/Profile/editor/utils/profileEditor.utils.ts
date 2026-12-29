@@ -186,10 +186,30 @@ export const EMPTY_PROFILE_SAVE_PAYLOAD = {
   blocks: [] as APIProfileBlock[]
 };
 
+const PROFILE_EMBED_URL_MAX_LENGTH = 2048;
+
+const normalizeEmbedUrl = (url: string | null | undefined) => {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+
+  const secureUrl = /^https?:\/\//i.test(trimmed)
+    ? trimmed.replace(/^http:/i, "https:")
+    : `https://${trimmed}`;
+  if (secureUrl.length > PROFILE_EMBED_URL_MAX_LENGTH) return null;
+
+  return URL.canParse(secureUrl) ? secureUrl : null;
+};
+
 export const prepareBlocksForSave = (blocks: APIProfileBlock[]) =>
   removeSingleMemberGroups(
-    normalizeProfileBlocks(blocks).filter((block) => {
-      if ((block as { type: string }).type === "embed") return false;
+    normalizeProfileBlocks(
+      blocks.map((block) =>
+        block.type === "embed"
+          ? { ...block, url: normalizeEmbedUrl(block.url) }
+          : block
+      )
+    ).filter((block) => {
+      if (block.type === "embed" && (!block.kind || !block.url)) return false;
       if (block.type === "image" && !block.src.trim()) return false;
       if (block.type === "sticker" && !block.expressionId.trim()) return false;
       if (
