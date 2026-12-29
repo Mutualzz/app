@@ -179,18 +179,24 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
           editor.onChange();
         }
 
-        if (options?.focus) {
+        if (options?.focus && !disabled) {
           requestAnimationFrame(() => {
             ReactEditor.focus(editor);
             editor.select(editor.end([]));
           });
         }
       },
-      [editor]
+      [editor, disabled]
     );
+
+    useEffect(() => {
+      if (disabled) ReactEditor.blur(editor);
+    }, [disabled, editor]);
 
     useImperativeHandle(ref, () => ({
       focus: (opts) => {
+        if (disabled) return;
+
         const at = opts?.at ?? "end";
         ReactEditor.focus(editor);
 
@@ -721,7 +727,8 @@ const MarkdownInput = forwardRef<MarkdownInputHandle, MarkdownInputProps>(
             {startContent}
             <Editable
               ref={inputRef}
-              autoFocus={autoFocus}
+              autoFocus={autoFocus && !disabled}
+              readOnly={disabled}
               decorate={decorate}
               renderElement={renderElement}
               renderLeaf={renderLeaf}
