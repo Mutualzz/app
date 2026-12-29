@@ -9,6 +9,12 @@ const toOrigin = (url: string | undefined) => {
   }
 };
 
+const EMBED_REFERRER = "https://mutualzz.com/";
+const YOUTUBE_ORIGINS = new Set([
+  "https://www.youtube.com",
+  "https://www.youtube-nocookie.com"
+]);
+
 export function setupUserAgent() {
   const userAgent = `Mutualzz-Desktop/${app.getVersion()}`;
   const origins = new Set(
@@ -24,6 +30,14 @@ export function setupUserAgent() {
   session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
     if (origins.has(toOrigin(details.url) ?? "")) {
       details.requestHeaders["User-Agent"] = userAgent;
+    }
+    if (
+      details.resourceType === "subFrame" &&
+      YOUTUBE_ORIGINS.has(toOrigin(details.url) ?? "") &&
+      !details.referrer &&
+      !details.requestHeaders["Referer"]
+    ) {
+      details.requestHeaders["Referer"] = EMBED_REFERRER;
     }
     callback({ requestHeaders: details.requestHeaders });
   });
