@@ -9,7 +9,7 @@ import type { Expression } from "@stores/objects/Expression";
 import { type PickerEmoji } from "@utils/emojis/emojiPickerData";
 import { type SkinTone } from "@utils/emojis/emojiSprite";
 import { getEmoji } from "@utils/emojis/emojis";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 
 const SKIN_MODIFIERS: Record<string, string> = {
   "1F3FB": "\u{1F3FB}",
@@ -29,6 +29,7 @@ interface Props {
   customEmojiFilter?: (emoji: Expression) => boolean;
   value: ForumEmojiValue | null;
   label: string;
+  trigger?: ReactElement;
   onChange: (value: ForumEmojiValue) => void;
 }
 
@@ -37,6 +38,7 @@ export const ForumEmojiPicker = ({
   customEmojiFilter,
   value,
   label,
+  trigger,
   onChange
 }: Props) => {
   const [activeTab, setActiveTab] = useState<"emoji" | "gifs" | "stickers">(
@@ -66,25 +68,27 @@ export const ForumEmojiPicker = ({
       isOpen={open}
       onOpenChange={setOpen}
       trigger={
-        <Tooltip content={label}>
-          <IconButton
-            variant="plain"
-            color={hasValue ? "primary" : undefined}
-            aria-label={label}
-          >
-            {hasValue ? (
-              <ForumTagEmoji
-                emojiId={value?.emojiId ?? null}
-                emojiName={value?.emojiName ?? null}
-                size={20}
-              />
-            ) : (
-              <SmileyIcon weight="fill" />
-            )}
-          </IconButton>
-        </Tooltip>
+        trigger ?? (
+          <Tooltip content={label}>
+            <IconButton
+              variant="plain"
+              color={hasValue ? "primary" : undefined}
+              aria-label={label}
+            >
+              {hasValue ? (
+                <ForumTagEmoji
+                  emojiId={value?.emojiId ?? null}
+                  emojiName={value?.emojiName ?? null}
+                  size={20}
+                />
+              ) : (
+                <SmileyIcon weight="fill" />
+              )}
+            </IconButton>
+          </Tooltip>
+        )
       }
-      placement="left"
+      placement={trigger ? undefined : "left"}
     >
       <EmojiPicker
         onSelectEmoji={handleSelectEmoji}

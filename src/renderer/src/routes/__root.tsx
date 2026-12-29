@@ -63,6 +63,7 @@ import { rememberOAuthVerifier, takeOAuthVerifier } from "@utils/oauthVerifier";
 import { UpdateRequiredScreen } from "@components/UpdateRequired/UpdateRequiredScreen";
 import { OverlayBridge } from "@components/OverlayBridge";
 import { AppLeavePrompt } from "@components/AppLeavePrompt";
+import { BotModalPrompt } from "@components/MessageComponents/BotModalPrompt";
 import { ProductTourPrompt } from "@components/Tour/ProductTourPrompt";
 
 dayjs.extend(relativeTime);
@@ -378,6 +379,7 @@ function RootComponent() {
                           <ChangelogPrompt />
                           <ProductTourPrompt />
                           <AppLeavePrompt />
+                          <BotModalPrompt />
                           <ScreenSharePicker />
                           <NavigationTracker />
                           <AppHotkeys />

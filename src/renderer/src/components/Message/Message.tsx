@@ -41,6 +41,7 @@ import {
   ReplySection
 } from "./MessageBase";
 import { MessageEmbed } from "./MessageEmbed";
+import { MessageComponents } from "@components/MessageComponents/MessageComponents";
 import { EphemeralFooter } from "./EphemeralFooter";
 import { CommandStateText } from "@components/Commands/CommandStateText";
 import { CommandUsedLine } from "@components/Commands/CommandUsedLine";
@@ -541,6 +542,7 @@ export const Message = observer(
                         textColor={isFailed ? theme.colors.danger : "primary"}
                         value={message.content}
                         spaceId={message.channel?.spaceId ?? null}
+                        channelId={message.channelId}
                       />
                       {isSent && message.edited && (
                         <Tooltip
@@ -613,6 +615,10 @@ export const Message = observer(
                   <CodedLinkPreview key={link.code} link={link} />
                 ))}
               </Stack>
+            )}
+
+            {isSent && message.components.length > 0 && (
+              <MessageComponents message={message} />
             )}
 
             {isSent && <ThreadChip message={message} />}

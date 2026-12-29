@@ -1,6 +1,7 @@
 import type {
   APIAttachment,
   APICodedLink,
+  APIComponentRow,
   APIMessage,
   APIMessageThreadSummary,
   APIMessageEmbed,
@@ -47,6 +48,7 @@ export class Message extends MessageBase {
   embeds: APIMessageEmbed[];
   codedLinks: APICodedLink[];
   attachments: APIAttachment[];
+  components: APIComponentRow[];
   flags: BitField<MessageFlags>;
   mentions: APIMessageMention[];
   expressions = observable.array<Expression>();
@@ -82,6 +84,7 @@ export class Message extends MessageBase {
     this.embeds = data.embeds ?? [];
     this.codedLinks = data.codedLinks ?? [];
     this.attachments = data.attachments ?? [];
+    this.components = data.components ?? [];
     this.expressions = observable.array<Expression>(
       this.app.expressions.addAll(data.expressions ?? [])
     );
@@ -103,6 +106,7 @@ export class Message extends MessageBase {
       embeds: observable.shallow,
       codedLinks: observable.shallow,
       attachments: observable.shallow,
+      components: observable.ref,
       expressions: observable,
       reactions: observable.shallow,
       edited: observable,
@@ -139,6 +143,7 @@ export class Message extends MessageBase {
     this.embeds = message.embeds ?? this.embeds ?? [];
     this.codedLinks = message.codedLinks ?? this.codedLinks ?? [];
     this.attachments = message.attachments ?? this.attachments ?? [];
+    this.components = message.components ?? this.components;
     this.expressions = observable.array<Expression>(
       this.app.expressions.addAll(
         message.expressions ?? this.expressions.map((exp) => exp.toJSON()) ?? []
