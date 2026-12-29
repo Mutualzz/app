@@ -6,7 +6,11 @@ import {
   type APIForum,
   type GatewayThreadMembersUpdatePayload,
   type APISpaceEvent,
+  type GatewayInteractionAutocompletePayload,
+  type GatewaySpaceCommandsUpdatePayload,
   type GatewayInteractionDeferredPayload,
+  type GatewayInteractionModalCreatePayload,
+  type GatewayInteractionSuccessPayload,
   type GatewaySpaceEventDeletePayload,
   type GatewaySpaceEventUserPayload,
   type APIExpression,
@@ -1980,6 +1984,22 @@ export class GatewayStore {
       GatewayDispatchEvents.InteractionDeferred,
       this.onInteractionDeferred
     );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.InteractionSuccess,
+      this.onInteractionSuccess
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.InteractionModalCreate,
+      this.onInteractionModalCreate
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.SpaceCommandsUpdate,
+      this.onSpaceCommandsUpdate
+    );
+    this.dispatchHandlers.set(
+      GatewayDispatchEvents.InteractionAutocomplete,
+      this.onInteractionAutocomplete
+    );
 
     // Typing
     this.dispatchHandlers.set(
@@ -3234,6 +3254,42 @@ export class GatewayStore {
     payload: GatewayInteractionDeferredPayload
   ) => {
     this.app.commands.handleDeferred(payload);
+    this.app.interactions.handleDeferred(payload);
+  };
+
+  private onInteractionSuccess = (
+    payload: GatewayInteractionSuccessPayload
+  ) => {
+    this.app.commands.handleAnswered(payload.id);
+    this.app.interactions.handleSuccess(payload);
+  };
+
+  private onSpaceCommandsUpdate = ({
+    spaceId,
+    applicationId
+  }: GatewaySpaceCommandsUpdatePayload) => {
+    const { queryClient, channels } = this.app;
+    void queryClient.invalidateQueries({
+      queryKey: ["channel-commands"],
+      predicate: ({ queryKey }) =>
+        channels.get(String(queryKey[1]))?.spaceId === spaceId
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["space-bot-commands", spaceId, applicationId]
+    });
+  };
+
+  private onInteractionAutocomplete = (
+    payload: GatewayInteractionAutocompletePayload
+  ) => {
+    this.app.interactions.handleAutocomplete(payload);
+  };
+
+  private onInteractionModalCreate = (
+    payload: GatewayInteractionModalCreatePayload
+  ) => {
+    this.app.commands.handleAnswered(payload.id);
+    this.app.interactions.handleModalCreate(payload);
   };
 
   private onTypingStart = (payload: {
@@ -3297,6 +3353,12 @@ export class GatewayStore {
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       recordIncomingFlight(payload.id);
+
+    if (
+      payload.authorId === this.app.account?.id &&
+      !this.app.queue.isOwnSend(payload)
+    )
+      this.app.commands.forgetLastTyped(payload.channelId);
 
     const message = channel.messages.add(payload);
     this.app.commands.handleMessage(payload);

@@ -11,7 +11,10 @@ import {
   UserDisplayName
 } from "@components/User/UserDisplayName";
 import { useAppStore } from "@hooks/useStores";
-import type { APIMessageInteraction } from "@mutualzz/types";
+import {
+  type APIMessageInteraction,
+  ApplicationCommandType
+} from "@mutualzz/types";
 import { formatColor, styled } from "@mutualzz/ui-core";
 import { Typography } from "@mutualzz/ui-web";
 import type { Space } from "@stores/objects/Space";
@@ -67,13 +70,22 @@ export const CommandUsedLine = observer(
   ({ interaction, space, compact }: Props) => {
     const { t } = useTranslation("chat");
     const app = useAppStore();
-    const { userId, commandName } = interaction;
+    const {
+      userId,
+      commandName,
+      commandType = ApplicationCommandType.Slash
+    } = interaction;
     const user = app.users.get(userId);
     const member = space?.members.get(userId);
-    const name = member?.displayName ?? user?.displayName ?? t("unknown");
+    const name =
+      member?.displayName ??
+      user?.displayName ??
+      t(app.linkResolver.missingUserKey(userId));
+    const isLoaded = !!user;
+
     useEffect(() => {
-      void app.users.resolve(userId).catch(() => undefined);
-    }, [app, userId]);
+      if (app.isGatewayReady && !isLoaded) app.linkResolver.requestUser(userId);
+    }, [app, app.isGatewayReady, isLoaded, userId]);
 
     return (
       <ReplySection>
@@ -86,7 +98,12 @@ export const CommandUsedLine = observer(
             <Trans
               t={t}
               i18nKey="commands.used"
-              values={{ command: commandName }}
+              values={{
+                command:
+                  commandType === ApplicationCommandType.Slash
+                    ? `/${commandName}`
+                    : commandName
+              }}
               components={{
                 name: <InvokerName user={user} member={member} name={name} />,
                 command: <CommandName />

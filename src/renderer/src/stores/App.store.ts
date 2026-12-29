@@ -6,8 +6,7 @@ import {
   type APIPrivateUser,
   type APISpacePartial,
   type APIUserSettings,
-  type AppMode,
-  type Snowflake
+  type AppMode
 } from "@mutualzz/types";
 import { QueryClient } from "@tanstack/react-query";
 import { isElectron } from "@utils/index";
@@ -20,6 +19,7 @@ import { ChannelStore } from "./Channel.store";
 import { DraftStore } from "./Draft.store";
 import { GatewayStore } from "./Gateway.store";
 import { CommandStore } from "./Command.store";
+import { InteractionStore } from "./Interaction.store";
 import { MessageQueue } from "./MessageQueue.store";
 import { REST } from "./REST.store";
 import { SpaceStore } from "./Space.store";
@@ -71,6 +71,7 @@ import {
 import { toast } from "react-toastify";
 import type { InboxTab } from "@components/NotificationCenter/InboxParts";
 import type { OverlaySettings } from "@overlay/types";
+import type { BotInviteSearch } from "@utils/botInvite";
 import { DEFAULT_OVERLAY_SETTINGS } from "@utils/overlay";
 import { DesktopNotificationStore } from "./DesktopNotification.store";
 import type { FetchedSpaceMember } from "./SpaceMember.store";
@@ -100,6 +101,7 @@ export class AppStore {
   relationships = new RelationshipStore(this);
   queue = new MessageQueue(this);
   commands = new CommandStore(this);
+  interactions = new InteractionStore(this);
   themes = new ThemeStore(this);
   cosmetics = new CosmeticStore(this);
   cosmeticCreator = new CosmeticCreatorStore();
@@ -130,7 +132,7 @@ export class AppStore {
   channelFollows = new SpaceChannelFollowsStore(this);
   joiningSpace?: APISpacePartial | null = null;
   joiningInviteCode?: string | null = null;
-  addingBotId: Snowflake | null = null;
+  pendingBotInvite: BotInviteSearch | null = null;
   onboardingSpaceId: string | null = null;
   queryClient: QueryClient;
   memberListVisible = true;
@@ -189,7 +191,7 @@ export class AppStore {
 
     makePersistable(this, {
       name: "AppStoreTransient",
-      properties: ["joiningSpace", "joiningInviteCode", "addingBotId"],
+      properties: ["joiningSpace", "joiningInviteCode", "pendingBotInvite"],
       storage: localStorage,
       expireIn: 15 * 60 * 1000,
       removeOnExpiration: true
@@ -496,8 +498,8 @@ export class AppStore {
     this.onboardingSpaceId = spaceId;
   }
 
-  setAddingBot(applicationId: Snowflake | null) {
-    this.addingBotId = applicationId;
+  setPendingBotInvite(search: BotInviteSearch | null) {
+    this.pendingBotInvite = search;
   }
 
   setJoining(code?: string | null, space?: APISpacePartial | null) {
@@ -669,6 +671,7 @@ export class AppStore {
       this.relationships.clear();
       this.queue.clear();
       this.commands.clear();
+      this.interactions.clear();
       this.themes.clear();
       this.cosmetics.clear();
       this.themeCreator.resetToBaseTheme();

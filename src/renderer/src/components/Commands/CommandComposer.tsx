@@ -1,47 +1,115 @@
+import { IconButton } from "@components/IconButton";
+import { Tooltip } from "@components/Tooltip";
+import {
+  acceptFor,
+  isAllowedFile
+} from "@components/MessageComponents/botModalAnswers";
 import { UserAvatar } from "@components/User/UserAvatar";
-import type { APIApplicationCommandOption } from "@mutualzz/types";
+import {
+  type APIApplicationCommandOption,
+  ApplicationCommandOptionType
+} from "@mutualzz/types";
 import { formatColor, styled } from "@mutualzz/ui-core";
-import { Stack, Typography, useTheme } from "@mutualzz/ui-web";
+import { Stack, Typography, useTheme, useUiLocale } from "@mutualzz/ui-web";
+import { PaperPlaneRightIcon, XIcon } from "@phosphor-icons/react";
 import type { CommandRun } from "@stores/Command.store";
+import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
+import { formatBytes } from "@utils/formatBytes";
+import { ACCEPTED_MIME_TYPES, MAX_FILE_SIZE } from "@utils/uploadLimits";
 import { observer } from "mobx-react-lite";
 import {
   type FocusEvent,
   type KeyboardEvent,
+  type Ref,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Node, type Path, Text } from "slate";
 import {
-  MAX_OPTION_LENGTH,
+  Editable,
+  ReactEditor,
+  type RenderElementProps,
+  type RenderLeafProps,
+  Slate
+} from "slate-react";
+import {
+  addOptionValue,
+  createCommandEditor,
+  findLooseText,
+  findStop,
+  getPrefix,
+  insertOption,
+  listMissingOptions,
+  moveSideways,
+  readActiveField,
+  readDrafts,
+  removeOption,
+  removeOptionValue,
+  selectEnd,
+  selectOption,
+  setOptionDraft,
+  toPlainText
+} from "./commandEditor";
+import {
+  getMaxValues,
+  hasAutocomplete,
+  isFileOption,
+  isFilled,
+  isListOption,
   type OptionDraft,
   type OptionProblem,
+  type PickedValue,
   picksFromList,
   readOption
 } from "./commandOptions";
-import type { PickedCommand } from "./CommandPicker";
+import { CommandCooldown } from "./CommandCooldown";
+import { getDescription, getName, listNames } from "./commandNames";
 import { CommandPopup, CommandPopupRow } from "./CommandPopup";
-import {
-  type OptionSuggestion,
-  useOptionSuggestions
-} from "./useOptionSuggestions";
+import { formatDate, readDate } from "./optionDates";
+import { hasPicker, OptionPicker } from "./OptionPicker";
+import { OptionValueIcon } from "./OptionValueIcon";
+import type { PickedCommand } from "./pickedCommand";
+import { useAutocomplete } from "./useAutocomplete";
+import { useCommandCooldown } from "./useCommandCooldown";
+import { useEmojiSuggestions } from "./useEmojiSuggestions";
+import { useOptionSuggestions } from "./useOptionSuggestions";
+
+export interface CommandComposerHandle {
+  addFiles: (files: File[]) => boolean;
+}
 
 interface Props extends PickedCommand {
+  ref?: Ref<CommandComposerHandle>;
+  channel: Channel | null | undefined;
   space: Space | null | undefined;
   onRun: (run: CommandRun) => void;
   onCancel: () => void;
+  onEditName: (text: string) => void;
 }
 
-const END = Symbol("end");
-type ActiveField = string | typeof END | null;
+const QUIET_PROBLEMS: OptionProblem["key"][] = [
+  "required",
+  "choose",
+  "pickDate",
+  "pickTime",
+  "pickColor",
+  "pickFile"
+];
 
-const OptionPill = styled("label")<{ $isActive: boolean; $isInvalid: boolean }>(
+const FILE_KINDS = ["image", "video", "audio"];
+
+const OptionPill = styled("span")<{ $isActive: boolean; $isInvalid: boolean }>(
   ({ theme, $isActive, $isInvalid }) => ({
     display: "inline-flex",
     alignItems: "stretch",
     maxWidth: "100%",
+    margin: `0 ${theme.spacing(0.75)}`,
     borderRadius: 6,
+    verticalAlign: "middle",
     overflow: "hidden",
     cursor: "text",
     border: `1px solid ${
@@ -62,6 +130,7 @@ const OptionName = styled("span")(({ theme }) => ({
   alignItems: "center",
   padding: `0 ${theme.spacing(1.5)}`,
   whiteSpace: "nowrap",
+  userSelect: "none",
   color: theme.typography.colors.secondary,
   background: formatColor(theme.typography.colors.muted, {
     alpha: 18,
@@ -69,16 +138,47 @@ const OptionName = styled("span")(({ theme }) => ({
   })
 }));
 
-const OptionInput = styled("input")(({ theme }) => ({
-  fieldSizing: "content",
+const OptionValue = styled("span")(({ theme }) => ({
   minWidth: "3ch",
-  maxWidth: "100%",
   padding: `${theme.spacing(0.75)} ${theme.spacing(1.5)}`,
+  overflowWrap: "anywhere"
+}));
+
+const OptionValues = styled("span")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: theme.spacing(0.75),
+  minWidth: 0,
+  paddingLeft: theme.spacing(1)
+}));
+
+const ValueChip = styled("span")(({ theme }) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  maxWidth: "100%",
+  paddingLeft: theme.spacing(1),
+  borderRadius: 4,
+  lineHeight: 1.5,
+  overflowWrap: "anywhere",
+  userSelect: "none",
+  background: formatColor(theme.colors.primary, { alpha: 18, format: "hexa" })
+}));
+
+const CommandName = styled("span")(({ theme }) => ({
+  fontWeight: 600,
+  color: theme.colors.primary
+}));
+
+const RemoveButton = styled("button")(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  padding: `0 ${theme.spacing(1)}`,
   border: "none",
-  outline: "none",
   background: "transparent",
-  color: "inherit",
-  font: "inherit"
+  color: theme.typography.colors.muted,
+  cursor: "pointer",
+  "&:hover": { color: theme.typography.colors.primary }
 }));
 
 const EndButton = styled("button")(({ theme }) => ({
@@ -99,117 +199,305 @@ const EndButton = styled("button")(({ theme }) => ({
 }));
 
 export const CommandComposer = observer(
-  ({ command, bot, space, onRun, onCancel }: Props) => {
+  ({ channel, space, onRun, onCancel, onEditName, ref, ...picked }: Props) => {
+    const { label: commandLabel, options, bot } = picked;
     const { t } = useTranslation("chat");
+    const { t: tCommon } = useTranslation("common");
     const { theme } = useTheme();
-    const [drafts, setDrafts] = useState<Record<string, OptionDraft>>({});
-    const [addedNames, setAddedNames] = useState<string[]>([]);
-    const [activeField, setActiveField] = useState<ActiveField>(null);
-    const [selected, setSelected] = useState(0);
-    const [showProblems, setShowProblems] = useState(false);
-    const [focusRequest, setFocusRequest] = useState<{
-      field: string | typeof END;
-    }>({
-      field: command.options.find((option) => option.required)?.name ?? END
-    });
-    const containerRef = useRef<HTMLDivElement>(null);
-    const inputRefs = useRef(new Map<string, HTMLInputElement>());
-    const endRef = useRef<HTMLButtonElement>(null);
-
-    const shownOptions = [
-      ...command.options.filter((option) => option.required),
-      ...addedNames.flatMap(
-        (name) => command.options.find((option) => option.name === name) ?? []
-      )
-    ];
-    const hiddenOptions = command.options.filter(
-      (option) => !option.required && !addedNames.includes(option.name)
+    const locale = useUiLocale();
+    const prefix = getPrefix(commandLabel);
+    const cooldownSeconds = useCommandCooldown(channel, picked.command);
+    const [editor] = useState(() =>
+      createCommandEditor(commandLabel, options, picked.drafts)
     );
+    const [, setEdit] = useState({});
+    const [isFocused, setIsFocused] = useState(false);
+    const [picking, setPicking] = useState({ key: "", index: 0 });
+    const [showProblems, setShowProblems] = useState(false);
+    const [refusedFile, setRefusedFile] = useState<{
+      optionName: string;
+      problem: string;
+    } | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const fileOptionRef = useRef<APIApplicationCommandOption | null>(null);
 
-    const activeOption = shownOptions.find(({ name }) => name === activeField);
+    const drafts = readDrafts(editor, options, locale);
+    const missingOptions = listMissingOptions(editor, options);
+    const activeField = isFocused
+      ? readActiveField(editor, options, prefix)
+      : null;
+    const activeOption = activeField?.option;
+    const isSearching = !!activeField && !activeOption;
+    const search = isSearching ? activeField.text.trim().toLowerCase() : "";
+    const startsWithSearch = (option: APIApplicationCommandOption) =>
+      listNames(option).some((name) => name.startsWith(search));
+    const foundOptions = isSearching
+      ? missingOptions
+          .filter((option) =>
+            listNames(option).some((name) => name.includes(search))
+          )
+          .sort(
+            (first, second) =>
+              Number(startsWithSearch(second)) - Number(startsWithSearch(first))
+          )
+      : [];
     const activeDraft = activeOption && drafts[activeOption.name];
-    const isPicked = activeDraft?.value !== undefined;
-    const suggestions = useOptionSuggestions(
+    const isPicked = isFilled(activeDraft);
+    const activeValues = activeDraft?.values ?? [];
+    const isFull =
+      !!activeOption &&
+      isListOption(activeOption) &&
+      activeValues.length >= getMaxValues(activeOption);
+    const autocomplete = useAutocomplete({
+      channel,
+      picked,
+      option: isPicked ? undefined : activeOption,
+      text: activeDraft?.text ?? "",
+      drafts
+    });
+    const listedSuggestions = useOptionSuggestions(
       activeOption,
       isPicked ? "" : (activeDraft?.text ?? ""),
-      space
+      space,
+      activeValues
     );
 
-    const isAtEnd = activeField === END;
-    const rowCount = isAtEnd ? hiddenOptions.length : suggestions.length;
-    const selectedIndex = Math.min(selected, rowCount - 1);
+    const isEmojiOption =
+      activeOption?.type === ApplicationCommandOptionType.Emoji;
+    const emojiSuggestions = useEmojiSuggestions(
+      isEmojiOption,
+      isPicked ? "" : (activeDraft?.text ?? ""),
+      channel
+    );
+
+    const chooseSuggestions = () => {
+      if (isFull) return [];
+      if (autocomplete.isEnabled) return autocomplete.suggestions;
+      return isEmojiOption ? emojiSuggestions : listedSuggestions;
+    };
+    const suggestions = chooseSuggestions();
+
+    const rowCount = isSearching ? foundOptions.length : suggestions.length;
+    const rowsKey = `${activeField?.path.join(".")}:${activeValues.length}:${activeField?.text}`;
+    const firstIndex = (isSearching ? !search : isPicked) ? -1 : 0;
+    const selectedIndex = autocomplete.isLoading
+      ? -1
+      : Math.min(
+          picking.key === rowsKey ? picking.index : firstIndex,
+          rowCount - 1
+        );
+    const setSelected = (index: number) => setPicking({ key: rowsKey, index });
+
+    useEffect(() => ReactEditor.focus(editor), [editor]);
 
     useEffect(() => {
-      const { field } = focusRequest;
-      if (field === END) endRef.current?.focus();
-      else inputRefs.current.get(field)?.focus();
-    }, [focusRequest]);
+      const cancelFromPage = (event: globalThis.KeyboardEvent) => {
+        if (
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          document.activeElement === document.body
+        )
+          onCancel();
+      };
 
-    const describeProblem = (problem: OptionProblem) =>
-      t(
-        `commands.problems.${problem.key}`,
-        "value" in problem ? { value: problem.value } : {}
-      );
+      window.addEventListener("keydown", cancelFromPage);
+      return () => window.removeEventListener("keydown", cancelFromPage);
+    }, [onCancel]);
+
+    const describeProblem = (problem: OptionProblem) => {
+      switch (problem.key) {
+        case "tooShort":
+          return t("components.tooShort", { number: problem.value });
+        case "pickDate":
+        case "pickTime":
+        case "pickColor":
+          return t(`components.${problem.key}`);
+        case "minDate":
+        case "maxDate": {
+          const date = readDate(problem.date, problem.style);
+          return t(
+            problem.key === "minDate"
+              ? "commands.problems.min"
+              : "commands.problems.max",
+            { value: date && formatDate(date, problem.style, locale) }
+          );
+        }
+        case "pickFile":
+          return t("commands.chooseFile");
+        default:
+          return t(
+            `commands.problems.${problem.key}`,
+            "value" in problem ? { value: problem.value } : {}
+          );
+      }
+    };
 
     const activeProblem = activeOption
       ? readOption(activeOption, activeDraft).problem
       : undefined;
 
-    const focusField = (field: string | typeof END) =>
-      setFocusRequest({ field });
+    const focusOption = (name: string) => {
+      selectOption(editor, name);
+      ReactEditor.focus(editor);
+    };
 
-    const handleFieldFocus = (field: string | typeof END) => {
-      setActiveField(field);
-      setSelected(field === END || drafts[field]?.value !== undefined ? -1 : 0);
+    const focusEnd = () => {
+      selectEnd(editor);
+      ReactEditor.focus(editor);
     };
 
     const handleBlur = (event: FocusEvent) => {
-      if (!containerRef.current?.contains(event.relatedTarget))
-        setActiveField(null);
+      if (!event.currentTarget.contains(event.relatedTarget))
+        setIsFocused(false);
     };
 
-    const changeText = (option: APIApplicationCommandOption, text: string) => {
-      setDrafts((previous) => ({ ...previous, [option.name]: { text } }));
-      setSelected(0);
+    const handleEdit = () => {
+      if (Node.string(Node.leaf(editor, [0, 0])).startsWith(prefix))
+        setEdit({});
+      else onEditName(toPlainText(editor.children));
     };
 
-    const pickSuggestion = (
+    const pickDraft = (
       option: APIApplicationCommandOption,
-      { label, value }: OptionSuggestion
+      draft: OptionDraft
     ) => {
-      const nextDrafts = {
-        ...drafts,
-        [option.name]: { text: label, value }
-      };
-      setDrafts(nextDrafts);
+      if (isListOption(option)) {
+        const hasRoom = addOptionValue(editor, option, draft as PickedValue);
+        if (hasRoom) {
+          focusOption(option.name);
+          return;
+        }
+      } else setOptionDraft(editor, option.name, draft);
 
-      const next = shownOptions.find(
-        (shown) =>
-          shown.name !== option.name &&
-          readOption(shown, nextDrafts[shown.name]).value === undefined
+      const missing = listMissingOptions(editor, options);
+      const currentDrafts = readDrafts(editor, options, locale);
+      const next = options.find(
+        (other) =>
+          other.name !== option.name &&
+          !missing.includes(other) &&
+          readOption(other, currentDrafts[other.name]).value === undefined
       );
-      focusField(next?.name ?? END);
+      if (next) focusOption(next.name);
+      else focusEnd();
     };
 
-    const addOption = (option: APIApplicationCommandOption) => {
-      setAddedNames((previous) => [...previous, option.name]);
-      focusField(option.name);
+    const findFileProblem = (
+      option: APIApplicationCommandOption,
+      file: File
+    ) => {
+      const fileTypes = "fileTypes" in option ? option.fileTypes : undefined;
+      if (!isAllowedFile({ fileTypes }, file))
+        return t("commands.problems.fileType", {
+          value: fileTypes
+            ?.map((fileType) =>
+              FILE_KINDS.includes(fileType)
+                ? t(`commands.fileKinds.${fileType}`)
+                : fileType
+            )
+            .join(", ")
+        });
+      return file.size > MAX_FILE_SIZE
+        ? t("commands.problems.fileTooBig", {
+            value: formatBytes(MAX_FILE_SIZE)
+          })
+        : null;
+    };
+
+    const takeFiles = (
+      placed: { option: APIApplicationCommandOption; file: File }[]
+    ) => {
+      let refused: typeof refusedFile = null;
+
+      for (const { option, file } of placed) {
+        if (listMissingOptions(editor, options).includes(option))
+          insertOption(editor, option.name);
+
+        const problem = findFileProblem(option, file);
+        if (problem) refused = { optionName: option.name, problem };
+        else pickDraft(option, { text: file.name, value: file });
+      }
+
+      setRefusedFile(refused);
+      if (refused) focusOption(refused.optionName);
+    };
+
+    const addFiles = (files: File[]) => {
+      const active = readActiveField(editor, options, prefix)?.option;
+      const fileOptions = options.filter(isFileOption);
+      const room = new Map(
+        fileOptions.map((option) => {
+          const draft = drafts[option.name];
+          if (isListOption(option))
+            return [
+              option,
+              getMaxValues(option) - (draft?.values?.length ?? 0)
+            ];
+          return [option, option === active || !draft?.value ? 1 : 0];
+        })
+      );
+      if (![...room.values()].some((count) => count > 0))
+        for (const option of fileOptions)
+          if (!isListOption(option)) room.set(option, 1);
+
+      const placed = files.flatMap((file) => {
+        const openOptions = fileOptions
+          .filter((option) => (room.get(option) ?? 0) > 0)
+          .sort(
+            (first, second) =>
+              Number(second === active) - Number(first === active)
+          );
+        const option =
+          openOptions.find((candidate) => !findFileProblem(candidate, file)) ??
+          openOptions[0];
+        if (!option) return [];
+        room.set(option, (room.get(option) ?? 0) - 1);
+        return [{ option, file }];
+      });
+
+      if (placed.length > 0) takeFiles(placed);
+      return files.length > 0 && fileOptions.length > 0;
+    };
+
+    useImperativeHandle(ref, () => ({ addFiles }));
+
+    const openFilePicker = (option: APIApplicationCommandOption) => {
+      const input = fileInputRef.current;
+      if (!input) return;
+      const fileTypes = "fileTypes" in option ? option.fileTypes : undefined;
+      fileOptionRef.current = option;
+      input.accept = acceptFor({ fileTypes }) ?? ACCEPTED_MIME_TYPES;
+      input.multiple = isListOption(option);
+      input.click();
     };
 
     const pickRow = (index: number) => {
-      if (isAtEnd) addOption(hiddenOptions[index]);
-      else if (activeOption) pickSuggestion(activeOption, suggestions[index]);
-    };
-
-    const removeOption = (name: string) => {
-      const index = shownOptions.findIndex((option) => option.name === name);
-      setAddedNames((previous) => previous.filter((added) => added !== name));
-      setDrafts(({ [name]: _removed, ...others }) => others);
-      focusField(shownOptions[index - 1]?.name ?? END);
+      if (activeOption && isFileOption(activeOption))
+        openFilePicker(activeOption);
+      else if (activeOption) {
+        const { label, value } = suggestions[index];
+        if (value !== undefined)
+          pickDraft(activeOption, { text: label, value });
+      } else if (activeField) {
+        insertOption(editor, foundOptions[index].name, activeField);
+        ReactEditor.focus(editor);
+      }
     };
 
     const run = () => {
-      const results = shownOptions.map((option) => ({
+      if (cooldownSeconds > 0) return;
+
+      const looseText = findLooseText(editor, options, prefix);
+      if (looseText) {
+        setShowProblems(true);
+        editor.select({
+          path: looseText.path,
+          offset: looseText.start + looseText.text.length
+        });
+        ReactEditor.focus(editor);
+        return;
+      }
+
+      const results = options.map((option) => ({
         option,
         ...readOption(option, drafts[option.name])
       }));
@@ -217,53 +505,76 @@ export const CommandComposer = observer(
 
       if (invalid) {
         setShowProblems(true);
-        focusField(invalid.option.name);
+        if (missingOptions.includes(invalid.option))
+          insertOption(editor, invalid.option.name);
+        focusOption(invalid.option.name);
         return;
       }
 
       onRun({
-        command,
-        bot,
+        ...picked,
+        typed: { ...picked, drafts },
         options: results.flatMap(({ option, value }) =>
           value === undefined ? [] : { name: option.name, value }
         )
       });
     };
 
-    const handleBackspace = () => {
-      if (isAtEnd) {
-        const last = shownOptions[shownOptions.length - 1];
-        if (last) focusField(last.name);
-        else onCancel();
-        return true;
-      }
-
-      if (!activeOption || activeDraft?.text) return false;
-
-      const index = shownOptions.indexOf(activeOption);
-      if (!activeOption.required) removeOption(activeOption.name);
-      else if (index > 0) focusField(shownOptions[index - 1].name);
-      else onCancel();
-      return true;
-    };
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.nativeEvent.isComposing) return;
 
       const canPick = selectedIndex >= 0 && rowCount > 0;
+      const hasModifier = event.ctrlKey || event.altKey || event.metaKey;
 
-      if (event.key === "Escape") onCancel();
-      else if (event.key === "Enter" && canPick) pickRow(selectedIndex);
-      else if (event.key === "Enter") run();
-      else if (event.key === "Tab" && !event.shiftKey && canPick) {
-        if (!isAtEnd && !activeOption?.required && !activeDraft?.text) return;
-        pickRow(selectedIndex);
-      } else if (event.key === "ArrowDown" && rowCount > 0)
-        setSelected((selectedIndex + 1) % rowCount);
-      else if (event.key === "ArrowUp" && rowCount > 0)
-        setSelected(selectedIndex <= 0 ? rowCount - 1 : selectedIndex - 1);
-      else if (event.key !== "Backspace" || !handleBackspace()) return;
+      const pressTab = () => {
+        const skipsOption =
+          !!activeOption && !activeOption.required && !activeDraft?.text;
+        const row = isSearching ? Math.max(selectedIndex, 0) : selectedIndex;
+        if (!event.shiftKey && !skipsOption && row >= 0 && row < rowCount) {
+          pickRow(row);
+          return true;
+        }
 
+        const stop = findStop(editor, !event.shiftKey);
+        if (!stop) return false;
+        const { length } = Node.leaf(editor, stop.path).text;
+        editor.select({ path: stop.path, offset: length });
+        return true;
+      };
+
+      const press = () => {
+        switch (event.key) {
+          case "Escape":
+            onCancel();
+            return true;
+          case "Enter":
+            if (canPick) pickRow(selectedIndex);
+            else run();
+            return true;
+          case "Tab":
+            return pressTab();
+          case "ArrowDown":
+          case "ArrowUp":
+            if (rowCount === 0 || hasModifier || event.shiftKey) return false;
+            if (event.key === "ArrowDown")
+              setSelected((selectedIndex + 1) % rowCount);
+            else
+              setSelected(
+                selectedIndex <= 0 ? rowCount - 1 : selectedIndex - 1
+              );
+            return true;
+          case "ArrowLeft":
+          case "ArrowRight":
+            return (
+              !hasModifier &&
+              moveSideways(editor, event.key === "ArrowRight", event.shiftKey)
+            );
+          default:
+            return false;
+        }
+      };
+
+      if (!press()) return;
       event.preventDefault();
       event.stopPropagation();
     };
@@ -274,15 +585,161 @@ export const CommandComposer = observer(
       !!activeDraft?.text.trim() &&
       suggestions.length === 0;
 
-    const showsPopup = !!activeOption || (isAtEnd && hiddenOptions.length > 0);
+    const isSearchingNumber =
+      !!activeOption &&
+      hasAutocomplete(activeOption) &&
+      activeProblem?.key === "number";
+    const fileProblem =
+      refusedFile && refusedFile.optionName === activeOption?.name
+        ? refusedFile.problem
+        : null;
+    const showsProblem =
+      !!activeProblem &&
+      (showProblems ||
+        hasNoMatches ||
+        !(isSearchingNumber || QUIET_PROBLEMS.includes(activeProblem.key)));
+
+    const describeAutocomplete = () => {
+      if (!autocomplete.isEnabled) return null;
+      if (autocomplete.isError && !autocomplete.isLoading)
+        return t("commands.noResponse", {
+          name: bot.globalName ?? bot.username
+        });
+      if (suggestions.length > 0) return null;
+      return autocomplete.isLoading ? t("loading") : t("components.empty");
+    };
+    const autocompleteNotice = describeAutocomplete();
+
+    const showsPopup =
+      !!activeOption || (isSearching && (rowCount > 0 || !!search));
+
+    const decorate = ([node, path]: [Node, Path]) =>
+      Text.isText(node) && path.every((index) => index === 0)
+        ? [
+            {
+              anchor: { path, offset: 0 },
+              focus: { path, offset: prefix.length },
+              isCommandName: true
+            }
+          ]
+        : [];
+
+    const renderLeaf = ({ attributes, children, leaf }: RenderLeafProps) =>
+      "isCommandName" in leaf ? (
+        <CommandName {...attributes}>{children}</CommandName>
+      ) : (
+        <span {...attributes}>{children}</span>
+      );
+
+    const renderElement = ({
+      attributes,
+      children,
+      element
+    }: RenderElementProps) => {
+      const option =
+        element.type === "commandOption" &&
+        options.find(({ name }) => name === element.name);
+      if (!option) return <div {...attributes}>{children}</div>;
+
+      return (
+        <OptionPill
+          {...attributes}
+          data-command-option
+          $isActive={activeOption === option}
+          $isInvalid={
+            showProblems && !!readOption(option, drafts[option.name]).problem
+          }
+        >
+          <OptionName
+            contentEditable={false}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              focusOption(option.name);
+            }}
+          >
+            {getName(option)}
+          </OptionName>
+          <span contentEditable={false} css={{ display: "flex" }}>
+            <OptionValueIcon option={option} draft={drafts[option.name]} />
+          </span>
+          {isListOption(option) ? (
+            <OptionValues>
+              {drafts[option.name]?.values?.map((pickedValue, index) => (
+                <ValueChip
+                  key={`${pickedValue.text}-${index}`}
+                  contentEditable={false}
+                >
+                  {pickedValue.text}
+                  <Tooltip content={tCommon("remove")}>
+                    <RemoveButton
+                      type="button"
+                      tabIndex={-1}
+                      aria-label={`${tCommon("remove")}: ${pickedValue.text}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        removeOptionValue(editor, option.name, index);
+                        focusOption(option.name);
+                      }}
+                    >
+                      <XIcon size={12} />
+                    </RemoveButton>
+                  </Tooltip>
+                </ValueChip>
+              ))}
+              <OptionValue>{children}</OptionValue>
+            </OptionValues>
+          ) : (
+            <OptionValue>{children}</OptionValue>
+          )}
+          {!option.required && (
+            <Tooltip content={tCommon("remove")}>
+              <RemoveButton
+                type="button"
+                tabIndex={-1}
+                contentEditable={false}
+                aria-label={`${tCommon("remove")}: ${getName(option)}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  removeOption(editor, option.name);
+                  ReactEditor.focus(editor);
+                }}
+              >
+                <XIcon size={12} />
+              </RemoveButton>
+            </Tooltip>
+          )}
+        </OptionPill>
+      );
+    };
 
     return (
       <div
-        ref={containerRef}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          event.stopPropagation();
+          onCancel();
+        }}
+        onFocus={() => setIsFocused(true)}
         onBlur={handleBlur}
         css={{ flex: 1, minWidth: 0 }}
       >
+        <input
+          ref={fileInputRef}
+          type="file"
+          hidden
+          onChange={(event) => {
+            const option = fileOptionRef.current;
+            if (option)
+              takeFiles(
+                [...(event.target.files ?? [])].map((file) => ({
+                  option,
+                  file
+                }))
+              );
+            event.target.value = "";
+          }}
+        />
         {showsPopup && (
           <CommandPopup>
             <Stack
@@ -301,33 +758,72 @@ export const CommandComposer = observer(
                 flexShrink={0}
               >
                 <Typography level="body-sm" fontWeight={600}>
-                  {activeOption ? activeOption.name : t("commands.optional")}
+                  {(activeOption && getName(activeOption)) ??
+                    (missingOptions.some((option) => option.required)
+                      ? `/${commandLabel}`
+                      : t("commands.optional"))}
                 </Typography>
                 {activeOption && (
                   <Typography level="body-xs" textColor="secondary">
-                    {activeOption.description}
+                    {getDescription(activeOption)}
+                  </Typography>
+                )}
+                {activeOption && isListOption(activeOption) && (
+                  <Typography level="body-xs" textColor="muted">
+                    {activeValues.length}/{getMaxValues(activeOption)}
                   </Typography>
                 )}
               </Stack>
-              {activeProblem &&
-                (showProblems || activeProblem.key !== "required") &&
-                (hasNoMatches ||
-                  showProblems ||
-                  activeProblem.key !== "choose") && (
-                  <Typography
-                    role="alert"
-                    level="body-xs"
-                    textColor={theme.colors.danger}
-                    px={2}
-                    flexShrink={0}
-                  >
-                    {describeProblem(activeProblem)}
-                  </Typography>
-                )}
+              {(fileProblem || showsProblem) && (
+                <Typography
+                  role="alert"
+                  level="body-xs"
+                  textColor={theme.colors.danger}
+                  px={2}
+                  flexShrink={0}
+                >
+                  {fileProblem ??
+                    (activeProblem && describeProblem(activeProblem))}
+                </Typography>
+              )}
+              {isSearching && rowCount === 0 && (
+                <Typography
+                  role="status"
+                  level="body-xs"
+                  textColor="muted"
+                  px={2}
+                  flexShrink={0}
+                >
+                  {t("components.empty")}
+                </Typography>
+              )}
+              {autocompleteNotice && (
+                <Typography
+                  role="status"
+                  level="body-xs"
+                  textColor="muted"
+                  px={2}
+                  flexShrink={0}
+                >
+                  {autocompleteNotice}
+                </Typography>
+              )}
+              {activeOption && hasPicker(activeOption) && (
+                <OptionPicker
+                  key={activeOption.name}
+                  option={activeOption}
+                  draft={activeDraft}
+                  onChange={(draft) =>
+                    setOptionDraft(editor, activeOption.name, draft)
+                  }
+                  onPick={(draft) => pickDraft(activeOption, draft)}
+                  onSubmit={run}
+                />
+              )}
               {rowCount > 0 && (
                 <Stack role="listbox" direction="column">
-                  {isAtEnd
-                    ? hiddenOptions.map((option, index) => (
+                  {isSearching
+                    ? foundOptions.map((option, index) => (
                         <CommandPopupRow
                           key={option.name}
                           id={`command-option-${option.name}`}
@@ -336,10 +832,10 @@ export const CommandComposer = observer(
                           onPick={() => pickRow(index)}
                         >
                           <Typography level="body-sm" fontWeight={600}>
-                            {option.name}
+                            {getName(option)}
                           </Typography>
                           <Typography level="body-xs" textColor="secondary">
-                            {option.description}
+                            {getDescription(option)}
                           </Typography>
                         </CommandPopupRow>
                       ))
@@ -372,64 +868,82 @@ export const CommandComposer = observer(
           </CommandPopup>
         )}
 
-        <Stack
-          direction="row"
-          alignItems="center"
-          flexWrap="wrap"
-          spacing={1.5}
-          minWidth={0}
-          onMouseDown={(event) => {
-            if (event.target !== event.currentTarget) return;
-            event.preventDefault();
-            focusField(END);
-          }}
-        >
+        <Stack direction="row" alignItems="center" spacing={1.5}>
           <UserAvatar user={bot} size="sm" />
-          <Typography fontWeight={600} css={{ color: theme.colors.primary }}>
-            /{command.name}
-          </Typography>
-          {shownOptions.map((option) => (
-            <OptionPill
-              key={option.name}
-              $isActive={activeField === option.name}
-              $isInvalid={
-                showProblems &&
-                !!readOption(option, drafts[option.name]).problem
-              }
-            >
-              <OptionName>{option.name}</OptionName>
-              <OptionInput
-                ref={(element: HTMLInputElement | null) => {
-                  if (element) inputRefs.current.set(option.name, element);
-                  else inputRefs.current.delete(option.name);
-                }}
-                size={Math.max(3, drafts[option.name]?.text.length ?? 0)}
-                value={drafts[option.name]?.text ?? ""}
-                maxLength={MAX_OPTION_LENGTH}
-                autoComplete="off"
-                aria-label={option.name}
-                aria-description={option.description}
-                aria-required={option.required}
-                onFocus={() => handleFieldFocus(option.name)}
-                onChange={(event) => changeText(option, event.target.value)}
-              />
-            </OptionPill>
-          ))}
-          <EndButton
-            ref={endRef}
-            type="button"
-            aria-label={
-              hiddenOptions.length > 0
-                ? t("commands.optional")
-                : `/${command.name}`
-            }
-            onFocus={() => handleFieldFocus(END)}
-            onClick={() => hiddenOptions.length === 0 && run()}
+          <Slate
+            editor={editor}
+            initialValue={editor.children}
+            onChange={handleEdit}
           >
-            {hiddenOptions.length > 0
-              ? t("commands.moreOptions", { number: hiddenOptions.length })
-              : "↵"}
-          </EndButton>
+            <Editable
+              aria-label={`/${commandLabel}`}
+              autoComplete="off"
+              spellCheck={false}
+              disableDefaultStyles
+              decorate={decorate}
+              renderElement={renderElement}
+              renderLeaf={renderLeaf}
+              onKeyDown={handleKeyDown}
+              onDOMBeforeInput={(event) => {
+                if (event.inputType !== "insertText" || !event.data) return;
+                event.preventDefault();
+                editor.insertText(event.data);
+                return true;
+              }}
+              onDrop={(event) => event.preventDefault()}
+              onPaste={(event) => {
+                if (addFiles([...event.clipboardData.files]))
+                  event.preventDefault();
+              }}
+              onMouseDown={(event) => {
+                const target = event.target as Element;
+                if (target.closest("[data-slate-leaf], [data-command-option]"))
+                  return;
+                event.preventDefault();
+                focusEnd();
+              }}
+              css={{
+                flex: 1,
+                minWidth: 0,
+                outline: "none",
+                whiteSpace: "pre-wrap",
+                overflowWrap: "break-word",
+                lineHeight: 2
+              }}
+            />
+          </Slate>
+          {missingOptions.length > 0 && (
+            <EndButton
+              type="button"
+              tabIndex={-1}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={focusEnd}
+            >
+              {t("commands.moreOptions", { number: missingOptions.length })}
+            </EndButton>
+          )}
+          <CommandCooldown seconds={cooldownSeconds} />
+          <Tooltip content={`${tCommon("cancel")} (Esc)`}>
+            <IconButton
+              size="sm"
+              aria-label={tCommon("cancel")}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onCancel}
+            >
+              <XIcon size={16} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip content={`${t("commands.send")} (Enter)`}>
+            <IconButton
+              size="sm"
+              aria-label={t("commands.send")}
+              disabled={cooldownSeconds > 0}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={run}
+            >
+              <PaperPlaneRightIcon weight="fill" size={16} />
+            </IconButton>
+          </Tooltip>
         </Stack>
       </div>
     );

@@ -73,11 +73,17 @@ import { SpaceRulesModal } from "@components/SpaceRules/SpaceRulesModal";
 import { toast } from "react-toastify";
 import { createScheduledMessage } from "@utils/createScheduledMessage";
 import { IconButton } from "../IconButton";
-import { CommandComposer } from "@components/Commands/CommandComposer";
 import {
-  CommandPicker,
+  CommandComposer,
+  type CommandComposerHandle
+} from "@components/Commands/CommandComposer";
+import { useRunCommand } from "@components/Commands/useRunCommand";
+import { CommandPicker } from "@components/Commands/CommandPicker";
+import {
+  listPickable,
+  matchesName,
   type PickedCommand
-} from "@components/Commands/CommandPicker";
+} from "@components/Commands/pickedCommand";
 import { useChannelCommands } from "@components/Commands/useChannelCommands";
 import type { CommandRun } from "@stores/Command.store";
 import { useTranslation } from "react-i18next";
@@ -92,27 +98,14 @@ import {
   getMessageAttachments,
   saveMessageAttachments
 } from "@utils/messageAttachmentStorage";
+import {
+  ACCEPTED_MIME_TYPE_LIST,
+  ACCEPTED_MIME_TYPES,
+  MAX_FILE_SIZE
+} from "@utils/uploadLimits";
 
-const ACCEPTED_MIME_TYPE_LIST = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "image/jxl",
-  ".jxl",
-  "video/mp4",
-  "video/webm",
-  "audio/mpeg",
-  "audio/ogg",
-  "audio/wav",
-  "application/pdf",
-  "text/plain"
-];
-
-const ACCEPTED_MIME_TYPES = ACCEPTED_MIME_TYPE_LIST.join(",");
 const ACCEPTED_MIME_TYPE_SET = new Set(ACCEPTED_MIME_TYPE_LIST);
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const MAX_FILES = 10;
 
 interface Props {
@@ -129,7 +122,7 @@ export interface MessageInputHandle {
 const MAX_STICKERS = 3;
 const NO_COMMANDS: PickedCommand["command"][] = [];
 const NO_BOTS: PickedCommand["bot"][] = [];
-const COMMAND_SEARCH = /^\/([^\s/]*)( ?)$/;
+const COMMAND_SEARCH = /^\/([^\s/]*(?: [^\s/]+){0,2})( ?)$/;
 
 export const MessageInput = observer(
   forwardRef<MessageInputHandle, Props>(
@@ -150,10 +143,9 @@ export const MessageInput = observer(
       const [pickedCommand, setPickedCommand] = useState<PickedCommand | null>(
         null
       );
-      const [dismissedCommandText, setDismissedCommandText] = useState<
-        string | null
-      >(null);
+      const [isCommandDismissed, setIsCommandDismissed] = useState(false);
       const composerRef = useRef<HTMLDivElement>(null);
+      const commandComposerRef = useRef<CommandComposerHandle>(null);
 
       useEffect(() => {
         setPendingScheduleTime(null);
@@ -220,10 +212,16 @@ export const MessageInput = observer(
         !isDM &&
         !denySendingMessages &&
         !!channel &&
-        !!myMember?.hasPermission("UseApplicationCommands", channel);
-      const commandSearch = canUseCommands
-        ? COMMAND_SEARCH.exec(content)
-        : null;
+        !!myMember?.canUseBotCommands(channel);
+      const commandSearch =
+        canUseCommands && !isCommandDismissed
+          ? COMMAND_SEARCH.exec(content)
+          : null;
+      const startsWithSlash = content.startsWith("/");
+
+      useEffect(() => {
+        if (!startsWithSlash) setIsCommandDismissed(false);
+      }, [startsWithSlash]);
       const { data: channelCommands, isLoading: loadingCommands } =
         useChannelCommands(channel, !!commandSearch);
 
@@ -232,10 +230,29 @@ export const MessageInput = observer(
         setContent("");
       }, []);
 
+      const composerChannelId = canUseCommands ? channel.id : null;
+
+      useEffect(() => {
+        if (!composerChannelId) return;
+
+        return app.commands.registerComposer(composerChannelId, (picked) => {
+          setPickedCommand(picked);
+          setContent((text) => (COMMAND_SEARCH.test(text) ? "" : text));
+        });
+      }, [app, composerChannelId]);
+
       const cancelCommand = useCallback(() => {
         setPickedCommand(null);
         requestAnimationFrame(() => inputRef.current?.focus());
       }, []);
+
+      const editCommandName = useCallback(
+        (text: string) => {
+          setContent((draft) => draft || text);
+          cancelCommand();
+        },
+        [cancelCommand]
+      );
 
       const commandName = commandSearch?.[1];
       const hasTypedCommandName = !!commandSearch?.[2];
@@ -243,14 +260,17 @@ export const MessageInput = observer(
       useEffect(() => {
         if (!hasTypedCommandName || !channelCommands) return;
 
-        const matches = channelCommands.commands.filter(
-          (command) => command.name === commandName
-        );
-        const bot = channelCommands.bots.find(
-          ({ id }) => id === matches[0]?.applicationId
-        );
-        if (matches.length === 1 && bot)
-          pickCommand({ command: matches[0], bot });
+        const matches = channelCommands.commands.flatMap((command) => {
+          const bot = channelCommands.bots.find(
+            ({ id }) => id === command.applicationId
+          );
+          return bot
+            ? listPickable(command, bot).filter((picked) =>
+                matchesName(picked, (name) => name === commandName)
+              )
+            : [];
+        });
+        if (matches.length === 1) pickCommand(matches[0]);
       }, [hasTypedCommandName, commandName, channelCommands, pickCommand]);
 
       const slowmodeApplies =
@@ -733,6 +753,7 @@ export const MessageInput = observer(
 
       const onChange = (value: string) => setContent(value);
 
+      const startCommand = useRunCommand();
       const runCommand = (run: CommandRun) => {
         if (!channel) return;
 
@@ -741,14 +762,7 @@ export const MessageInput = observer(
           return;
         }
 
-        cancelCommand();
-        if (slowmodeApplies) channel.startSlowmode();
-
-        app.commands.run(channel, run).catch((error: unknown) => {
-          const retryAfterSeconds = getRetryAfterSeconds(error);
-          if (retryAfterSeconds) channel.startSlowmode(retryAfterSeconds);
-          else if (slowmodeApplies) channel.clearSlowmode();
-        });
+        startCommand(channel, run, cancelCommand);
       };
 
       const handleSelectSticker = (sticker: Expression) => {
@@ -763,6 +777,9 @@ export const MessageInput = observer(
       };
 
       const addFiles = (incoming: FileList | File[] | null | undefined) => {
+        if (incoming && commandComposerRef.current?.addFiles([...incoming]))
+          return;
+
         if (
           !incoming ||
           message?.editing ||
@@ -839,7 +856,10 @@ export const MessageInput = observer(
           stickers.length === 0
         ) {
           e.preventDefault();
-          onRequestEditLatest?.();
+          const lastTyped =
+            canUseCommands && app.commands.getLastTyped(channel.id);
+          if (lastTyped) pickCommand(lastTyped);
+          else onRequestEditLatest?.();
           return;
         }
 
@@ -1453,11 +1473,14 @@ export const MessageInput = observer(
           )}
           {pickedCommand ? (
             <CommandComposer
-              key={pickedCommand.command.id}
+              key={`${pickedCommand.command.id}-${pickedCommand.fullName}`}
               {...pickedCommand}
+              ref={commandComposerRef}
+              channel={channel}
               space={channel?.space}
               onRun={runCommand}
               onCancel={cancelCommand}
+              onEditName={editCommandName}
             />
           ) : (
             <MarkdownInput
@@ -1478,7 +1501,7 @@ export const MessageInput = observer(
               }
               onPasteFiles={canAcceptFileDrops ? addFiles : undefined}
               onSelectSticker={handleSelectSticker}
-              disabled={denySendingMessages}
+              disabled={denySendingMessages && !message}
               emojiPicker={
                 !denySendingMessages && (app.settings?.showEmojiPicker ?? true)
               }
@@ -1578,19 +1601,18 @@ export const MessageInput = observer(
           {replyBanner}
           {scheduleBanner}
           <div ref={composerRef} css={{ position: "relative" }}>
-            {commandSearch &&
-              !pickedCommand &&
-              content !== dismissedCommandText && (
-                <CommandPicker
-                  search={commandSearch[1]}
-                  commands={channelCommands?.commands ?? NO_COMMANDS}
-                  bots={channelCommands?.bots ?? NO_BOTS}
-                  isLoading={loadingCommands}
-                  composerRef={composerRef}
-                  onPick={pickCommand}
-                  onClose={() => setDismissedCommandText(content)}
-                />
-              )}
+            {commandSearch && !pickedCommand && (
+              <CommandPicker
+                channel={channel}
+                search={commandSearch[1]}
+                commands={channelCommands?.commands ?? NO_COMMANDS}
+                bots={channelCommands?.bots ?? NO_BOTS}
+                isLoading={loadingCommands}
+                composerRef={composerRef}
+                onPick={pickCommand}
+                onClose={() => setIsCommandDismissed(true)}
+              />
+            )}
             {inputContent}
           </div>
         </Stack>

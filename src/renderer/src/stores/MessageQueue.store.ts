@@ -23,6 +23,7 @@ export class MessageQueue {
   add(data: QueuedMessageData) {
     const msg = new QueuedMessage(this.app, data);
     this.messages.push(msg);
+    this.app.commands.forgetLastTyped(data.channelId);
     return msg;
   }
 
@@ -37,6 +38,13 @@ export class MessageQueue {
     const message = this.messages.find((x) => String(x.id) === String(id));
     if (!message) return;
     message.status = QueuedMessageStatus.Sending;
+  }
+
+  isOwnSend({ id, channelId, nonce }: APIMessage) {
+    return (
+      !!this.app.channels.get(channelId)?.messages.has(id) ||
+      this.get(channelId).some((queued) => String(queued.id) === String(nonce))
+    );
   }
 
   get(channel: Snowflake) {

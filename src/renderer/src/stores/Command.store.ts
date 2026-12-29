@@ -1,15 +1,24 @@
 import { messageFlags } from "@mutualzz/bitfield";
-import { formatRestError, Snowflake } from "@mutualzz/client";
+import {
+  formatRestError,
+  formatSlowmodeCountdown,
+  getRetryAfterSeconds,
+  Snowflake
+} from "@mutualzz/client";
 import {
   type APIApplicationCommand,
   type APIMessage,
   type APIUser,
+  ApplicationCommandType,
+  COMMAND_COOLDOWN_ERROR_PATH,
   type GatewayInteractionDeferredPayload,
-  type InteractionOptionValue,
   MessageType
 } from "@mutualzz/types";
 import { makeAutoObservable } from "mobx";
 import i18n from "@i18n";
+import type { OptionValue } from "@components/Commands/commandOptions";
+import type { PickedCommand } from "@components/Commands/pickedCommand";
+import { UPLOAD_QUOTA_QUERY_KEY } from "@hooks/useUploadQuota";
 import type { AppStore } from "./App.store";
 import type { Channel } from "./objects/Channel";
 import type { Message } from "./objects/Message";
@@ -19,29 +28,82 @@ const DEFERRED_ANSWER_MS = 15 * 60 * 1000;
 
 export interface CommandRun {
   command: APIApplicationCommand;
+  subcommand: string[];
+  fullName: string;
+  label: string;
   bot: APIUser;
-  options: { name: string; value: InteractionOptionValue }[];
+  options: { name: string; value: OptionValue | OptionValue[] }[];
+  targetId?: string;
+  typed?: PickedCommand;
 }
+
+const toRunBody = ({
+  command,
+  subcommand,
+  options,
+  targetId
+}: Pick<CommandRun, "command" | "subcommand" | "options" | "targetId">) => {
+  const files = options
+    .flatMap(({ value }) => value)
+    .filter((value) => value instanceof File);
+  if (files.length === 0)
+    return { commandId: command.id, subcommand, options, targetId };
+
+  const toSent = (value: OptionValue) =>
+    value instanceof File ? files.indexOf(value) : value;
+
+  const form = new FormData();
+  form.append("commandId", command.id);
+  form.append("subcommand", JSON.stringify(subcommand));
+  form.append(
+    "options",
+    JSON.stringify(
+      options.map(({ name, value }) => ({
+        name,
+        value: Array.isArray(value) ? value.map(toSent) : toSent(value)
+      }))
+    )
+  );
+  for (const file of files) form.append("attachments", file, file.name);
+  return form;
+};
 
 interface WaitingCommand {
   notice: Message;
   timer: ReturnType<typeof setTimeout>;
 }
 
+type OpenInComposer = (picked: PickedCommand) => void;
+
 type EarlyAnswer = "deferred" | "replied";
 
 export class CommandStore {
   private readonly waiting = new Map<string, WaitingCommand>();
   private readonly earlyAnswers = new Map<string, EarlyAnswer>();
+  private readonly cooldownEnds = new Map<string, number>();
+  private readonly lastTyped = new Map<string, PickedCommand>();
+  private readonly composers = new Map<string, OpenInComposer>();
   private sendingCount = 0;
 
   constructor(private readonly app: AppStore) {
     makeAutoObservable<
       this,
-      "app" | "waiting" | "earlyAnswers" | "sendingCount"
+      | "app"
+      | "waiting"
+      | "earlyAnswers"
+      | "lastTyped"
+      | "composers"
+      | "sendingCount"
     >(
       this,
-      { app: false, waiting: false, earlyAnswers: false, sendingCount: false },
+      {
+        app: false,
+        waiting: false,
+        earlyAnswers: false,
+        lastTyped: false,
+        composers: false,
+        sendingCount: false
+      },
       { autoBind: true }
     );
   }
@@ -50,28 +112,112 @@ export class CommandStore {
     this.waiting.forEach(({ timer }) => clearTimeout(timer));
     this.waiting.clear();
     this.earlyAnswers.clear();
+    this.cooldownEnds.clear();
+    this.lastTyped.clear();
   }
 
-  async run(channel: Channel, { command, bot, options }: CommandRun) {
-    const notice = this.addNotice(channel, command, bot);
+  getLastTyped(channelId: string) {
+    return this.lastTyped.get(channelId);
+  }
+
+  forgetLastTyped(channelId: string) {
+    this.lastTyped.delete(channelId);
+  }
+
+  getCooldownEnd(channel: Channel, commandId: string) {
+    return this.cooldownEnds.get(`${channel.spaceId}:${commandId}`) ?? 0;
+  }
+
+  private setCooldown(channel: Channel, commandId: string, seconds: number) {
+    const key = `${channel.spaceId}:${commandId}`;
+    if (seconds > 0) this.cooldownEnds.set(key, Date.now() + seconds * 1000);
+    else this.cooldownEnds.delete(key);
+  }
+
+  registerComposer(channelId: string, open: OpenInComposer) {
+    this.composers.set(channelId, open);
+    return () => {
+      if (this.composers.get(channelId) === open)
+        this.composers.delete(channelId);
+    };
+  }
+
+  openInComposer(channelId: string, picked: PickedCommand) {
+    this.composers.get(channelId)?.(picked);
+  }
+
+  async run(
+    channel: Channel,
+    { command, subcommand, fullName, bot, options, targetId, typed }: CommandRun
+  ) {
+    if (typed) this.lastTyped.set(channel.id, typed);
+
+    const slowmodeApplies =
+      channel.rateLimitPerUser > 0 &&
+      !channel.space?.members.me?.canBypassSlowmode(channel);
+
+    if (channel.messages.historyWindow) channel.messages.jumpToPresent();
+    const notice = this.addNotice(channel, bot.id, {
+      author: bot,
+      interaction: {
+        id: "",
+        userId: this.app.account!.id,
+        commandName: fullName,
+        commandType:
+          command.type === ApplicationCommandType.Slash
+            ? undefined
+            : command.type
+      }
+    });
+    notice.setCommandState({ status: "sending" });
     this.sendingCount += 1;
+    if (slowmodeApplies) channel.startSlowmode();
+    this.setCooldown(channel, command.id, command.cooldown);
+
+    const body = toRunBody({ command, subcommand, options, targetId });
 
     try {
-      const { id } = await this.app.rest.post<{ id: string }>(
+      const { id } = await this.app.interactions.start(
         `/channels/${channel.id}/interactions`,
-        { commandId: command.id, options }
+        body
       );
+      if (body instanceof FormData)
+        void this.app.queryClient.invalidateQueries({
+          queryKey: UPLOAD_QUOTA_QUERY_KEY
+        });
+      this.setCooldown(channel, command.id, command.cooldown);
       this.waitForAnswer(id, notice);
     } catch (error) {
+      const cooldownSeconds =
+        getRetryAfterSeconds(error, COMMAND_COOLDOWN_ERROR_PATH) ?? 0;
+      this.setCooldown(channel, command.id, cooldownSeconds);
       notice.setCommandState({
         status: "failed",
-        error: formatRestError(error, i18n.t("chat:unknownError"))
+        error: cooldownSeconds
+          ? i18n.t("chat:commands.cooldown", {
+              time: formatSlowmodeCountdown(cooldownSeconds)
+            })
+          : formatRestError(error, i18n.t("chat:unknownError"))
       });
-      throw error;
+
+      const retryAfterSeconds = getRetryAfterSeconds(error);
+      if (retryAfterSeconds) channel.startSlowmode(retryAfterSeconds);
+      else if (slowmodeApplies) channel.clearSlowmode();
     } finally {
       this.sendingCount -= 1;
       if (this.sendingCount === 0) this.earlyAnswers.clear();
     }
+  }
+
+  showThinking({
+    id,
+    applicationId,
+    channelId
+  }: GatewayInteractionDeferredPayload) {
+    const channel = this.app.channels.get(channelId);
+    if (!channel || channel.messages.historyWindow) return;
+
+    this.startThinking(id, this.addNotice(channel, applicationId));
   }
 
   handleDeferred({ id }: GatewayInteractionDeferredPayload) {
@@ -87,14 +233,18 @@ export class CommandStore {
     const { interaction } = message;
     if (!interaction || interaction.userId !== this.app.account?.id) return;
 
-    const waiting = this.waiting.get(interaction.id);
+    this.handleAnswered(interaction.id);
+  }
+
+  handleAnswered(id: string) {
+    const waiting = this.waiting.get(id);
     if (!waiting) {
-      this.rememberEarly(interaction.id, "replied");
+      this.rememberEarly(id, "replied");
       return;
     }
 
     clearTimeout(waiting.timer);
-    this.waiting.delete(interaction.id);
+    this.waiting.delete(id);
     waiting.notice.dismiss();
   }
 
@@ -128,30 +278,21 @@ export class CommandStore {
 
   private addNotice(
     channel: Channel,
-    command: APIApplicationCommand,
-    bot: APIUser
+    botId: string,
+    details: Pick<APIMessage, "author" | "interaction"> = {}
   ) {
-    if (channel.messages.historyWindow) channel.messages.jumpToPresent();
-
     const latest = channel.lastMessage?.createdAt.getTime() ?? 0;
-    const notice = channel.messages.add({
+    return channel.messages.add({
       id: Snowflake.generate(),
       type: MessageType.Default,
       flags: messageFlags.Ephemeral,
       channelId: channel.id,
       spaceId: channel.spaceId ?? null,
-      authorId: bot.id,
-      author: bot,
+      authorId: botId,
       content: null,
       edited: false,
       createdAt: new Date(Math.max(Date.now(), latest + 1)),
-      interaction: {
-        id: "",
-        userId: this.app.account!.id,
-        commandName: command.name
-      }
+      ...details
     });
-    notice.setCommandState({ status: "sending" });
-    return notice;
   }
 }

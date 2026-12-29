@@ -587,6 +587,13 @@ export class SpaceMember {
     return permissions.has("ViewChannel") && permissions.has("SendMessages");
   }
 
+  canUseBotCommands(channel: Channel) {
+    return (
+      this.canSendMessages(channel) &&
+      this.resolveChannelPermissions(channel).has("UseApplicationCommands")
+    );
+  }
+
   canConnectToVoice(channel: Channel) {
     const permissions = this.resolveChannelPermissions(channel);
     return this.canViewChannel(channel) && permissions.has("Connect");

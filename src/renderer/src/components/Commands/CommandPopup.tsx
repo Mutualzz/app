@@ -30,7 +30,9 @@ export const CommandPopup = observer(({ children }: PropsWithChildren) => {
         bottom: `calc(100% + ${theme.spacing(2)})`,
         maxHeight: "min(400px, 45vh)"
       }}
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+      }}
     >
       {children}
     </Paper>

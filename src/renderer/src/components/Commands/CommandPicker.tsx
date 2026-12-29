@@ -2,16 +2,20 @@ import { Tooltip } from "@components/Tooltip";
 import { UserAvatar } from "@components/User/UserAvatar";
 import type { APIApplicationCommand, APIUser } from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
+import type { Channel } from "@stores/objects/Channel";
+import { observer } from "mobx-react-lite";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CommandCooldown } from "./CommandCooldown";
 import { CommandPopup, CommandPopupRow } from "./CommandPopup";
+import { getName } from "./commandNames";
+import { listPickable, matchesName, type PickedCommand } from "./pickedCommand";
+import { useCommandCooldown } from "./useCommandCooldown";
 
-export interface PickedCommand {
-  command: APIApplicationCommand;
-  bot: APIUser;
-}
+const MAX_ROWS_PER_BOT = 100;
 
 interface Props {
+  channel: Channel | null | undefined;
   search: string;
   commands: APIApplicationCommand[];
   bots: APIUser[];
@@ -23,7 +27,17 @@ interface Props {
 
 const getBotName = (bot: APIUser) => bot.globalName ?? bot.username;
 
+const RowCooldown = observer(
+  ({
+    channel,
+    command
+  }: Pick<Props, "channel"> & Pick<PickedCommand, "command">) => (
+    <CommandCooldown seconds={useCommandCooldown(channel, command)} />
+  )
+);
+
 export const CommandPicker = ({
+  channel,
   search,
   commands,
   bots,
@@ -38,18 +52,20 @@ export const CommandPicker = ({
 
   const sections = useMemo(() => {
     const query = search.toLowerCase();
-    const getRank = ({ name }: APIApplicationCommand) =>
-      name.startsWith(query) ? 0 : 1;
+    const getRank = (picked: PickedCommand) =>
+      matchesName(picked, (name) => name.startsWith(query)) ? 0 : 1;
 
     return bots
       .map((bot) => ({
         bot,
         commands: commands
-          .filter(
-            (command) =>
-              command.applicationId === bot.id && command.name.includes(query)
+          .filter((command) => command.applicationId === bot.id)
+          .flatMap((command) => listPickable(command, bot))
+          .filter((picked) =>
+            matchesName(picked, (name) => name.includes(query))
           )
           .sort((first, second) => getRank(first) - getRank(second))
+          .slice(0, MAX_ROWS_PER_BOT)
       }))
       .filter((section) => section.commands.length > 0)
       .sort(
@@ -59,10 +75,7 @@ export const CommandPicker = ({
   }, [search, commands, bots]);
 
   const items = useMemo<PickedCommand[]>(
-    () =>
-      sections.flatMap((section) =>
-        section.commands.map((command) => ({ command, bot: section.bot }))
-      ),
+    () => sections.flatMap((section) => section.commands),
     [sections]
   );
   const selectedIndex = Math.min(selected, items.length - 1);
@@ -180,18 +193,17 @@ export const CommandPicker = ({
                 {getBotName(section.bot)}
               </Typography>
             </Stack>
-            {section.commands.map((command) => {
-              const index = items.findIndex(
-                (item) => item.command.id === command.id
-              );
+            {section.commands.map((picked) => {
+              const index = items.indexOf(picked);
+              const key = `${picked.command.id}-${picked.fullName}`;
 
               return (
                 <CommandPopupRow
-                  key={command.id}
-                  id={`command-${command.id}`}
+                  key={key}
+                  id={`command-${key.replaceAll(" ", "-")}`}
                   isSelected={index === selectedIndex}
                   onHover={() => setSelected(index)}
-                  onPick={() => onPick(items[index])}
+                  onPick={() => onPick(picked)}
                 >
                   <Stack direction="column" flex={1} minWidth={0}>
                     <Stack
@@ -201,7 +213,7 @@ export const CommandPicker = ({
                       minWidth={0}
                     >
                       <Typography level="body-sm" fontWeight={600}>
-                        /{command.name}
+                        /{picked.label}
                       </Typography>
                       <Typography
                         level="body-xs"
@@ -210,9 +222,9 @@ export const CommandPicker = ({
                         textOverflow="ellipsis"
                         whiteSpace="nowrap"
                       >
-                        {command.options
+                        {picked.options
                           .filter((option) => option.required)
-                          .map((option) => option.name)
+                          .map(getName)
                           .join("  ")}
                       </Typography>
                     </Stack>
@@ -223,9 +235,10 @@ export const CommandPicker = ({
                       textOverflow="ellipsis"
                       whiteSpace="nowrap"
                     >
-                      {command.description}
+                      {picked.description}
                     </Typography>
                   </Stack>
+                  <RowCooldown channel={channel} command={picked.command} />
                   <Typography
                     level="body-xs"
                     textColor="muted"
