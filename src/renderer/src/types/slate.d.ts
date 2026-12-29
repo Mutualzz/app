@@ -1,3 +1,4 @@
+import type { InteractionOptionValue } from "@mutualzz/types";
 import type { BaseEditor, BaseRange, Descendant } from "slate";
 import { type HistoryEditor } from "slate-history";
 import { type ReactEditor } from "slate-react";
@@ -42,6 +43,21 @@ export interface MentionElement {
 export interface ChannelLinkElement {
   type: "channelLink";
   id: string;
+  children: EmptyText[];
+}
+
+export interface CommandMentionElement {
+  type: "commandMention";
+  id: string;
+  name: string;
+  children: EmptyText[];
+}
+
+export interface CommandOptionElement {
+  type: "commandOption";
+  name: string;
+  picked?: { text: string; value: InteractionOptionValue | File };
+  values?: { text: string; value: InteractionOptionValue | File }[];
   children: EmptyText[];
 }
 
@@ -108,6 +124,8 @@ export type Element =
   | LinkElement
   | MentionElement
   | ChannelLinkElement
+  | CommandMentionElement
+  | CommandOptionElement
   | AppLinkElement
   | TimestampElement
   | CodeBlockElement;

@@ -50,6 +50,8 @@ function serializeNode(node: Descendant): string {
     }
     case "channelLink":
       return `<#${element.id}>`;
+    case "commandMention":
+      return `</${element.name}:${element.id}>`;
     case "appLink":
       return element.url;
     case "timestamp":

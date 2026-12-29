@@ -259,6 +259,14 @@ export function OverlayMarkdown({
               </OverlayPill>
             );
           }
+          case "commandmention":
+            return (
+              <OverlayPill>
+                <Typography lineHeight={1}>
+                  /{domNode.attribs?.["data-name"]}
+                </Typography>
+              </OverlayPill>
+            );
           case "timestamp":
             return (
               <OverlayTimestamp

@@ -38,6 +38,7 @@ const findTypedPill = (
 const isMentionPill = (element: Element) =>
   element.type === "mention" ||
   element.type === "channelLink" ||
+  element.type === "commandMention" ||
   element.type === "appLink" ||
   element.type === "timestamp";
 

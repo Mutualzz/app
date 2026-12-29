@@ -13,6 +13,7 @@ import { mentionPlugin } from "@components/Markdown/MarkdownRenderer/plugins/men
 import { effectPlugin } from "./plugins/effect";
 import { animPlugin } from "./plugins/anim";
 import { channelLinkPlugin } from "./plugins/channelLink";
+import { commandMentionPlugin } from "./plugins/commandMention";
 import { timestampPlugin } from "./plugins/timestamp";
 import { smallTextPlugin } from "./plugins/smallText";
 import type { RendererRole } from "./MarkdownRenderer.types";
@@ -91,6 +92,8 @@ const createMarkdown = (role: RendererRole) => {
   if (role !== "label") instance.use(linkPlugin);
   instance.use(emojiPlugin);
   instance.use(customEmojiPlugin);
+  if (role === "chat" || role === "channel" || role === "preview")
+    instance.use(commandMentionPlugin);
   instance.use(escapedTextPlugin);
 
   return instance;
@@ -112,6 +115,7 @@ const collectPlainText = (tokens: Token[]): string =>
       if (token.children) return collectPlainText(token.children);
       if (token.type === "softbreak" || token.type === "hardbreak") return " ";
       if (token.type === "emoji") return token.attrGet("unicode") ?? "";
+      if (token.type === "command_mention") return `/${token.attrGet("name")}`;
       if (token.type === "customEmoji") {
         const emojiName = /^<a?:([^:]+):\d+>$/.exec(token.content)?.[1];
         return emojiName ? `:${emojiName}:` : token.content;

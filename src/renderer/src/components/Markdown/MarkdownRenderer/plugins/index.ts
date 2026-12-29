@@ -6,6 +6,7 @@ export * from "./effect";
 export * from "./anim";
 export * from "./mention";
 export * from "./channelLink";
+export * from "./commandMention";
 export * from "./timestamp";
 export * from "./strikethrough";
 export * from "./emphasis";

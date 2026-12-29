@@ -12,7 +12,11 @@ import { type Editor, Element, Path, Range, Text, type TextUnit } from "slate";
 import { getAppStore } from "@hooks/useStores";
 import { canUseCustomEmoji } from "@utils/index";
 import { ExpressionType } from "@mutualzz/types";
-import { channelLinkRegex, timestampRegex } from "@mutualzz/client";
+import {
+  channelLinkRegex,
+  commandMentionRegex,
+  timestampRegex
+} from "@mutualzz/client";
 import { maskMarkdownEscapes } from "@mutualzz/validators";
 import { isInsideInlineCode } from "@components/Markdown/ChannelPicker/ChannelPicker.helpers";
 import { isLineInsideCodeBlock } from "../codeBlockDecorations";
@@ -21,7 +25,7 @@ import { parseTextPill, type TextPill } from "@utils/textPill";
 import { insertTextPill } from "./withMentions";
 
 const pastedPillRegex = new RegExp(
-  `${channelLinkRegex.source}|${timestampRegex.source}|${APP_URL_IN_TEXT_SOURCE}`,
+  `${channelLinkRegex.source}|${commandMentionRegex.source}|${timestampRegex.source}|${APP_URL_IN_TEXT_SOURCE}`,
   "g"
 );
 

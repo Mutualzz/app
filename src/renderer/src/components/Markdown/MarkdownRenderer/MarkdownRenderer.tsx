@@ -24,9 +24,13 @@ import { isEmojiOnlyMessage } from "@utils/emojis/isEmojiOnlyMessage";
 import { TextEffect } from "../components/TextEffect";
 import { TextAnimation } from "../components/TextAnimation";
 import { Timestamp } from "../components/Timestamp";
+import { CommandMention } from "../components/mention/CommandMention";
 import { ChannelLink } from "../components/mention/ChannelLink";
 import { AppLink } from "../components/mention/AppLink";
-import { MarkdownSpaceContext } from "./MarkdownSpace.context";
+import {
+  MarkdownChannelContext,
+  MarkdownSpaceContext
+} from "./MarkdownSpace.context";
 import { MarkdownColorText } from "./MarkdownColorText";
 import { parseAppUrl } from "@utils/appUrl";
 import { ESCAPED_LINK_ATTRIBUTE } from "@mutualzz/client";
@@ -47,6 +51,7 @@ export const MarkdownRenderer = ({
   level,
   value,
   spaceId,
+  channelId,
   role = "chat",
   ...props
 }: MarkdownRendererProps) => {
@@ -355,6 +360,13 @@ export const MarkdownRenderer = ({
             return (
               <ChannelLink channelId={domNode.attribs?.["data-id"] ?? ""} />
             );
+          case "commandmention":
+            return (
+              <CommandMention
+                name={domNode.attribs?.["data-name"] ?? ""}
+                commandId={domNode.attribs?.["data-id"] ?? ""}
+              />
+            );
           case "timestamp":
             return <Timestamp raw={domNode.attribs?.["data-raw"] ?? ""} />;
           case "mention": {
@@ -494,29 +506,33 @@ export const MarkdownRenderer = ({
   if (isInline)
     return (
       <MarkdownSpaceContext value={spaceId}>
-        <Typography
-          whiteSpace="inherit"
-          fontSize={level ? undefined : "inherit"}
-          level={level}
-          textColor={textColor}
-          {...props}
-        >
-          {content}
-        </Typography>
+        <MarkdownChannelContext value={channelId}>
+          <Typography
+            whiteSpace="inherit"
+            fontSize={level ? undefined : "inherit"}
+            level={level}
+            textColor={textColor}
+            {...props}
+          >
+            {content}
+          </Typography>
+        </MarkdownChannelContext>
       </MarkdownSpaceContext>
     );
 
   return (
     <MarkdownSpaceContext value={spaceId}>
-      <Box
-        display="block"
-        height="100%"
-        overflowX="hidden"
-        overflowY="auto"
-        fontSize="inherit"
-      >
-        {content}
-      </Box>
+      <MarkdownChannelContext value={channelId}>
+        <Box
+          display="block"
+          height="100%"
+          overflowX="hidden"
+          overflowY="auto"
+          fontSize="inherit"
+        >
+          {content}
+        </Box>
+      </MarkdownChannelContext>
     </MarkdownSpaceContext>
   );
 };

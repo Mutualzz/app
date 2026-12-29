@@ -10,6 +10,7 @@ import { getInputCodeBlocks } from "./codeBlockDecorations";
 import { UserMention } from "@components/Markdown/components/mention/UserMention";
 import { Emoji } from "@components/Markdown/components/emoji/Emoji";
 import { CustomEmoji } from "@components/Markdown/components/emoji/CustomEmoji";
+import { CommandMention } from "@components/Markdown/components/mention/CommandMention";
 import { ChannelLink } from "@components/Markdown/components/mention/ChannelLink";
 import { AppLink } from "@components/Markdown/components/mention/AppLink";
 import { parseAppUrl } from "@utils/appUrl";
@@ -144,6 +145,17 @@ export const Element = ({
         <ChannelLink channelId={element.id} attributes={attributes}>
           {children}
         </ChannelLink>
+      );
+
+    case "commandMention":
+      return (
+        <CommandMention
+          name={element.name}
+          commandId={element.id}
+          attributes={attributes}
+        >
+          {children}
+        </CommandMention>
       );
 
     case "appLink": {

@@ -23,4 +23,6 @@ export interface MarkdownRendererProps extends TypographyProps {
   role?: RendererRole;
 
   spaceId?: string | null;
+
+  channelId?: string | null;
 }

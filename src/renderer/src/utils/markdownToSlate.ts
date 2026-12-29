@@ -67,7 +67,7 @@ export function markdownToSlate(markdown: string): Descendant[] {
 }
 
 const VOID_INLINE_PATTERN = new RegExp(
-  `(${APP_URL_IN_TEXT_SOURCE}|<a?:[^:]+:\\d+>|<@&?\\d+>|<#\\d+>|<t:-?\\d{1,13}(?::[tTdDfFR])?>|@everyone|@here|:[a-zA-Z0-9_]+:)`,
+  `(${APP_URL_IN_TEXT_SOURCE}|<a?:[^:]+:\\d+>|<@&?\\d+>|<#\\d+>|<\\/[^\\s/:<>]{1,32}(?: [^\\s/:<>]{1,32}){0,2}:\\d+>|<t:-?\\d{1,13}(?::[tTdDfFR])?>|@everyone|@here|:[a-zA-Z0-9_]+:)`,
   "g"
 );
 

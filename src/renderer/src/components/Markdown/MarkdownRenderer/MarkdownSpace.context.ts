@@ -5,4 +5,10 @@ export const MarkdownSpaceContext = createContext<Snowflake | null | undefined>(
   undefined
 );
 
+export const MarkdownChannelContext = createContext<
+  Snowflake | null | undefined
+>(undefined);
+
 export const useMarkdownSpaceId = () => useContext(MarkdownSpaceContext);
+
+export const useMarkdownChannelId = () => useContext(MarkdownChannelContext);

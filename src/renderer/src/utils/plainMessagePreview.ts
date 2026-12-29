@@ -1,5 +1,6 @@
 import {
   channelLinkRegex,
+  commandMentionRegex,
   parseTimestamp,
   timestampRegex
 } from "@mutualzz/client";
@@ -39,6 +40,9 @@ export const plainMessagePreview = (
     text
       .replace(channelLinkRegex, (_match, channelId: string) =>
         protect(channelLabel(channelId))
+      )
+      .replace(commandMentionRegex, (_match, name: string) =>
+        protect(`/${name}`)
       )
       .replace(timestampRegex, (raw: string) => protect(timestampLabel(raw)))
   );
