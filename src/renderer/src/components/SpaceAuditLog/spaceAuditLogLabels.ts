@@ -4,6 +4,7 @@ import {
   spaceVerificationLevels
 } from "@mutualzz/bitfield";
 import {
+  ApplicationCommandType,
   ChannelType,
   ExpressionType,
   ForumLayout,
@@ -173,6 +174,9 @@ export const sentenceKey = (entry: APISpaceAuditLogEntry) => {
     if (metadata?.disconnected) return "member.voice_disconnect";
   }
 
+  if (action === "bot.permissions_update" && metadata?.commandName)
+    return "bot.command_permissions_update";
+
   if (action === "invite.delete" && metadata?.all) return "invite.delete_all";
   if (action === "channel.delete" && metadata?.thread)
     return "channel.delete_thread";
@@ -254,10 +258,17 @@ export const sentenceValues = (
   if (category === "bridge")
     target = metadataString(entry, "minecraftName") ?? targetId;
 
-  if (category === "bot")
+  if (category === "bot") {
     target =
       userLabel(targetId ? context.users.get(targetId) : undefined) ??
       metadataString(entry, "name");
+    const commandName = metadataString(entry, "commandName");
+    subject =
+      commandName &&
+      Number(entry.metadata?.commandType) === ApplicationCommandType.Slash
+        ? `/${commandName}`
+        : commandName;
+  }
 
   if (category === "event")
     target = metadataString(entry, "name") ?? changeName(entry);

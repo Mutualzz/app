@@ -9,6 +9,8 @@ import type { Role } from "@stores/objects/Role";
 import type { Space } from "@stores/objects/Space";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
+import { BotCommandPermissionsModal } from "./BotCommandPermissionsModal";
+import { BOT_COMMANDS_MODAL_ID } from "./botCommandPermissions.utils";
 
 interface BotRowProps {
   space: Space;
@@ -19,6 +21,8 @@ const BotRow = observer(({ space, role }: BotRowProps) => {
   const { t } = useTranslation("space");
   const { openModal } = useModal();
   const member = role.botUserId ? space.members.get(role.botUserId) : undefined;
+  const { botUserId } = role;
+  const canManage = !!space.members.me?.hasPermission("ManageSpace");
   const canRemove =
     !!member && !!space.members.me?.canManageMember(member, "KickMembers");
 
@@ -42,6 +46,25 @@ const BotRow = observer(({ space, role }: BotRowProps) => {
         </Typography>
         <BotTag user={member?.user} />
       </Stack>
+      {canManage && botUserId && (
+        <Button
+          size="sm"
+          variant="soft"
+          color="neutral"
+          onClick={() =>
+            openModal(
+              BOT_COMMANDS_MODAL_ID,
+              <BotCommandPermissionsModal
+                space={space}
+                applicationId={botUserId}
+                botName={member?.displayName ?? role.name}
+              />
+            )
+          }
+        >
+          {t("bots.commandPermissions.manage")}
+        </Button>
+      )}
       {canRemove && (
         <Button
           size="sm"

@@ -37,22 +37,8 @@ import {
 import { scrollToPermissionCategory } from "@components/Permissions/permissionEditor.utils";
 import { channelPermissionGroups } from "@mutualzz/i18n";
 import { type APIChannel, ChannelType } from "@mutualzz/types";
-import {
-  type JSX,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from "react";
-import {
-  Box,
-  IconSlot,
-  InputDefault,
-  Stack,
-  Typography,
-  useTheme
-} from "@mutualzz/ui-web";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Box, IconSlot, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { Paper } from "@components/Paper";
 import { ChannelAccessCard } from "@components/ChannelSettings/ChannelAccessCard";
 import { SettingsCard } from "@components/Settings/SettingsCard";
@@ -62,6 +48,11 @@ import {
   SettingsSection
 } from "@components/UserSettings/SettingsField";
 import { IconButton } from "@components/IconButton";
+import { PermissionStateButton } from "@components/Permissions/PermissionStateButton";
+import {
+  ROLE_MEMBER_PICKER_ID,
+  RoleMemberPicker
+} from "@components/Permissions/RoleMemberPicker";
 import { PermissionEditorControls } from "@components/Permissions/PermissionEditorControls";
 import { dynamicElevation, formatColor } from "@mutualzz/ui-core";
 import { useTranslation } from "react-i18next";
@@ -69,12 +60,9 @@ import { toast } from "react-toastify";
 import {
   CaretDownIcon,
   CaretRightIcon,
-  CheckIcon,
-  MinusIcon,
   PlusIcon,
   ShieldIcon,
-  TrashIcon,
-  XIcon
+  TrashIcon
 } from "@phosphor-icons/react";
 import { Tooltip } from "@components/Tooltip";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -97,57 +85,6 @@ const CHANNEL_TYPE_KIND: Record<
   [ChannelType.Forum]: "text",
   [ChannelType.Voice]: "voice",
   [ChannelType.Category]: "category"
-};
-
-const StateBtn = ({
-  state,
-  active,
-  onClick
-}: {
-  state: OverwriteState;
-  active: boolean;
-  onClick: () => void;
-}) => {
-  const { theme } = useTheme();
-
-  const colorMap: Record<OverwriteState, string> = {
-    allow: theme.colors.success,
-    deny: theme.colors.danger,
-    neutral: theme.typography.colors.muted
-  };
-
-  const iconMap: Record<OverwriteState, JSX.Element> = {
-    allow: <CheckIcon weight="bold" size={13} />,
-    deny: <XIcon weight="bold" size={13} />,
-    neutral: <MinusIcon weight="bold" size={13} />
-  };
-
-  const stateColor = colorMap[state];
-
-  return (
-    <Stack
-      onClick={onClick}
-      alignItems="center"
-      justifyContent="center"
-      css={{
-        width: 26,
-        height: 26,
-        borderRadius: 6,
-        cursor: "pointer",
-        border: `2px solid ${active ? stateColor : `${stateColor}44`}`,
-        background: active ? `${stateColor}22` : "transparent",
-        color: active ? stateColor : `${stateColor}66`,
-        transition: "border 0.12s, background 0.12s, color 0.12s",
-        "&:hover": {
-          border: `2px solid ${stateColor}`,
-          background: `${stateColor}22`,
-          color: stateColor
-        }
-      }}
-    >
-      {iconMap[state]}
-    </Stack>
-  );
 };
 
 const PermissionRow = ({
@@ -202,17 +139,17 @@ const PermissionRow = ({
         )}
       </Stack>
       <Stack direction="row" spacing={1.5} alignItems="center">
-        <StateBtn
+        <PermissionStateButton
           state="allow"
           active={current === "allow"}
           onClick={() => toggle("allow")}
         />
-        <StateBtn
+        <PermissionStateButton
           state="neutral"
           active={current === "neutral"}
           onClick={() => toggle("neutral")}
         />
-        <StateBtn
+        <PermissionStateButton
           state="deny"
           active={current === "deny"}
           onClick={() => toggle("deny")}
@@ -329,174 +266,8 @@ const TargetItem = ({
   );
 };
 
-const MEMBER_PICKER_PAGE_SIZE = 50;
 const TARGET_LIST_WIDTH = 190;
 const CONTROLS_HEIGHT = 80;
-
-const AddOverwritePicker = observer(
-  ({
-    title,
-    space,
-    existing,
-    onAdd
-  }: {
-    title: string;
-    space: Space;
-    existing: Set<string>;
-    onAdd: (id: string, kind: "role" | "member") => void;
-  }) => {
-    const { theme } = useTheme();
-    const { closeModal } = useModal();
-    const { t } = useTranslation("space");
-    const [search, setSearch] = useState("");
-    const q = search.toLowerCase();
-
-    useEffect(() => {
-      space.members.requestSome(MEMBER_PICKER_PAGE_SIZE);
-    }, [space]);
-
-    useEffect(() => {
-      space.members.search(search);
-    }, [space, search]);
-
-    const roles = space.roles.sorted.filter(
-      (role) =>
-        !existing.has(`r:${role.id}`) &&
-        (q === "" || markdownToPlainText(role.name).toLowerCase().includes(q))
-    );
-
-    const members = space.members.all.filter(
-      (m) =>
-        !existing.has(`u:${m.id}`) &&
-        (q === "" ||
-          m.displayName.toLowerCase().includes(q) ||
-          m.user?.username.toLowerCase().includes(q))
-    );
-
-    const handleAdd = (id: string, kind: "role" | "member") => {
-      onAdd(id, kind);
-      closeModal("add-channel-overwrite");
-    };
-
-    return (
-      <Paper
-        direction="column"
-        elevation={5}
-        width="28vw"
-        maxWidth={380}
-        borderRadius={10}
-        spacing={2.5}
-        p={4}
-      >
-        <Stack direction="column" spacing={0.5}>
-          <Typography level="h5">{title}</Typography>
-          <Typography level="body-sm" textColor="muted">
-            {t("channels.permissions.selectTargetHint")}
-          </Typography>
-        </Stack>
-
-        <InputDefault
-          placeholder={t("channels.searchTargets")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          autoFocus
-          type="text"
-        />
-
-        <Stack
-          direction="column"
-          spacing={0.75}
-          css={{ maxHeight: 320, overflowY: "auto" }}
-        >
-          {roles.length > 0 && (
-            <>
-              <Typography level="body-xs" textColor="muted" px={1}>
-                {t("channels.permissions.roles")}
-              </Typography>
-              {roles.map((role) => (
-                <Stack
-                  key={role.id}
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                  px={1.5}
-                  py={1.25}
-                  borderRadius={6}
-                  css={{
-                    cursor: "pointer",
-                    "&:hover": {
-                      background: formatColor(
-                        dynamicElevation(theme.colors.surface, 5),
-                        { alpha: 60, format: "hexa" }
-                      )
-                    }
-                  }}
-                  onClick={() => handleAdd(role.id, "role")}
-                >
-                  <ShieldIcon weight="fill" size={13} color={role.color} />
-                  <Typography level="body-sm">
-                    <RoleName name={role.name} spaceId={space.id} />
-                  </Typography>
-                </Stack>
-              ))}
-            </>
-          )}
-
-          {members.length > 0 && (
-            <>
-              <Typography
-                level="body-xs"
-                textColor="muted"
-                px={1}
-                mt={roles.length ? 1 : 0}
-              >
-                {t("channels.permissions.members")}
-              </Typography>
-              {members.map((member) => (
-                <Stack
-                  key={member.id}
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                  px={1.5}
-                  py={1.25}
-                  borderRadius={6}
-                  css={{
-                    cursor: "pointer",
-                    "&:hover": {
-                      background: formatColor(
-                        dynamicElevation(theme.colors.surface, 5),
-                        { alpha: 60, format: "hexa" }
-                      )
-                    }
-                  }}
-                  onClick={() => handleAdd(member.id, "member")}
-                >
-                  <UserAvatar user={member.user} size={18} disableContextMenu />
-                  <Typography level="body-sm">{member.displayName}</Typography>
-                  <Typography level="body-xs" textColor="muted">
-                    {member.user?.username}
-                  </Typography>
-                </Stack>
-              ))}
-            </>
-          )}
-
-          {roles.length === 0 && members.length === 0 && (
-            <Typography
-              level="body-sm"
-              textColor="muted"
-              textAlign="center"
-              py={2}
-            >
-              {t("channels.permissions.noResults")}
-            </Typography>
-          )}
-        </Stack>
-      </Paper>
-    );
-  }
-);
 
 export const ChannelPermissionsSettings = observer(
   ({ space, channel }: Props) => {
@@ -600,8 +371,8 @@ export const ChannelPermissionsSettings = observer(
 
     const openAccessPicker = () =>
       openModal(
-        "add-channel-overwrite",
-        <AddOverwritePicker
+        ROLE_MEMBER_PICKER_ID,
+        <RoleMemberPicker
           title={t("channels.permissions.addTargets")}
           space={space}
           existing={
@@ -796,8 +567,8 @@ export const ChannelPermissionsSettings = observer(
                     aria-label={t("channels.permissions.addOverwrite")}
                     onClick={() =>
                       openModal(
-                        "add-channel-overwrite",
-                        <AddOverwritePicker
+                        ROLE_MEMBER_PICKER_ID,
+                        <RoleMemberPicker
                           title={t("channels.permissions.addOverwrite")}
                           space={space}
                           existing={existingKeys}
