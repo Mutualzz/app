@@ -153,11 +153,12 @@ export const useOpenExternalLink = () => {
   const app = useAppStore();
 
   return (url: URL): OpenLinkResult => {
-    const isInternal = url.hostname === "mutualzz.com";
+    const isMutualzz = url.hostname === "mutualzz.com";
+    const isInternal = isMutualzz && url.pathname !== "/";
     const isUnsafe =
       url.protocol === "http:" || url.host.startsWith("localhost");
     const isSafe =
-      (isInternal || url.hostname.endsWith(".mutualzz.com")) &&
+      (isMutualzz || url.hostname.endsWith(".mutualzz.com")) &&
       url.protocol === "https:";
 
     if (isInternal) {
