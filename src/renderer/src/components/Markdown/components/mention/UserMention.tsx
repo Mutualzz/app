@@ -49,7 +49,7 @@ export const UserMention = observer(
           attributes={attributes}
           content={
             <Typography lineHeight={1} textColor="secondary">
-              @{t("unknownUser")}
+              @{t(app.linkResolver.missingUserKey(userId))}
             </Typography>
           }
         >
