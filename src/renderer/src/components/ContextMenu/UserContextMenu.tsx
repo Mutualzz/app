@@ -4,6 +4,7 @@ import type { Space } from "@stores/objects/Space";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
 import { ContextMenu } from "@components/ContextMenu";
 import { isBotUser } from "@utils/botUser";
+import { useAddBot } from "@hooks/useAddBot";
 import { useAppStore } from "@hooks/useStores";
 import { ContextSubmenu } from "@components/ContextSubmenu";
 import type { Role } from "@stores/objects/Role";
@@ -14,6 +15,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@components/Button";
 import { useModal } from "@contexts/Modal.context";
 import { SpaceSettingsModal } from "@components/SpaceSettings/SpaceSettingsModal";
+import { BotCommandsSubmenu } from "@components/Commands/BotCommandsSubmenu";
 import { ContextItem } from "@components/ContextItem";
 import { OverlayPinContextItem } from "./OverlayPinContextItem";
 import { useNavigate } from "@tanstack/react-router";
@@ -34,7 +36,7 @@ import { buildProfileUrl } from "@utils/appUrl";
 import { copyText } from "@utils/copyText";
 import { type AccountStore } from "@stores/Account.store";
 import { Snowflake } from "@mutualzz/client";
-import { InviteType } from "@mutualzz/types";
+import { ApplicationCommandType, InviteType } from "@mutualzz/types";
 import { useTranslation } from "react-i18next";
 import {
   canGiveRole,
@@ -75,6 +77,7 @@ export const UserContextMenu = observer(
     }, [app.users, isSelf, user.id]);
 
     const isBot = isBotUser(user);
+    const { canAddBot, openAddPage } = useAddBot(user.id, isBot);
     const moderationName = isBot
       ? member?.user?.displayName
       : member?.user?.username;
@@ -401,12 +404,16 @@ export const UserContextMenu = observer(
       </>
     );
 
-    const profileGroup = (
+    const profileGroup = isBot ? (
+      canAddBot && (
+        <ContextItem onClick={openAddPage}>{tSpace("addBot.add")}</ContextItem>
+      )
+    ) : (
       <>
         <ContextItem onClick={openProfile}>
           {t("contextMenu.viewProfile")}
         </ContextItem>
-        {!isSelf && !insideDMs && !isBot && (
+        {!isSelf && !insideDMs && (
           <ContextItem
             onClick={() => openDm()}
             disabled={openingDm || iBlockedThem || theyBlockedMe || cannotDm}
@@ -791,6 +798,14 @@ export const UserContextMenu = observer(
             ))
           )}
         </ContextSubmenu>
+        {activeChannel?.spaceId === space.id && (
+          <BotCommandsSubmenu
+            channel={activeChannel}
+            type={ApplicationCommandType.User}
+            targetId={user.id}
+            arrow={<ArrowLeftIcon />}
+          />
+        )}
         {(hasVoiceModeration || hasMemberModeration) && (
           <ContextSubmenu
             arrow={<ArrowLeftIcon />}

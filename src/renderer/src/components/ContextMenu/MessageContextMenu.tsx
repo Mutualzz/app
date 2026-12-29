@@ -1,5 +1,6 @@
 import { useMessageThreadAction } from "@hooks/useMessageThreadAction";
 import { ContextMenu } from "@components/ContextMenu";
+import { BotCommandsSubmenu } from "@components/Commands/BotCommandsSubmenu";
 import { ContextItem } from "@components/ContextItem";
 import { ReportContentModal } from "@components/Modals/ReportContentModal";
 import { ReminderSubmenu } from "./ReminderSubmenu";
@@ -34,6 +35,7 @@ import { isElectron } from "@utils";
 import { useTranslation } from "react-i18next";
 import { buildMessageUrl } from "@utils/appUrl";
 import { isSystemMessageType } from "@mutualzz/client";
+import { ApplicationCommandType } from "@mutualzz/types";
 import { Fragment, type ReactNode } from "react";
 
 const EMOJI_SIZE = 24;
@@ -280,6 +282,13 @@ export const MessageContextMenu = observer(({ message }: Props) => {
           {threadAction.label}
         </ContextItem>
       )}
+
+      <BotCommandsSubmenu
+        channel={message.channel}
+        type={ApplicationCommandType.Message}
+        targetId={message.id}
+        arrow={<ArrowRightIcon />}
+      />
     </>
   );
 
