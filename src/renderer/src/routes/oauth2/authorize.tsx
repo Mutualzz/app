@@ -3,6 +3,7 @@ import Loading from "@components/Loader/Loading";
 import { Paper } from "@components/Paper";
 import { InviteCardSkeleton } from "@components/Skeletons";
 import { UserAvatar } from "@components/User/UserAvatar";
+import { useBotInstall } from "@hooks/useBotInstall";
 import { useAppStore } from "@hooks/useStores";
 import {
   applicationBotFlags,
@@ -11,69 +12,59 @@ import {
   permissionFlags
 } from "@mutualzz/bitfield";
 import { formatRestError } from "@mutualzz/client";
-import { spacePermissionGroups } from "@mutualzz/i18n";
-import type { APIApplicationInstall } from "@mutualzz/types";
 import { Checkbox, Option, Select, Stack, Typography } from "@mutualzz/ui-web";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
+import { pickBotInviteSearch, readBotInvite } from "@utils/botInvite";
+import { permissionLabel } from "@utils/permissionLabels";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
-export const Route = createFileRoute("/add-bot/$applicationId")({
-  component: observer(AddBotPage)
+export const Route = createFileRoute("/oauth2/authorize")({
+  validateSearch: pickBotInviteSearch,
+  component: observer(AuthorizeBotPage)
 });
 
-const permissionLabelKeys = new Map(
-  spacePermissionGroups.flatMap((group) =>
-    group.items.map((item) => [item.flag, item.labelKey] as const)
-  )
-);
-
-function AddBotPage() {
+function AuthorizeBotPage() {
   const { t } = useTranslation("space");
   const { t: tCommon } = useTranslation("common");
   const { t: tChat } = useTranslation("chat");
   const app = useAppStore();
   const navigate = useNavigate();
-  const { applicationId } = Route.useParams();
+  const search = Route.useSearch();
+  const invite = readBotInvite(search);
+  const applicationId = invite?.applicationId;
   const [chosenSpaceId, setChosenSpaceId] = useState<string | null>(null);
   const [removedFlags, setRemovedFlags] = useState<PermissionFlag[]>([]);
 
-  const {
-    data: install,
-    error,
-    isLoading
-  } = useQuery({
-    queryKey: ["bot-install", applicationId],
-    queryFn: () =>
-      app.rest.get<APIApplicationInstall>(
-        `/applications/${applicationId}/install`
-      ),
-    enabled: !!app.token,
-    retry: false
-  });
+  const { data: install, error, isLoading } = useBotInstall(applicationId);
 
   const mustContinueLater = !app.token || app.needsOnboarding;
 
   useEffect(() => {
     if (app.isAppLoading) return;
-    app.setAddingBot(mustContinueLater ? applicationId : null);
-  }, [app, app.isAppLoading, applicationId, mustContinueLater]);
+    app.setPendingBotInvite(mustContinueLater ? search : null);
+  }, [app, app.isAppLoading, search, mustContinueLater]);
 
   const manageableSpaces = app.spaces.positioned.filter((space) =>
     space.members.me?.hasPermission("ManageSpace")
   );
+  const selectableSpaces = invite?.isSpaceFixed
+    ? manageableSpaces.filter(({ id }) => id === invite.spaceId)
+    : manageableSpaces;
   const space =
-    manageableSpaces.length === 1
-      ? manageableSpaces[0]
-      : manageableSpaces.find(({ id }) => id === chosenSpaceId);
+    selectableSpaces.length === 1
+      ? selectableSpaces[0]
+      : selectableSpaces.find(
+          ({ id }) => id === (chosenSpaceId ?? invite?.spaceId)
+        );
   const me = space?.members.me;
 
   const requestedFlags = BitField.fromString(
     permissionFlags,
-    install?.defaultPermissions ?? "0"
+    invite?.permissions ?? install?.defaultPermissions ?? "0"
   ).toArray();
   const canGrant = (flag: PermissionFlag) =>
     !me ||
@@ -108,8 +99,7 @@ function AddBotPage() {
   if (!app.token) return <Navigate to="/login" replace />;
   if (app.needsOnboarding) return <Navigate to="/onboarding" replace />;
 
-  const botName =
-    install?.bot.globalName ?? install?.application.name ?? applicationId;
+  const botName = install?.bot.globalName ?? install?.application.name ?? "";
   const readsMessages =
     !!install &&
     BitField.fromString(applicationBotFlags, install.flags).has(
@@ -145,10 +135,12 @@ function AddBotPage() {
       >
         {isLoading && <InviteCardSkeleton label={tChat("loading")} />}
 
-        {error && (
+        {(error || !invite) && (
           <>
             <Typography textAlign="center">
-              {formatRestError(error, t("addBot.failed"))}
+              {invite
+                ? formatRestError(error, t("addBot.failed"))
+                : t("addBot.invalidLink")}
             </Typography>
             <Button expand color="neutral" onClick={leave}>
               {tCommon("back")}
@@ -174,19 +166,22 @@ function AddBotPage() {
               </Typography>
             </Stack>
 
-            {manageableSpaces.length === 0 ? (
+            {selectableSpaces.length === 0 ? (
               <Typography textAlign="center" textColor="muted">
-                {t("addBot.noSpaces")}
+                {invite?.isSpaceFixed
+                  ? t("addBot.fixedSpace")
+                  : t("addBot.noSpaces")}
               </Typography>
             ) : (
               <Select
                 placeholder={t("addBot.chooseSpace")}
                 value={space?.id ?? ""}
+                disabled={invite?.isSpaceFixed}
                 onValueChange={(value) => {
                   if (typeof value === "string") setChosenSpaceId(value);
                 }}
               >
-                {manageableSpaces.map((option) => (
+                {selectableSpaces.map((option) => (
                   <Option key={option.id} value={option.id}>
                     {option.name}
                   </Option>
@@ -205,14 +200,12 @@ function AddBotPage() {
                   {t("addBot.permissions")}
                 </Typography>
                 {requestedFlags.map((flag) => {
-                  const labelKey = permissionLabelKeys.get(flag);
-                  const label = labelKey ? t(labelKey) : flag;
                   const isGrantable = canGrant(flag);
 
                   return (
                     <Stack key={flag} direction="column">
                       <Checkbox
-                        label={label}
+                        label={permissionLabel(flag, t)}
                         checked={grantedFlags.includes(flag)}
                         disabled={!isGrantable || adding}
                         onChange={() => toggleFlag(flag)}

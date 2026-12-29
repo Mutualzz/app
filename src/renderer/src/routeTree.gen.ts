@@ -27,9 +27,9 @@ import { Route as IndexRouteImport } from "./routes/index"
 import { Route as RegisterIndexRouteImport } from "./routes/register/index"
 import { Route as VerifyAgeDoneRouteImport } from "./routes/verify-age/done"
 import { Route as RegisterDiscordRouteImport } from "./routes/register/discord"
+import { Route as Oauth2AuthorizeRouteImport } from "./routes/oauth2/authorize"
 import { Route as InviteCodeRouteImport } from "./routes/invite/$code"
 import { Route as ConnectionsCallbackRouteImport } from "./routes/connections/callback"
-import { Route as AddBotApplicationIdRouteImport } from "./routes/add-bot/$applicationId"
 import { Route as AuthenticatedOnboardingRouteImport } from "./routes/_authenticated/onboarding"
 import { Route as UsersUsernameRouteRouteImport } from "./routes/users/$username/route"
 import { Route as AuthenticatedThemeCreatorRouteRouteImport } from "./routes/_authenticated/theme-creator/route"
@@ -178,6 +178,11 @@ const RegisterDiscordRoute = RegisterDiscordRouteImport.update({
   path: "/register/discord",
   getParentRoute: () => rootRouteImport,
 } as any)
+const Oauth2AuthorizeRoute = Oauth2AuthorizeRouteImport.update({
+  id: "/oauth2/authorize",
+  path: "/oauth2/authorize",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteCodeRoute = InviteCodeRouteImport.update({
   id: "/invite/$code",
   path: "/invite/$code",
@@ -186,11 +191,6 @@ const InviteCodeRoute = InviteCodeRouteImport.update({
 const ConnectionsCallbackRoute = ConnectionsCallbackRouteImport.update({
   id: "/connections/callback",
   path: "/connections/callback",
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AddBotApplicationIdRoute = AddBotApplicationIdRouteImport.update({
-  id: "/add-bot/$applicationId",
-  path: "/add-bot/$applicationId",
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
@@ -562,9 +562,9 @@ export interface FileRoutesByFullPath {
   "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/onboarding": typeof AuthenticatedOnboardingRoute
-  "/add-bot/$applicationId": typeof AddBotApplicationIdRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
+  "/oauth2/authorize": typeof Oauth2AuthorizeRoute
   "/register/discord": typeof RegisterDiscordRoute
   "/verify-age/done": typeof VerifyAgeDoneRoute
   "/register/": typeof RegisterIndexRoute
@@ -638,9 +638,9 @@ export interface FileRoutesByTo {
   "/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/onboarding": typeof AuthenticatedOnboardingRoute
-  "/add-bot/$applicationId": typeof AddBotApplicationIdRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
+  "/oauth2/authorize": typeof Oauth2AuthorizeRoute
   "/register/discord": typeof RegisterDiscordRoute
   "/verify-age/done": typeof VerifyAgeDoneRoute
   "/register": typeof RegisterIndexRoute
@@ -718,9 +718,9 @@ export interface FileRoutesById {
   "/_authenticated/theme-creator": typeof AuthenticatedThemeCreatorRouteRoute
   "/users/$username": typeof UsersUsernameRouteRoute
   "/_authenticated/onboarding": typeof AuthenticatedOnboardingRoute
-  "/add-bot/$applicationId": typeof AddBotApplicationIdRoute
   "/connections/callback": typeof ConnectionsCallbackRoute
   "/invite/$code": typeof InviteCodeRoute
+  "/oauth2/authorize": typeof Oauth2AuthorizeRoute
   "/register/discord": typeof RegisterDiscordRoute
   "/verify-age/done": typeof VerifyAgeDoneRoute
   "/register/": typeof RegisterIndexRoute
@@ -800,9 +800,9 @@ export interface FileRouteTypes {
     | "/theme-creator"
     | "/users/$username"
     | "/onboarding"
-    | "/add-bot/$applicationId"
     | "/connections/callback"
     | "/invite/$code"
+    | "/oauth2/authorize"
     | "/register/discord"
     | "/verify-age/done"
     | "/register/"
@@ -876,9 +876,9 @@ export interface FileRouteTypes {
     | "/theme-creator"
     | "/users/$username"
     | "/onboarding"
-    | "/add-bot/$applicationId"
     | "/connections/callback"
     | "/invite/$code"
+    | "/oauth2/authorize"
     | "/register/discord"
     | "/verify-age/done"
     | "/register"
@@ -955,9 +955,9 @@ export interface FileRouteTypes {
     | "/_authenticated/theme-creator"
     | "/users/$username"
     | "/_authenticated/onboarding"
-    | "/add-bot/$applicationId"
     | "/connections/callback"
     | "/invite/$code"
+    | "/oauth2/authorize"
     | "/register/discord"
     | "/verify-age/done"
     | "/register/"
@@ -1026,9 +1026,9 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TosRoute: typeof TosRoute
   UsersUsernameRouteRoute: typeof UsersUsernameRouteRoute
-  AddBotApplicationIdRoute: typeof AddBotApplicationIdRoute
   ConnectionsCallbackRoute: typeof ConnectionsCallbackRoute
   InviteCodeRoute: typeof InviteCodeRoute
+  Oauth2AuthorizeRoute: typeof Oauth2AuthorizeRoute
   RegisterDiscordRoute: typeof RegisterDiscordRoute
   VerifyAgeDoneRoute: typeof VerifyAgeDoneRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
@@ -1163,6 +1163,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof RegisterDiscordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/oauth2/authorize": {
+      id: "/oauth2/authorize"
+      path: "/oauth2/authorize"
+      fullPath: "/oauth2/authorize"
+      preLoaderRoute: typeof Oauth2AuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/invite/$code": {
       id: "/invite/$code"
       path: "/invite/$code"
@@ -1175,13 +1182,6 @@ declare module "@tanstack/react-router" {
       path: "/connections/callback"
       fullPath: "/connections/callback"
       preLoaderRoute: typeof ConnectionsCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/add-bot/$applicationId": {
-      id: "/add-bot/$applicationId"
-      path: "/add-bot/$applicationId"
-      fullPath: "/add-bot/$applicationId"
-      preLoaderRoute: typeof AddBotApplicationIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/_authenticated/onboarding": {
@@ -1887,9 +1887,9 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TosRoute: TosRoute,
   UsersUsernameRouteRoute: UsersUsernameRouteRoute,
-  AddBotApplicationIdRoute: AddBotApplicationIdRoute,
   ConnectionsCallbackRoute: ConnectionsCallbackRoute,
   InviteCodeRoute: InviteCodeRoute,
+  Oauth2AuthorizeRoute: Oauth2AuthorizeRoute,
   RegisterDiscordRoute: RegisterDiscordRoute,
   VerifyAgeDoneRoute: VerifyAgeDoneRoute,
   RegisterIndexRoute: RegisterIndexRoute,

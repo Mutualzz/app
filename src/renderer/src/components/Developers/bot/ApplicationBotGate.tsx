@@ -3,18 +3,22 @@ import { SettingsCard } from "@components/Settings/SettingsCard";
 import { useSettingsDrafts } from "@components/Settings/SettingsDrafts.context";
 import { ListSkeleton } from "@components/Skeletons";
 import { formatRestError } from "@mutualzz/client";
-import type { APIApplication } from "@mutualzz/types";
+import type { APIApplication, APIApplicationBot } from "@mutualzz/types";
 import { Typography } from "@mutualzz/ui-web";
 import { useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { InstallationEditor } from "./InstallationEditor";
 import { useApplicationBot } from "./useApplicationBot";
 
 interface Props {
   application: APIApplication;
+  children: (
+    bot: APIApplicationBot,
+    setBot: (bot: APIApplicationBot) => void
+  ) => ReactNode;
 }
 
-export const ApplicationInstallation = ({ application }: Props) => {
+export const ApplicationBotGate = ({ application, children }: Props) => {
   const { t } = useTranslation("settings");
   const { t: tChat } = useTranslation("chat");
   const navigate = useNavigate();
@@ -24,7 +28,7 @@ export const ApplicationInstallation = ({ application }: Props) => {
   if (isLoading)
     return <ListSkeleton label={tChat("loading")} count={2} leading="icon" />;
 
-  if (bot) return <InstallationEditor bot={bot} onBotChange={setBot} />;
+  if (bot) return children(bot, setBot);
 
   if (error)
     return (

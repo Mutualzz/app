@@ -1,4 +1,5 @@
 import type { ParsedAppUrl } from "@utils/appUrl";
+import { BotInviteLink } from "./BotInviteLink";
 import { ChangelogLink } from "./ChangelogLink";
 import { ChannelLink } from "./ChannelLink";
 import { EventLink } from "./EventLink";
@@ -33,6 +34,14 @@ export const AppLink = ({ link, ...slateProps }: Props) => {
         <EventLink
           spaceId={link.spaceId}
           eventId={link.eventId}
+          {...slateProps}
+        />
+      );
+    case "botInvite":
+      return (
+        <BotInviteLink
+          invite={link.invite}
+          search={link.search}
           {...slateProps}
         />
       );

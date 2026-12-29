@@ -1,3 +1,4 @@
+import { Tooltip } from "@components/Tooltip";
 import { Stack, useTheme } from "@mutualzz/ui-web";
 import { type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import { type RenderElementProps } from "slate-react";
@@ -9,12 +10,14 @@ export interface LinkPillSlateProps {
 
 interface Props extends LinkPillSlateProps {
   content: ReactNode;
+  tooltip?: ReactNode;
   onOpen?: () => void;
   onContextMenu?: (event: MouseEvent) => void;
 }
 
 export const LinkPill = ({
   content,
+  tooltip,
   onOpen,
   onContextMenu,
   attributes,
@@ -29,7 +32,7 @@ export const LinkPill = ({
     onOpen?.();
   };
 
-  return (
+  const pill = (
     <Stack
       {...attributes}
       contentEditable={false}
@@ -61,7 +64,19 @@ export const LinkPill = ({
       }}
     >
       {children}
-      {content}
+      {tooltip && attributes ? (
+        <Tooltip content={tooltip}>
+          <Stack inline spacing={0.5} alignItems="center">
+            {content}
+          </Stack>
+        </Tooltip>
+      ) : (
+        content
+      )}
     </Stack>
   );
+
+  if (!tooltip || attributes) return pill;
+
+  return <Tooltip content={tooltip}>{pill}</Tooltip>;
 };

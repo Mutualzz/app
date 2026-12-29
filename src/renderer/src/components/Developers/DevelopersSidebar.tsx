@@ -1,3 +1,4 @@
+import { useOpenExternalLink } from "@components/Link";
 import {
   PanelNavButton,
   PanelNavGroup,
@@ -8,6 +9,7 @@ import { useAppStore } from "@hooks/useStores";
 import type { Snowflake } from "@mutualzz/types";
 import { Option, Select, Stack, Typography } from "@mutualzz/ui-web";
 import {
+  BookOpenIcon,
   CodeIcon,
   DownloadSimpleIcon,
   InfoIcon,
@@ -20,6 +22,8 @@ import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 import { ApplicationIcon } from "./ApplicationIcon";
 import { useApplications } from "./useApplications";
+
+const DOCS_URL = "https://docs.mutualzz.com";
 
 const APPLICATION_PAGES = [
   {
@@ -46,6 +50,7 @@ export const DevelopersSidebar = observer(() => {
   const app = useAppStore();
   const navigate = useNavigate();
   const { leave } = useSettingsDrafts();
+  const openExternalLink = useOpenExternalLink();
   const { data: applications } = useApplications();
   const { applicationId } = useParams({ strict: false });
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -79,6 +84,12 @@ export const DevelopersSidebar = observer(() => {
               active={!applicationId}
               collapsed={collapsed}
               onClick={() => leave(() => navigate({ to: "/developers" }))}
+            />
+            <PanelNavButton
+              icon={BookOpenIcon}
+              label={t("developers.documentation")}
+              collapsed={collapsed}
+              onClick={() => openExternalLink(new URL(DOCS_URL))}
             />
           </PanelNavGroup>
           {applications && application && (

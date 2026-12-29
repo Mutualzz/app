@@ -1,18 +1,16 @@
-import { Button } from "@components/Button";
-import { SettingsCard } from "@components/Settings/SettingsCard";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
-import { SpaceRoleEditPermissions } from "@components/SpaceSettings/pages/people/roles/SpaceRoleEditPermissions";
+import { botInstallQueryKey } from "@hooks/useBotInstall";
 import { useDraft } from "@hooks/useDraft";
 import { useAppStore } from "@hooks/useStores";
 import { formatRestError } from "@mutualzz/client";
 import type { APIApplicationBot } from "@mutualzz/types";
-import { Stack, Typography } from "@mutualzz/ui-web";
-import { useMutation } from "@tanstack/react-query";
-import { buildAddBotUrl } from "@utils/appUrl";
-import { copyText } from "@utils/copyText";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { buildBotInviteUrl } from "@utils/appUrl";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { BotPermissionPicker } from "./BotPermissionPicker";
+import { InviteLinkCard } from "./InviteLinkCard";
 
 interface Props {
   bot: APIApplicationBot;
@@ -26,7 +24,7 @@ const pickEditable = (bot: APIApplicationBot) => ({
 export const InstallationEditor = observer(({ bot, onBotChange }: Props) => {
   const { t } = useTranslation("settings");
   const app = useAppStore();
-  const addLink = buildAddBotUrl(bot.applicationId);
+  const queryClient = useQueryClient();
 
   const { draft, dirty, reset, setDraft, commitBase } = useDraft(
     () => pickEditable(bot),
@@ -42,6 +40,9 @@ export const InstallationEditor = observer(({ bot, onBotChange }: Props) => {
     onSuccess: (saved) => {
       onBotChange(saved);
       commitBase(pickEditable(saved));
+      void queryClient.invalidateQueries({
+        queryKey: botInstallQueryKey(bot.applicationId)
+      });
       toast.success(t("applications.saved"));
     },
     onError: (error) =>
@@ -56,47 +57,19 @@ export const InstallationEditor = observer(({ bot, onBotChange }: Props) => {
     onReset: reset
   });
 
-  const copyLink = async () => {
-    await copyText(addLink);
-    toast.success(t("applications.copied"));
-  };
-
   return (
     <>
-      <SettingsCard title={t("bot.link")} description={t("bot.linkHint")}>
-        <Stack direction="row" alignItems="center" spacing={2}>
-          <Typography
-            level="body-sm"
-            fontFamily="monospace"
-            flex={1}
-            minWidth={0}
-            css={{ overflowWrap: "anywhere", userSelect: "text" }}
-          >
-            {addLink}
-          </Typography>
-          <Button
-            size="sm"
-            variant="outlined"
-            onClick={() => void copyLink()}
-            css={{ flexShrink: 0 }}
-          >
-            {t("bot.copyLink")}
-          </Button>
-        </Stack>
-      </SettingsCard>
-
-      <Stack direction="column" spacing={0.5}>
-        <Typography level="title-sm" fontWeight={700}>
-          {t("bot.permissions")}
-        </Typography>
-        <Typography level="body-sm" textColor="muted">
-          {t("bot.permissionsHint")}
-        </Typography>
-      </Stack>
-      <SpaceRoleEditPermissions
-        changes={draft}
+      <InviteLinkCard
+        title={t("bot.link")}
+        description={t("bot.linkHint")}
+        link={buildBotInviteUrl(bot.applicationId, draft.allow)}
+      />
+      <BotPermissionPicker
+        title={t("bot.permissions")}
+        description={t("bot.permissionsHint")}
+        permissions={draft.allow}
         disabled={saving}
-        onChange={({ allow }) => setDraft({ allow })}
+        onChange={(allow) => setDraft({ allow })}
       />
     </>
   );

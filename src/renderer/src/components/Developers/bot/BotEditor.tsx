@@ -5,10 +5,7 @@ import { InputWithLabel } from "@components/InputWithLabel";
 import { SettingsCard } from "@components/Settings/SettingsCard";
 import { useSettingsDraft } from "@components/Settings/useSettingsDraft";
 import { UserAvatar } from "@components/User/UserAvatar";
-import {
-  SettingsSection,
-  SettingsToggleRow
-} from "@components/UserSettings/SettingsField";
+import { botInstallQueryKey } from "@hooks/useBotInstall";
 import { useDraft } from "@hooks/useDraft";
 import { useAppStore } from "@hooks/useStores";
 import {
@@ -19,11 +16,12 @@ import {
 import { formatRestError } from "@mutualzz/client";
 import type { APIApplicationBot, APIUser } from "@mutualzz/types";
 import { Stack } from "@mutualzz/ui-web";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { type ChangeEvent, type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { CheckboxRow } from "../CheckboxRow";
 
 interface Props {
   bot: APIApplicationBot;
@@ -42,6 +40,7 @@ export const BotEditor = observer(
   ({ bot, botUser, onBotChange, onBotUserChange, children }: Props) => {
     const { t } = useTranslation("settings");
     const app = useAppStore();
+    const queryClient = useQueryClient();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const botPath = `/applications/${bot.applicationId}/bot`;
 
@@ -75,6 +74,9 @@ export const BotEditor = observer(
       },
       onSuccess: (saved) => {
         commitBase(saved);
+        void queryClient.invalidateQueries({
+          queryKey: botInstallQueryKey(bot.applicationId)
+        });
         toast.success(t("applications.saved"));
       },
       onError: (error) =>
@@ -152,20 +154,20 @@ export const BotEditor = observer(
 
         {children}
 
-        <SettingsSection>
-          <SettingsToggleRow
+        <SettingsCard>
+          <CheckboxRow
             title={t("bot.public")}
             description={t("bot.publicHint")}
             checked={flags.has("Public")}
             onChange={(checked) => setFlag("Public", checked)}
           />
-          <SettingsToggleRow
+          <CheckboxRow
             title={t("bot.messageContent")}
             description={t("bot.messageContentHint")}
             checked={flags.has("MessageContent")}
             onChange={(checked) => setFlag("MessageContent", checked)}
           />
-        </SettingsSection>
+        </SettingsCard>
       </>
     );
   }

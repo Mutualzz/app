@@ -1,5 +1,6 @@
 import { ApplicationPage } from "@components/Developers/ApplicationPage";
-import { ApplicationInstallation } from "@components/Developers/bot/ApplicationInstallation";
+import { ApplicationBotGate } from "@components/Developers/bot/ApplicationBotGate";
+import { InstallationEditor } from "@components/Developers/bot/InstallationEditor";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
@@ -19,10 +20,11 @@ function ApplicationInstallationRoute() {
       title={t("developers.installation")}
     >
       {(application) => (
-        <ApplicationInstallation
-          key={application.id}
-          application={application}
-        />
+        <ApplicationBotGate key={application.id} application={application}>
+          {(bot, setBot) => (
+            <InstallationEditor bot={bot} onBotChange={setBot} />
+          )}
+        </ApplicationBotGate>
       )}
     </ApplicationPage>
   );

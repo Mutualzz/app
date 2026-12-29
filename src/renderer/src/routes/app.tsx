@@ -30,12 +30,12 @@ function RouteComponent() {
 
   if (!app.token) return <Navigate to="/login" replace />;
 
-  if (app.addingBotId && !app.needsOnboarding) {
+  if (app.pendingBotInvite && !app.needsOnboarding) {
     return (
       <Navigate
-        to="/add-bot/$applicationId"
+        to="/oauth2/authorize"
         replace
-        params={{ applicationId: app.addingBotId }}
+        search={{ ...app.pendingBotInvite }}
       />
     );
   }

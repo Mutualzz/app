@@ -1,4 +1,5 @@
 import { CosmeticHoverScope } from "@components/Cosmetics/CosmeticMotion";
+import { Button } from "@components/Button";
 import { Paper } from "@components/Paper";
 import { BotTag } from "@components/User/BotTag";
 import { UserAvatar } from "@components/User/UserAvatar";
@@ -9,6 +10,7 @@ import {
   type MarkdownInputHandle
 } from "@components/Markdown/MarkdownInput/MarkdownInput";
 import { usePrefersReducedMotion } from "@hooks/usePrefersReducedMotion";
+import { useAddBot } from "@hooks/useAddBot";
 import { useAppStore } from "@hooks/useStores";
 import type { User } from "@stores/objects/User";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
@@ -114,11 +116,11 @@ export const UserProfilePopout = observer(
     const isBot = isBotUser(user);
     const denyMessaging =
       !!user.flags?.has("System") ||
-      isBot ||
       iBlockedThem ||
       ("viewerCanDm" in user && user.viewerCanDm === false) ||
       (!!viewAs && !viewAs.canDm);
     const isPreview = !!preview;
+    const { canAddBot, openAddPage } = useAddBot(user.id, isBot && !isPreview);
 
     const editHoverCss = (outlineOffset: number) =>
       onEditPart
@@ -544,7 +546,13 @@ export const UserProfilePopout = observer(
                     />
                   )}
 
-                  {(!isSelf || viewAs) && (
+                  {canAddBot && (
+                    <Button color="success" onClick={openAddPage}>
+                      {t("space:addBot.add")}
+                    </Button>
+                  )}
+
+                  {!isBot && (!isSelf || viewAs) && (
                     <MarkdownInput
                       ref={inputRef}
                       variant="soft"
