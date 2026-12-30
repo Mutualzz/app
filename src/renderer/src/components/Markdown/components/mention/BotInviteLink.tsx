@@ -1,6 +1,7 @@
 import { UserAvatar } from "@components/User/UserAvatar";
 import { useBotInstall } from "@hooks/useBotInstall";
 import { BitField, permissionFlags } from "@mutualzz/bitfield";
+import { ApplicationIntegrationType } from "@mutualzz/types";
 import { Stack, Typography } from "@mutualzz/ui-web";
 import { CaretRightIcon, RobotIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
@@ -62,10 +63,23 @@ export const BotInviteLink = observer(
       </Stack>
     );
 
+    const isUserInstall =
+      invite.integrationType === ApplicationIntegrationType.UserInstall ||
+      (!!install &&
+        !install.integrationTypes.includes(
+          ApplicationIntegrationType.SpaceInstall
+        ));
+
     return (
       <LinkPill
         attributes={attributes}
-        tooltip={permissionList}
+        tooltip={
+          isUserInstall ? (
+            <Typography level="body-xs">{t("addBot.userHint")}</Typography>
+          ) : (
+            permissionList
+          )
+        }
         onOpen={() => navigate({ to: "/oauth2/authorize", search })}
         content={
           <>

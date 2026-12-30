@@ -112,7 +112,7 @@ export const MessageComponents = observer(({ message }: Props) => {
               ...component,
               defaultValues: component.defaultValues ?? []
             }}
-            space={message.space}
+            channel={message.channel}
             disabled={component.disabled || isBusy}
             loading={isPending}
             onPick={(values) => interact(customId, values)}

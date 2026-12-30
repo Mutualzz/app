@@ -17,6 +17,7 @@ import { AppPrivacySettings } from "./pages/app/AppPrivacySettings";
 import { AppOverlaySettings } from "./pages/app/AppOverlaySettings";
 import { AppRegisteredGamesSettings } from "./pages/app/AppRegisteredGamesSettings";
 import { AppScreenShareSettings } from "./pages/app/AppScreenShareSettings";
+import { AppUserAppsSettings } from "./pages/app/AppUserAppsSettings";
 import { AppVoiceVideoSettings } from "./pages/app/AppVoiceVideoSettings";
 import { AppWhatsNewSettings } from "./pages/app/AppWhatsNewSettings";
 import { DiscordImportSettings } from "./pages/user/DiscordImportSettings";
@@ -63,6 +64,7 @@ const pages: Record<string, ReactNode> = {
   "voice/voice": <AppVoiceVideoSettings section="voice" />,
   "voice/camera": <AppVoiceVideoSettings section="camera" />,
   "voice/screen-share": <AppScreenShareSettings />,
+  apps: <AppUserAppsSettings />,
   "connections/accounts": <AppConnectionsSettings />,
   "connections/discord-import": <DiscordImportSettings />,
   "desktop/general": <AppDesktopSettings />,

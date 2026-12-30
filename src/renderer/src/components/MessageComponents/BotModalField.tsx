@@ -427,7 +427,7 @@ export const BotModalField = ({
         <FieldShell field={field}>
           <SelectMenu
             menu={field}
-            space={channel?.space}
+            channel={channel}
             label={field.label}
             fullWidth
             canBeEmpty={!field.required}

@@ -14,7 +14,6 @@ import { Stack, Typography, useTheme, useUiLocale } from "@mutualzz/ui-web";
 import { PaperPlaneRightIcon, XIcon } from "@phosphor-icons/react";
 import type { CommandRun } from "@stores/Command.store";
 import type { Channel } from "@stores/objects/Channel";
-import type { Space } from "@stores/objects/Space";
 import { formatBytes } from "@utils/formatBytes";
 import { ACCEPTED_MIME_TYPES, MAX_FILE_SIZE } from "@utils/uploadLimits";
 import { observer } from "mobx-react-lite";
@@ -85,7 +84,6 @@ export interface CommandComposerHandle {
 interface Props extends PickedCommand {
   ref?: Ref<CommandComposerHandle>;
   channel: Channel | null | undefined;
-  space: Space | null | undefined;
   onRun: (run: CommandRun) => void;
   onCancel: () => void;
   onEditName: (text: string) => void;
@@ -199,7 +197,7 @@ const EndButton = styled("button")(({ theme }) => ({
 }));
 
 export const CommandComposer = observer(
-  ({ channel, space, onRun, onCancel, onEditName, ref, ...picked }: Props) => {
+  ({ channel, onRun, onCancel, onEditName, ref, ...picked }: Props) => {
     const { label: commandLabel, options, bot } = picked;
     const { t } = useTranslation("chat");
     const { t: tCommon } = useTranslation("common");
@@ -258,7 +256,7 @@ export const CommandComposer = observer(
     const listedSuggestions = useOptionSuggestions(
       activeOption,
       isPicked ? "" : (activeDraft?.text ?? ""),
-      space,
+      channel,
       activeValues
     );
 

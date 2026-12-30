@@ -208,11 +208,7 @@ export const MessageInput = observer(
           );
 
       const canUseCommands =
-        !message &&
-        !isDM &&
-        !denySendingMessages &&
-        !!channel &&
-        !!myMember?.canUseBotCommands(channel);
+        !message && !denySendingMessages && !!channel?.canUseCommands;
       const commandSearch =
         canUseCommands && !isCommandDismissed
           ? COMMAND_SEARCH.exec(content)
@@ -1477,7 +1473,6 @@ export const MessageInput = observer(
               {...pickedCommand}
               ref={commandComposerRef}
               channel={channel}
-              space={channel?.space}
               onRun={runCommand}
               onCancel={cancelCommand}
               onEditName={editCommandName}

@@ -2,7 +2,7 @@ import type { OptionSuggestion } from "@components/Commands/useOptionSuggestions
 import type { APIMenuSettings } from "@mutualzz/types";
 import { Button, Popover, useTheme } from "@mutualzz/ui-web";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import type { Space } from "@stores/objects/Space";
+import type { Channel } from "@stores/objects/Channel";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,7 @@ export const MENU_WIDTH = 320;
 
 interface Props {
   menu: APIMenuSettings;
-  space: Space | null | undefined;
+  channel: Channel | null | undefined;
   label?: string;
   fullWidth?: boolean;
   canBeEmpty?: boolean;
@@ -29,7 +29,7 @@ const hasSameValues = (first: string[], second: string[]) =>
 export const SelectMenu = observer(
   ({
     menu,
-    space,
+    channel,
     label,
     fullWidth,
     canBeEmpty = menu.minValues === 0,
@@ -58,7 +58,7 @@ export const SelectMenu = observer(
     const changeOpen = (nextOpen: boolean) => {
       if (nextOpen === isOpen) return;
       if (nextOpen) {
-        setDraft(findMenuOptions(menu, space, picked).map(({ id }) => id));
+        setDraft(findMenuOptions(menu, channel, picked).map(({ id }) => id));
         setIsOpen(true);
       } else if (isMultiple) void submit(draft);
       else setIsOpen(false);
@@ -77,7 +77,7 @@ export const SelectMenu = observer(
 
     const shown = findMenuOptions(
       menu,
-      space,
+      channel,
       isOpen && isMultiple ? draft : picked
     );
     const placeholder = menu.placeholder ?? t("components.placeholder");
@@ -130,7 +130,7 @@ export const SelectMenu = observer(
       >
         <MenuOptionList
           menu={menu}
-          space={space}
+          channel={channel}
           pickedIds={draft}
           label={accessibleLabel}
           onPick={pickOption}

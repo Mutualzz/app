@@ -8,6 +8,7 @@ import {
   type APISpaceEvent,
   type GatewayInteractionAutocompletePayload,
   type GatewaySpaceCommandsUpdatePayload,
+  type GatewayUserCommandsUpdatePayload,
   type GatewayInteractionDeferredPayload,
   type GatewayInteractionModalCreatePayload,
   type GatewayInteractionSuccessPayload,
@@ -67,6 +68,8 @@ import {
   type DiscordImportProgressPayload,
   type OnboardingStep
 } from "@mutualzz/types";
+import { botInstallQueryKey } from "@hooks/useBotInstall";
+import { USER_APPS_QUERY_KEY } from "@hooks/useUserApps";
 import {
   type Codec,
   createCodec,
@@ -1997,6 +2000,10 @@ export class GatewayStore {
       this.onSpaceCommandsUpdate
     );
     this.dispatchHandlers.set(
+      GatewayDispatchEvents.UserCommandsUpdate,
+      this.onUserCommandsUpdate
+    );
+    this.dispatchHandlers.set(
       GatewayDispatchEvents.InteractionAutocomplete,
       this.onInteractionAutocomplete
     );
@@ -3279,6 +3286,17 @@ export class GatewayStore {
     });
   };
 
+  private onUserCommandsUpdate = ({
+    applicationId
+  }: GatewayUserCommandsUpdatePayload) => {
+    const { queryClient } = this.app;
+    void queryClient.invalidateQueries({ queryKey: ["channel-commands"] });
+    void queryClient.invalidateQueries({ queryKey: USER_APPS_QUERY_KEY });
+    void queryClient.invalidateQueries({
+      queryKey: botInstallQueryKey(applicationId)
+    });
+  };
+
   private onInteractionAutocomplete = (
     payload: GatewayInteractionAutocompletePayload
   ) => {
@@ -3493,7 +3511,8 @@ export class GatewayStore {
     const channel = this.app.channels.get(payload.channelId);
     if (!channel) return;
 
-    if (channel.isThread && channel.messages.get(payload.id))
+    const removed = channel.messages.get(payload.id);
+    if (channel.isThread && removed && !removed.isEphemeral)
       channel.noteThreadMessageDeleted();
     channel.messages.remove(payload.id);
   };

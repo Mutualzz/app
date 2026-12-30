@@ -144,6 +144,7 @@ const ToolbarContent = observer(
             </Tooltip>
           )}
           {(message.author?.id === app.account?.id ||
+            (isSent && message.isFromMyApp) ||
             me?.hasPermission("ManageMessages", message.channel)) && (
             <Tooltip offset={16} content={t("actions.delete")}>
               <IconButton

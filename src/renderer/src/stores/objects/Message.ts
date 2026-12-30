@@ -16,7 +16,7 @@ import type {
   APIUser,
   Snowflake
 } from "@mutualzz/types";
-import { MessageType } from "@mutualzz/types";
+import { getInstallingUserId, MessageType } from "@mutualzz/types";
 import type { AppStore } from "@stores/App.store";
 import { action, makeObservable, observable } from "mobx";
 import { MessageBase } from "./MessageBase";
@@ -58,6 +58,7 @@ export class Message extends MessageBase {
   pinned: boolean;
   threadSummary: APIMessageThreadSummary | null;
   interaction: APIMessageInteraction | null;
+  installingUserId: string | null;
   commandState: CommandState | null = null;
 
   // We store this value to allow users edit their messages
@@ -78,6 +79,8 @@ export class Message extends MessageBase {
     this.pinned = data.pinned ?? false;
     this.threadSummary = data.thread ?? null;
     this.interaction = data.interaction ?? null;
+    this.installingUserId =
+      getInstallingUserId(data.authorizingIntegrationOwners) ?? null;
 
     this.mentions = data.mentions ?? [];
 
@@ -182,11 +185,20 @@ export class Message extends MessageBase {
     return this.authorId === this.app.account?.id;
   }
 
+  get isFromMyApp() {
+    return (
+      !this.isEphemeral &&
+      !!this.installingUserId &&
+      this.installingUserId === this.app.account?.id
+    );
+  }
+
   get canDelete() {
     return (
       (this.isMine &&
         this.type !== MessageType.MemberJoin &&
         this.type !== MessageType.AutoModAlert) ||
+      this.isFromMyApp ||
       !!this.space?.members.me?.hasPermission("ManageMessages", this.channel)
     );
   }

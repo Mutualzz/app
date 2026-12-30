@@ -14,6 +14,7 @@ import { UploadSimpleIcon } from "@phosphor-icons/react";
 import type { Channel } from "@stores/objects/Channel";
 import type { Space } from "@stores/objects/Space";
 import type { SpaceMember } from "@stores/objects/SpaceMember";
+import type { User } from "@stores/objects/User";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { getDescription, getName, listNames } from "./commandNames";
@@ -57,8 +58,22 @@ export const toMemberOption = (member: SpaceMember): OptionSuggestion[] => {
   ];
 };
 
-export const listMembers = (space: Space) =>
-  [...space.members.all.values()].flatMap(toMemberOption);
+export const toUserOption = (user: User): OptionSuggestion => ({
+  id: user.id,
+  value: user.id,
+  label: user.displayName,
+  searchText: `${user.displayName} ${user.username}`,
+  detail: user.username,
+  icon: <UserAvatar user={user} size="sm" />
+});
+
+export const listPeople = ({
+  space,
+  dmRecipientsList
+}: Channel): OptionSuggestion[] =>
+  space
+    ? [...space.members.all.values()].flatMap(toMemberOption)
+    : dmRecipientsList.map(toUserOption);
 
 const isListedByDefault = (channel: Channel) => channel.canRedirect;
 
@@ -99,10 +114,11 @@ export const matchesSearch = (
 export const useOptionSuggestions = (
   option: APIApplicationCommandOption | undefined,
   text: string,
-  space: Space | null | undefined,
+  channel: Channel | null | undefined,
   picked: PickedValue[] = []
 ): OptionSuggestion[] => {
   const { t } = useTranslation("chat");
+  const space = channel?.space;
   const search = toSearch(text);
   const listsMembers =
     option?.type === ApplicationCommandOptionType.User ||
@@ -122,7 +138,7 @@ export const useOptionSuggestions = (
           { id: "false", value: false, label: t("commands.false") }
         ];
       case ApplicationCommandOptionType.User:
-        return space ? listMembers(space) : [];
+        return channel ? listPeople(channel) : [];
       case ApplicationCommandOptionType.Channel:
         return space
           ? listChannels(
@@ -134,7 +150,10 @@ export const useOptionSuggestions = (
       case ApplicationCommandOptionType.Role:
         return space ? listRoles(space) : [];
       case ApplicationCommandOptionType.Mentionable:
-        return space ? [...listRoles(space), ...listMembers(space)] : [];
+        return [
+          ...(space ? listRoles(space) : []),
+          ...(channel ? listPeople(channel) : [])
+        ];
       default:
         return ("choices" in option ? (option.choices ?? []) : []).map(
           toChoiceSuggestion

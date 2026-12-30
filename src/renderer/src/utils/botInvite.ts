@@ -1,11 +1,12 @@
-import type { Snowflake } from "@mutualzz/types";
+import { ApplicationIntegrationType, type Snowflake } from "@mutualzz/types";
 
 const SEARCH_KEYS = [
   "client_id",
   "scope",
   "permissions",
   "space_id",
-  "disable_space_select"
+  "disable_space_select",
+  "integration_type"
 ] as const;
 const KNOWN_SCOPES = ["bot", "applications.commands"];
 const ID_REGEX = /^\d{1,20}$/;
@@ -22,6 +23,7 @@ export interface BotInvite {
   permissions: string | null;
   spaceId: Snowflake | null;
   isSpaceFixed: boolean;
+  integrationType: ApplicationIntegrationType | null;
 }
 
 export const pickBotInviteSearch = (
@@ -34,16 +36,31 @@ export const pickBotInviteSearch = (
     ])
   );
 
+const INTEGRATION_TYPES: Record<string, ApplicationIntegrationType> = {
+  [ApplicationIntegrationType.SpaceInstall]:
+    ApplicationIntegrationType.SpaceInstall,
+  [ApplicationIntegrationType.UserInstall]:
+    ApplicationIntegrationType.UserInstall
+};
+
 export const readBotInvite = (search: BotInviteSearch): BotInvite | null => {
   const applicationId = String(search.client_id ?? "");
   if (!ID_REGEX.test(applicationId)) return null;
+
+  const integrationType =
+    search.integration_type === undefined
+      ? null
+      : INTEGRATION_TYPES[String(search.integration_type)];
+  if (integrationType === undefined) return null;
 
   const hasScope = search.scope !== undefined;
   const scopes = String(search.scope ?? "bot")
     .split(/\s+/)
     .filter(Boolean);
   if (
-    !scopes.includes("bot") ||
+    (!scopes.includes("bot") &&
+      (integrationType !== ApplicationIntegrationType.UserInstall ||
+        scopes.length === 0)) ||
     scopes.some((scope) => !KNOWN_SCOPES.includes(scope))
   )
     return null;
@@ -63,6 +80,7 @@ export const readBotInvite = (search: BotInviteSearch): BotInvite | null => {
     applicationId,
     permissions,
     spaceId: spaceId || null,
-    isSpaceFixed: !!spaceId && String(search.disable_space_select) === "true"
+    isSpaceFixed: !!spaceId && String(search.disable_space_select) === "true",
+    integrationType
   };
 };

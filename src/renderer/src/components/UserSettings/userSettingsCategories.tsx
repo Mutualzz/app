@@ -18,6 +18,7 @@ import {
   ShieldIcon,
   SmileyIcon,
   SparkleIcon,
+  SquaresFourIcon,
   UserGearIcon
 } from "@phosphor-icons/react";
 import { isElectron } from "@utils/index";
@@ -181,6 +182,11 @@ const definitions: SettingsCategoryDefinition<UserSettingsContext>[] = [
           { id: "accounts", titleKey: "settings:nav.accounts" },
           { id: "discord-import", titleKey: "settings:pages.discordImport" }
         ]
+      },
+      {
+        id: "apps",
+        titleKey: "settings:pages.authorizedApps",
+        icon: <SquaresFourIcon weight="fill" />
       }
     ]
   },

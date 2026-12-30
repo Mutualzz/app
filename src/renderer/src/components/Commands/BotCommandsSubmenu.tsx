@@ -96,7 +96,7 @@ interface Props {
 export const BotCommandsSubmenu = observer(
   ({ channel, type, targetId, arrow }: Props) => {
     const { t } = useTranslation("chat");
-    const canUse = !!channel?.space?.members.me?.canUseBotCommands(channel);
+    const canUse = !!channel?.canUseCommands;
     const { data } = useChannelCommands(channel ?? null, canUse);
 
     const items = (data?.commands ?? []).flatMap((command) => {

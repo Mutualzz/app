@@ -39,8 +39,7 @@ export const CommandMention = observer(
     const channelId = useMarkdownChannelId();
     const channel = channelId ? app.channels.get(channelId) : undefined;
 
-    const canUse =
-      !attributes && !!channel?.space?.members.me?.canUseBotCommands(channel);
+    const canUse = !attributes && !!channel?.canUseCommands;
     const { data } = useChannelCommands(channel ?? null, canUse);
     const picked =
       canUse && data ? findCommand(data, commandId, name) : undefined;

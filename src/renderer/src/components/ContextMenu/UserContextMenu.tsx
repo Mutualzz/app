@@ -450,6 +450,16 @@ export const UserContextMenu = observer(
         >
           {t("contextMenu.copyProfileLink")}
         </ContextItem>
+        {activeChannel &&
+          !activeChannel.spaceId &&
+          activeChannel.recipientIds?.includes(user.id) && (
+            <BotCommandsSubmenu
+              channel={activeChannel}
+              type={ApplicationCommandType.User}
+              targetId={user.id}
+              arrow={<ArrowLeftIcon />}
+            />
+          )}
       </>
     );
 

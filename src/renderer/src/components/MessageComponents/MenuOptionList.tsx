@@ -3,7 +3,7 @@ import type { OptionSuggestion } from "@components/Commands/useOptionSuggestions
 import { type APIMenuSettings, ComponentType } from "@mutualzz/types";
 import { IconSlot, Input, Stack, Typography, useTheme } from "@mutualzz/ui-web";
 import { CheckIcon } from "@phosphor-icons/react";
-import type { Space } from "@stores/objects/Space";
+import type { Channel } from "@stores/objects/Channel";
 import { observer } from "mobx-react-lite";
 import { type KeyboardEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,20 +11,20 @@ import { useMenuOptions } from "./useMenuOptions";
 
 interface Props {
   menu: APIMenuSettings;
-  space: Space | null | undefined;
+  channel: Channel | null | undefined;
   pickedIds: string[];
   label: string;
   onPick: (option: OptionSuggestion) => void;
 }
 
 export const MenuOptionList = observer(
-  ({ menu, space, pickedIds, label, onPick }: Props) => {
+  ({ menu, channel, pickedIds, label, onPick }: Props) => {
     const { t } = useTranslation("chat");
     const { theme } = useTheme();
     const listId = useId();
     const [text, setText] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
-    const options = useMenuOptions(menu, text, space);
+    const options = useMenuOptions(menu, text, channel);
     const selectedIndex = Math.min(activeIndex, options.length - 1);
     const { minValues, maxValues } = menu;
     const isMultiple = maxValues > 1;
