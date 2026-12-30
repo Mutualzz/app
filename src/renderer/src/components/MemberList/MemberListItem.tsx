@@ -1,4 +1,3 @@
-import { UserTypingTrio } from "@components/UserTypingTrio";
 import {
   nameClipCss,
   resolveNameStyle,
@@ -45,8 +44,6 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
     (hovered ? theme.typography.colors.primary : "#99aab5");
 
   const presence = app.presence.get(member.userId);
-
-  const channelId = app.channels.activeId;
 
   const viewer = member.space?.members.me;
   const showTimeout =
@@ -135,11 +132,6 @@ export const MemberListItem = observer(({ member, isOwner }: Props) => {
               </Typography>
               <BotTag user={member.user} />
               <RoleIcon role={member.iconRole} size="1.1em" />
-              {channelId &&
-                member.userId &&
-                app.typing.isUserTyping(channelId, member.userId) && (
-                  <UserTypingTrio user={member.user} member={member} />
-                )}
             </Stack>
             {isOwner && (
               <Tooltip content={t("owner")}>
