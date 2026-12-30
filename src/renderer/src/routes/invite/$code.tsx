@@ -384,7 +384,9 @@ function RouteComponent() {
               >
                 {isInSpace
                   ? t("invite.goToSpace")
-                  : t("invite.acceptInBrowser")}
+                  : isElectron
+                    ? t("invite.acceptInvite")
+                    : t("invite.acceptInBrowser")}
               </Button>
 
               {!isElectron && (
